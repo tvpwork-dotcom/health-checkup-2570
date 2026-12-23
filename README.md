@@ -17,7 +17,7 @@
 
 ## การไหลของข้อมูล
 
-Doctor Assist (ต้องล็อกอิน) → ปุ่มลัด "ดึง HC2570" ได้ไฟล์ JSON → หน้าผู้ดูแลตรวจและเก็บลง Google Sheets → กดเผยแพร่ → `public-summary.json` → Dashboard
+Doctor Assist (ต้องล็อกอิน) → ปุ่ม "ดึง HC2570" → หน้าผู้ดูแลรับข้อมูล ตรวจ และเก็บลง Google Sheets → กดเผยแพร่ → `public-summary.json` → Dashboard
 
 ## คู่มือ
 

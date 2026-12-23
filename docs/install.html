@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ติดตั้งปุ่ม ดึง HC2570</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F0F4F8;color:#1E293B;font:16px/1.7 "Noto Sans Thai",sans-serif}main{max-width:720px;margin:auto;padding:16px}
+section{background:#fff;border:1px solid #E2E8F0;border-top:4px solid #14B8A6;border-radius:12px;padding:18px}
+h1{margin:0 0 8px;color:#3B82F6;font-size:1.3rem}kbd{border:1px solid #CBD5E1;border-radius:6px;padding:0 6px;background:#F8FAFC}
+#btn{display:inline-block;margin:8px 0;padding:10px 22px;border-radius:10px;background:linear-gradient(90deg,#3B82F6,#0EA5E9);color:#fff;font-weight:800;text-decoration:none;cursor:grab}
+</style></head><body><main><section>
+<h1>ติดตั้งปุ่ม "ดึง HC2570" (ทำครั้งเดียว)</h1>
+<ol>
+<li>กด <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>B</kbd> ให้แถบบุ๊กมาร์กแสดงใต้ช่องที่อยู่เว็บ</li>
+<li>ใช้เมาส์<b>ลากปุ่มนี้</b>ขึ้นไปวางบนแถบบุ๊กมาร์ก (ลาก ไม่ใช่กด)<br><a id="btn">ดึง HC2570</a></li>
+</ol>
+<h1>ใช้งานทุกครั้ง</h1>
+<ol>
+<li>เปิด <a href="https://doctor-assist.moph.go.th/dashboard/health-check" target="_blank">Doctor Assist</a> และล็อกอิน</li>
+<li>กดปุ่ม "ดึง HC2570" บนแถบบุ๊กมาร์ก หน้าผู้ดูแลจะเปิดขึ้นและรับข้อมูลให้เอง</li>
+<li>ตรวจตัวอย่าง แล้วกด "เผยแพร่ชุดนี้"</li>
+</ol>
+</section></main>
+<script>
+fetch('collector.js', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); }).then(function (code) {
+  var btn = document.getElementById('btn');
+  btn.href = 'javascript:' + encodeURIComponent(code);
+  btn.onclick = function () { alert('ให้ลากปุ่มนี้ไปวางบนแถบบุ๊กมาร์ก แล้วไปกดบนหน้า Doctor Assist'); return false; };
+}).catch(function () { document.getElementById('btn').textContent = 'โหลดปุ่มไม่สำเร็จ กรุณารีเฟรชหน้า'; });
+</script></body></html>

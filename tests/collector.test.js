@@ -14,7 +14,7 @@ test('ตัวดึงข้อมูลสร้างไฟล์ที่�
     return { ok: true, status: 200, json: async () => body };
   };
   const el = { style: {}, remove() {}, click() {} };
-  const window = { HC_NO_DOWNLOAD: true, HC_END: '2026-12-23' };
+  const window = { HC_NO_DOWNLOAD: true, HC_NO_SEND: true, HC_END: '2026-12-23' };
   const ctx = { window, fetch, location: { hostname: 'doctor-assist.moph.go.th' }, document: { createElement: () => el, body: { appendChild() {} } }, URLSearchParams, Date, setTimeout: f => f(), Promise, Object, JSON, Error };
   await vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../tools/collector.js'), 'utf8'), ctx);
   for (let i = 0; i < 200 && !window.HC_RAW && !window.HC_ERROR; i++) await new Promise(r => setImmediate(r));

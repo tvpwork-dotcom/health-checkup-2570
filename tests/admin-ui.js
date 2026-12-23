@@ -8,6 +8,7 @@ const { chromium } = require('playwright'), path = require('path'), fs = require
   const mock = `<script>window.calls=[];window.google={script:{run:{withSuccessHandler(ok){return{withFailureHandler(){return new Proxy({},{get:(_,fn)=>(...a)=>{calls.push(fn);const R={apiStatus:{user:'a@b',published:'',github:false,sheet:'#',batches:[],master:[],log:[],collector:'1'},apiImport:{ok:true,batch_id:'B1',preview:{start:'a',end:'b',fetched_at:'c',province:{total:1,cancelled:0},region:2,units:1,missing:0,districts:[['ปาย',1]],checks:[]}},apiPublish:{ok:true,message:'ok'}};setTimeout(()=>ok(R[fn]),1)}})}}}}}};</script>`;
   await page.setContent(fs.readFileSync(path.join(__dirname, '../gas/Admin.html'), 'utf8').replace('<main>', '<main>' + mock));
   await page.waitForFunction(() => document.getElementById('who').textContent.includes('a@b'));
+  await page.click('summary');
   await page.setInputFiles('#file', path.join(__dirname, '../data/health-checkup-raw-20261223.json'));
   await page.click('#import'); await page.waitForSelector('#preview button'); await page.click('#preview button');
   await page.waitForFunction(() => calls.includes('apiPublish'));

@@ -8,3 +8,8 @@ for (const rel of ['gas/Core.gs', 'docs/assets/js/core.js']) {
   fs.writeFileSync(path.join(root, rel), banner + src);
   console.log('synced', rel);
 }
+// ตัวดึงข้อมูล: คัดลอกให้หน้าติดตั้งปุ่ม (docs) และ GAS
+for (const rel of ['docs/collector.js', 'gas/Collector.html']) {
+  fs.copyFileSync(path.join(root, 'tools', 'collector.js'), path.join(root, rel));
+  console.log('synced', rel);
+}
