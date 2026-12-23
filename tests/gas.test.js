@@ -110,3 +110,10 @@ test('เพิ่มหน่วยบริการตรวจรูปแ�
   ctx.apiSaveFacility({ code: '00001', name: '=x', type: 'รพ.สต.', district: 'ปาย' });
   assert.strictEqual(ctx.loadMaster_()[0].code, '00001');
 });
+
+test('ค่าวันที่ที่ Sheets แปลงเป็น Date อ่านกลับเป็นข้อความรูปแบบเดิม', () => {
+  const { ctx } = env();
+  assert.strictEqual(ctx.cellText_(new Date('2026-12-01T00:00:00+07:00')), '2026-12-01');
+  assert.strictEqual(ctx.cellText_(new Date('2026-12-23T08:29:50+07:00')), '2026-12-23T08:29:50+07:00');
+  assert.strictEqual(ctx.cellText_('B1'), 'B1');
+});

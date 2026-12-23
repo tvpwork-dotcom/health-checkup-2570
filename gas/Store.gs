@@ -46,10 +46,16 @@ function loadMaster_() {
     return { code: code, name: String(r[1]), type: String(r[2]), district: String(r[3]), note: String(r[4]) };
   });
 }
+/** Sheets แปลงข้อความวันที่เป็น Date เอง จึงแปลงกลับเป็น yyyy-MM-dd หรือ ISO เวลาไทย */
+function cellText_(v) {
+  if (Object.prototype.toString.call(v) !== '[object Date]') return String(v);
+  var t = Utilities.formatDate(v, 'Asia/Bangkok', "yyyy-MM-dd'T'HH:mm:ss");
+  return t.slice(11) === '00:00:00' ? t.slice(0, 10) : t + '+07:00';
+}
 function batches_() {
   return rows_('BATCH').map(function (r) {
     var o = {};
-    HEADERS.BATCH.forEach(function (k, i) { o[k] = String(r[i]); });
+    HEADERS.BATCH.forEach(function (k, i) { o[k] = cellText_(r[i]); });
     return o;
   });
 }
