@@ -290,3 +290,4 @@ table.t tr.off-page{display:none}
 .dp-grid button.on,.dp-grid button.on:hover{background:linear-gradient(90deg,#2563EB,#0EA5E9);color:#fff}.dp-grid button:disabled{background:none}
 .dp-btn:focus-visible,.dp-panel button:focus-visible{outline:3px solid #93C5FD;outline-offset:1px}
 .ana-note{margin:6px 0 0;font-size:.76rem;color:var(--text-muted)}
+.btn-district{background:linear-gradient(90deg,#0D9488,#14B8A6);color:#fff;border-color:transparent;text-decoration:none;font-weight:700}.btn-district:hover{filter:brightness(1.07);color:#fff}
