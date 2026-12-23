@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="th"><head><base target="_top"><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+body{margin:0;background:#F0F4F8;color:#1E293B;font:15px/1.5 "Noto Sans Thai",sans-serif}main{max-width:1100px;margin:auto;padding:14px}
+header{background:linear-gradient(135deg,#fff,#EFF6FF);border:1px solid #DBEAFE;border-left:5px solid #3B82F6;border-radius:12px;padding:14px 18px}
+h1{margin:0;color:#3B82F6;font-size:1.3rem}section{background:#fff;border:1px solid #E2E8F0;border-top:4px solid #14B8A6;border-radius:12px;padding:14px;margin-top:12px}
+h2{margin:0 0 8px;font-size:1rem}button{font:inherit;font-weight:600;border:0;border-radius:8px;padding:7px 14px;background:linear-gradient(90deg,#3B82F6,#0EA5E9);color:#fff;cursor:pointer}
+input,select,textarea{font:inherit;padding:6px 8px;border:1px solid #CBD5E1;border-radius:8px}table{width:100%;border-collapse:collapse;font-size:.84rem}
+th,td{border-bottom:1px solid #EEF2F7;padding:5px 8px;text-align:left}.scroll{max-height:300px;overflow:auto}#msg{position:sticky;top:0;background:#FEF3C7;padding:8px 12px;border-radius:8px;margin-top:10px;display:none;white-space:pre-wrap}
+#bar{height:8px;border-radius:4px;background:#E2E8F0;margin-top:8px}#bar i{display:block;height:100%;width:0;border-radius:4px;background:#10B981;transition:width .3s}
+</style></head><body><main>
+<header><h1>ระบบผู้ดูแล HEALTH CHECKUP 2570</h1><div id="who">กำลังโหลด…</div></header>
+<div id="msg"></div>
+<section><h2>1. อัปเดตข้อมูลจาก Doctor Assist</h2>
+<ol><li>เปิด <a href="https://doctor-assist.moph.go.th/dashboard/health-check" target="_blank">หน้า HEALTH CHECKUP ของ Doctor Assist</a> และล็อกอิน</li>
+<li>กดปุ่มลัด "ดึง HC2570" (ติดตั้งครั้งเดียว: กดคัดลอก แล้วสร้าง Bookmark ใหม่ วางในช่อง URL) เบราว์เซอร์จะดาวน์โหลดไฟล์ JSON</li>
+<li>เลือกไฟล์ด้านล่าง แล้วกดตรวจสอบ</li></ol>
+<button id="copy">คัดลอกปุ่มลัด "ดึง HC2570"</button>
+<p><input type="file" id="file" accept=".json,.xlsx,.csv"> <button id="import">ตรวจสอบและนำเข้า</button></p>
+<div id="bar"><i></i></div><div id="step"></div></section>
+<section><h2>2. ตรวจตัวอย่างและเผยแพร่</h2><div id="preview">ยังไม่ได้นำเข้า</div></section>
+<section><h2>3. ชุดข้อมูลและย้อนกลับ</h2><div class="scroll" id="batches"></div></section>
+<section><h2>4. ทะเบียนหน่วยบริการ</h2>
+<p><input id="mCode" placeholder="HCODE" size="6"> <input id="mName" placeholder="ชื่อ"> <select id="mType"><option>รพ.สต.</option><option>โรงพยาบาล</option></select> <select id="mDist"></select> <input id="mNote" placeholder="หมายเหตุ"> <button id="mSave">บันทึก</button></p><div class="scroll" id="master"></div></section>
+<section><h2>5. ตั้งเวลาตรวจและสำรองข้อมูล</h2><p>ตรวจข้อมูลเก่าทุกวันช่วง <select id="hour"></select> <button id="sched">บันทึกเวลา</button> <button id="backup">สำรองฐานข้อมูลตอนนี้</button></p><p><a id="sheet" target="_blank">เปิด Google Sheets ฐานข้อมูล</a></p></section>
+<section><h2>6. ประวัติการอัปเดต</h2><div class="scroll" id="log"></div></section>
+<p style="text-align:center">พัฒนาโดย กลุ่มงานประกันสุขภาพและยุทธศาสตร์ โรงพยาบาลแม่สะเรียง</p>
+</main>
+<script>
+var $=function(i){return document.getElementById(i)},bookmarklet='';
+function el(tag,text){var e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e}
+function say(t){$('msg').style.display='block';$('msg').textContent=t}
+function fail(e){step(0,'ล้มเหลว');say('ไม่สำเร็จ: '+e.message)}
+function step(p,t){document.querySelector('#bar i').style.width=p+'%';$('step').textContent=t}
+function run(fn){var args=[].slice.call(arguments,2),ok=arguments[1];var r=google.script.run.withSuccessHandler(ok).withFailureHandler(fail);r[fn].apply(r,args)}
+function table(head,rows){var t=el('table'),h=t.insertRow();head.forEach(function(x){h.appendChild(el('th',x))});rows.forEach(function(r){var tr=t.insertRow();r.forEach(function(c){var td=tr.insertCell();if(c instanceof Node)td.appendChild(c);else td.textContent=c===null?'N/A':c})});return t}
+function put(id,node){$(id).textContent='';$(id).appendChild(node)}
+function load(){run('apiStatus',function(s){
+  $('who').textContent=s.user+' · ชุดที่เผยแพร่: '+(s.published||'ยังไม่มี')+' · GitHub: '+(s.github?'พร้อม':'ยังไม่ตั้งค่า');
+  $('sheet').href=s.sheet;bookmarklet='javascript:'+encodeURIComponent(s.collector);
+  put('batches',table(['ชุดข้อมูล','ช่วงข้อมูล','นำเข้าโดย','สถานะ',''],s.batches.map(function(b){var x=el('button',b.published_at?'ย้อนกลับ/เผยแพร่ชุดนี้':'เผยแพร่');x.onclick=function(){publish(b.batch_id,false)};return [b.batch_id,b.data_start+' ถึง '+b.data_end,b.created_by,b.status,b.batch_id===s.published?'กำลังเผยแพร่':x]})));
+  put('master',table(['HCODE','ชื่อ','ประเภท','อำเภอ','หมายเหตุ'],s.master.map(function(m){var a=el('a',m.code);a.href='#';a.onclick=function(){$('mCode').value=m.code;$('mName').value=m.name;$('mType').value=m.type;$('mDist').value=m.district;$('mNote').value=m.note;return false};return [a,m.name,m.type,m.district,m.note]})));
+  put('log',table(['เวลา','ชุดข้อมูล','ผู้ทำ','การกระทำ','ผล','รายละเอียด'],s.log));
+})}
+function showImport(r){
+  if(!r.ok){step(100,'ไม่ผ่านการตรวจ');say('ไม่ผ่านการตรวจ:\n'+r.errors.join('\n'));return load()}
+  step(100,'ตรวจผ่าน รอเผยแพร่');var p=r.preview,d=el('div');
+  d.appendChild(el('p','ช่วง '+p.start+' ถึง '+p.end+' · ดึงเมื่อ '+p.fetched_at+' · จังหวัด '+p.province.total+' คน (ยกเลิก '+p.province.cancelled+') · เขต '+(p.region===null?'N/A':p.region)+' · หน่วยบริการ '+p.units+' แห่ง · ไม่มีข้อมูล '+p.missing));
+  d.appendChild(table(['อำเภอ','ลงทะเบียน'],p.districts));
+  d.appendChild(table(['รายการตรวจ','อ้างอิง','ผลบวก','ผล'],p.checks.map(function(c){return [c.name,c.expected,c.got,c.status]})));
+  var b=el('button','เผยแพร่ชุดนี้');b.onclick=function(){publish(r.batch_id,false)};d.appendChild(b);put('preview',d);say('นำเข้าแล้ว ตรวจตัวอย่างก่อนกดเผยแพร่');load()}
+function publish(id,force){if(!force&&!confirm('เผยแพร่ชุด '+id+' ?'))return;step(70,'กำลังเผยแพร่…');run('apiPublish',function(r){
+  if(r.needForce&&confirm(r.message+'\nยืนยันย้อนกลับ?'))return publish(id,true);step(r.ok?100:0,r.ok?'เสร็จสิ้น':'ล้มเหลว');say(r.message);load()},id,force)}
+$('import').onclick=function(){var f=$('file').files[0];if(!f)return say('เลือกไฟล์ก่อน');step(20,'กำลังอ่านไฟล์…');var rd=new FileReader(),name=f.name.toLowerCase();
+  rd.onload=function(){try{step(50,'กำลังส่งและตรวจสอบ…');
+    if(/\.json$/.test(name))return run('apiImport',showImport,rd.result);
+    var wb=/\.csv$/.test(name)?XLSX.read(rd.result.replace(/^\ufeff/,''),{type:'string',raw:true}):XLSX.read(new Uint8Array(rd.result),{type:'array'});
+    var rows=function(n){return wb.Sheets[n]?XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:''}).map(function(r){return r.map(function(v){return v instanceof Date?v.toISOString().slice(0,10):v})}):null};
+    run('apiImportRows',showImport,rows('Period')||rows(wb.SheetNames[0]),rows('Daily'))}catch(e){fail(e)}};
+  if(/\.xlsx$/.test(name))rd.readAsArrayBuffer(f);else rd.readAsText(f,'utf-8')};
+$('copy').onclick=function(){navigator.clipboard.writeText(bookmarklet).then(function(){say('คัดลอกแล้ว สร้าง Bookmark ชื่อ "ดึง HC2570" แล้ววางในช่อง URL')},function(){prompt('คัดลอกข้อความนี้',bookmarklet)})};
+$('mSave').onclick=function(){run('apiSaveFacility',function(m){say(m);load()},{code:$('mCode').value,name:$('mName').value,type:$('mType').value,district:$('mDist').value,note:$('mNote').value})};
+$('sched').onclick=function(){run('apiSchedule',say,$('hour').value)};
+$('backup').onclick=function(){run('apiBackup',function(u){say('สำรองแล้ว: '+u)})};
+['เมืองแม่ฮ่องสอน','ขุนยวม','ปาย','แม่สะเรียง','แม่ลาน้อย','สบเมย','ปางมะผ้า'].forEach(function(d){$('mDist').appendChild(el('option',d))});
+$('hour').appendChild(new Option('ปิด',''));for(var h=0;h<24;h++)$('hour').appendChild(new Option((h<10?'0':'')+h+':00',h));$('hour').value='0';
+load();
+</script></body></html>

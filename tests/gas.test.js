@@ -1,0 +1,112 @@
+// ทดสอบโค้ด GAS ด้วยบริการจำลอง (ยังไม่ใช่การทดสอบกับ Google จริง)
+const test = require('node:test'), assert = require('node:assert');
+const fs = require('fs'), path = require('path'), vm = require('vm'), crypto = require('crypto');
+const dir = path.join(__dirname, '..', 'gas');
+const rawText = fs.readFileSync(path.join(__dirname, '../data/health-checkup-raw-20261223.json'), 'utf8');
+
+function env() {
+  const state = { user: 'owner@test.local', props: {}, mails: [], triggers: [], github: null, githubFail: false };
+  const sheets = {};
+  const sheet = name => ({
+    data: [], getLastRow() { return this.data.length; }, setFrozenRows() {}, clearContents() { this.data = []; },
+    getDataRange() { const s = this; return { getValues: () => s.data.length ? s.data.map(r => r.slice()) : [['']] }; },
+    getRange(r, c, n, m) {
+      const s = this;
+      return { setValues(v) { assert.strictEqual(v.length, n); v.forEach((row, i) => { assert.strictEqual(row.length, m); s.data[r - 1 + i] = row.slice(); }); }, setNumberFormat() {} };
+    }
+  });
+  const ss = { getId: () => 'SS', getUrl: () => 'https://sheet', getSheetByName: n => sheets[n] || null, insertSheet: n => (sheets[n] = sheet(n)), copy: () => ({ getUrl: () => 'https://copy' }) };
+  const ctx = {
+    console, Date, JSON, Math,
+    PropertiesService: { getScriptProperties: () => ({ getProperty: k => state.props[k] || null, setProperty: (k, v) => { state.props[k] = String(v); } }) },
+    SpreadsheetApp: { create: () => ss, openById: () => ss },
+    Session: { getActiveUser: () => ({ getEmail: () => state.user }), getEffectiveUser: () => ({ getEmail: () => 'owner@test.local' }) },
+    LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }) },
+    Utilities: {
+      DigestAlgorithm: {}, Charset: {},
+      formatDate: (d, tz, f) => { const s = new Date(d.getTime() + 7 * 3600e3).toISOString(); return f.startsWith('yyyyMMdd') ? s.slice(0, 19).replace(/[-:]/g, '').replace('T', '-') + String(state.seq = (state.seq || 0) + 1) : s.slice(0, 19); },
+      computeDigest: (a, s) => [...crypto.createHash('sha256').update(s).digest()],
+      base64Encode: s => Buffer.from(s).toString('base64')
+    },
+    UrlFetchApp: { fetch: (url, o) => { if (o.method === 'put') { if (state.githubFail) return { getResponseCode: () => 500 }; state.github = Buffer.from(JSON.parse(o.payload).content, 'base64').toString(); return { getResponseCode: () => 200 }; } return { getResponseCode: () => 404 }; } },
+    MailApp: { sendEmail: to => state.mails.push(to) },
+    ScriptApp: {
+      getService: () => ({ getUrl: () => 'https://exec' }), getProjectTriggers: () => state.triggers, deleteTrigger: t => state.triggers.splice(state.triggers.indexOf(t), 1),
+      newTrigger: fn => { const b = { timeBased: () => b, atHour: () => b, everyDays: () => b, inTimezone: () => b, create: () => state.triggers.push({ getHandlerFunction: () => fn }) }; return b; }
+    },
+    Logger: { log() {} }, HtmlService: {}, ContentService: {}
+  };
+  vm.createContext(ctx);
+  for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.gs'))) vm.runInContext(fs.readFileSync(path.join(dir, f), 'utf8'), ctx, { filename: f });
+  ctx.setupSystem();
+  return { ctx, state, sheets };
+}
+
+test('ติดตั้งสร้างชีตและทะเบียน 78 แห่ง รันซ้ำไม่ลบข้อมูล', () => {
+  const { ctx, sheets } = env();
+  assert.ok(Object.keys(sheets).length >= 16);
+  assert.strictEqual(ctx.loadMaster_().length, 78);
+  ctx.setupSystem();
+  assert.strictEqual(ctx.loadMaster_().length, 78);
+});
+test('ผู้ไม่มีสิทธิ์และผู้ไม่ระบุตัวตนถูกปฏิเสธทุกคำสั่ง', () => {
+  const { ctx, state } = env();
+  for (const user of ['x@test.local', '']) {
+    state.user = user;
+    for (const call of [() => ctx.apiStatus(), () => ctx.apiImport(rawText), () => ctx.apiPublish('B'), () => ctx.apiSaveFacility({}), () => ctx.apiBackup(), () => ctx.apiSchedule(1), () => ctx.apiImportRows([], [])]) assert.throws(call, /ไม่มีสิทธิ์/);
+  }
+});
+test('นำเข้าแล้วยังไม่เผยแพร่ และนำเข้าซ้ำถูกปฏิเสธ', () => {
+  const { ctx, state } = env();
+  const r = ctx.apiImport(rawText);
+  assert.ok(r.ok, JSON.stringify(r.errors));
+  assert.strictEqual(state.props.PUBLISHED_BATCH_ID, undefined);
+  assert.match(ctx.apiImport(rawText).errors.join(), /เหมือนชุด/);
+  assert.strictEqual(ctx.apiImport('not json').ok, false);
+});
+test('เผยแพร่ขึ้น GitHub เขียนตารางข้อเท็จจริง และเผยแพร่ซ้ำไม่เกิดแถวซ้ำ', () => {
+  const { ctx, state, sheets } = env();
+  Object.assign(state.props, { GITHUB_TOKEN: 't', GITHUB_REPO: 'a/b' });
+  const id = ctx.apiImport(rawText).batch_id;
+  const r = ctx.apiPublish(id);
+  assert.ok(r.ok, r.message);
+  const pub = JSON.parse(state.github);
+  assert.strictEqual(pub.province.total, 6695);
+  assert.strictEqual(pub.history[0].batch_id, id);
+  const n = sheets.FACT_REGISTRATION_DAILY.data.length;
+  ctx.apiPublish(id);
+  assert.strictEqual(sheets.FACT_REGISTRATION_DAILY.data.length, n);
+  assert.strictEqual(sheets.SUMMARY_DISTRICT.data.length, 8);
+});
+test('เผยแพร่ล้มเหลวคงชุดเดิม และข้อมูลเก่าทับใหม่ต้องยืนยัน', () => {
+  const { ctx, state } = env();
+  Object.assign(state.props, { GITHUB_TOKEN: 't', GITHUB_REPO: 'a/b' });
+  const first = ctx.apiImport(rawText).batch_id;
+  ctx.apiPublish(first);
+  const newer = JSON.parse(rawText); newer.fetched_at = '2026-12-23T05:00:00Z';
+  newer.entities.forEach(e => { e.as_of = undefined; });
+  const u = newer.entities.find(e => e.code === '11205'), p = newer.entities.find(e => e.name === 'แม่ฮ่องสอน');
+  for (const e of [u, p, newer.entities[0]]) { e.registered.total++; e.days[21].count++; e.age_groups[0].count++; }
+  const second = ctx.apiImport(JSON.stringify(newer));
+  assert.ok(second.ok, JSON.stringify(second.errors));
+  state.githubFail = true;
+  assert.strictEqual(ctx.apiPublish(second.batch_id).ok, false);
+  assert.strictEqual(state.props.PUBLISHED_BATCH_ID, first);
+  state.githubFail = false;
+  assert.ok(ctx.apiPublish(second.batch_id).ok);
+  assert.strictEqual(ctx.apiPublish(first).needForce, true);
+  assert.ok(ctx.apiPublish(first, true).ok);
+});
+test('ตั้งเวลาไม่สร้าง trigger ซ้ำ และเตือนเมื่อข้อมูลเก่า', () => {
+  const { ctx, state } = env();
+  ctx.apiSchedule(0); ctx.apiSchedule(6);
+  assert.strictEqual(state.triggers.length, 1);
+  ctx.dailyCheck();
+  assert.strictEqual(state.mails.length, 1);
+});
+test('เพิ่มหน่วยบริการตรวจรูปแบบรหัส', () => {
+  const { ctx } = env();
+  assert.throws(() => ctx.apiSaveFacility({ code: '12', district: 'ปาย' }), /5 หลัก/);
+  ctx.apiSaveFacility({ code: '00001', name: '=x', type: 'รพ.สต.', district: 'ปาย' });
+  assert.strictEqual(ctx.loadMaster_()[0].code, '00001');
+});

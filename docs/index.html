@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard Monitor HEALTH CHECKUP 2570 จังหวัดแม่ฮ่องสอน</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<link rel="stylesheet" href="assets/css/style.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js" defer></script>
+<script src="config.js" defer></script>
+<script src="assets/js/core.js" defer></script>
+<script src="assets/js/app.js" defer></script>
+</head>
+<body>
+<div class="app">
+  <header class="header">
+    <div class="header-row">
+      <div class="brand">
+        <span class="brand-logo" aria-hidden="true"><i class="fa-solid fa-heart-pulse"></i></span>
+        <div>
+          <div class="brand-kicker">MAE HONG SON <span>|</span> Health Checkup Monitor</div>
+          <h1>Dashboard Monitor HEALTH CHECKUP 2570 จังหวัดแม่ฮ่องสอน</h1>
+          <div class="header-badges">
+            <span class="developer-credit-header"><i class="fa-solid fa-user-gear"></i> พัฒนาโดย กลุ่มงานประกันสุขภาพและยุทธศาสตร์ โรงพยาบาลแม่สะเรียง</span>
+            <span class="source-credit"><i class="fa-solid fa-database"></i> แหล่งข้อมูล: Doctor Assist กระทรวงสาธารณสุข</span>
+          </div>
+          <div class="tagline">ระบบติดตาม วิเคราะห์ และเปรียบเทียบผลการลงทะเบียนตรวจสุขภาพ · หน่วย: คน · เขตเวลา Asia/Bangkok</div>
+        </div>
+      </div>
+      <div class="metabox" id="metaBox"></div>
+    </div>
+    <div class="toolbar">
+      <span class="pill" id="dataState" role="status">กำลังโหลดข้อมูล…</span>
+      <div class="actions no-print">
+        <button class="btn btn-soft" id="exportAllBtn" type="button"><i class="fa-solid fa-file-excel"></i> ส่งออก Excel ทุกหมวด</button>
+        <button class="btn btn-soft" id="printBtn" type="button"><i class="fa-solid fa-print"></i> พิมพ์ / PDF</button>
+        <button class="btn btn-primary" id="refreshBtn" type="button"><i class="fa-solid fa-rotate"></i> โหลดใหม่</button>
+        <a class="btn btn-soft" id="adminLink" target="_blank" rel="noopener" hidden><i class="fa-solid fa-user-lock"></i> 14 ระบบผู้ดูแล</a>
+      </div>
+    </div>
+  </header>
+  <div id="banners"></div>
+  <nav class="navgroups no-print" id="nav" aria-label="แท็บ"></nav>
+  <details class="filters no-print" id="filters" open>
+    <summary><i class="fa-solid fa-filter"></i> ตัวกรองกลาง (ใช้ร่วมทุกแท็บ)</summary>
+    <div class="filter-grid">
+      <div class="field"><label for="fStart">วันที่เริ่มต้น</label><input type="date" id="fStart"></div>
+      <div class="field"><label for="fEnd">วันที่สิ้นสุด</label><input type="date" id="fEnd"></div>
+      <div class="field"><label for="fYear">ปีงบประมาณ</label><select id="fYear"></select></div>
+      <div class="field"><label for="fProvince">เขตสุขภาพ / จังหวัด</label><select id="fProvince" disabled><option>เขตสุขภาพที่ 1 / แม่ฮ่องสอน</option></select></div>
+      <div class="field"><label for="fDistricts">อำเภอ (เลือกได้หลายรายการ)</label><select id="fDistricts" multiple></select></div>
+      <div class="field"><label for="fUnits">หน่วยบริการ (เลือกได้หลายแห่ง)</label><select id="fUnits" multiple></select></div>
+      <div class="field"><label for="fType">ประเภทหน่วยบริการ</label><select id="fType"></select></div>
+      <div class="field"><label for="fAge">กลุ่มอายุ</label><select id="fAge"></select></div>
+      <div class="field"><label for="fGender">เพศ</label><select id="fGender"></select></div>
+      <div class="field"><label for="fStatus">สถานะการลงทะเบียน</label><select id="fStatus"></select></div>
+      <div class="field"><label for="fLevel">ระดับการเปรียบเทียบ</label><select id="fLevel"></select></div>
+      <div class="field"><label for="fCompare">หน่วยงานเปรียบเทียบ (หลายรายการ)</label><select id="fCompare" multiple></select></div>
+      <div class="field"><label for="fBase">ฐานเปรียบเทียบ (Baseline)</label><select id="fBase"></select></div>
+      <div class="field"><label for="fMetric">ตัวชี้วัดสำหรับจัดอันดับ</label><select id="fMetric"></select></div>
+    </div>
+    <div class="filter-actions">
+      <button class="btn btn-primary" id="applyBtn" type="button"><i class="fa-solid fa-check"></i> ใช้ตัวกรอง</button>
+      <button class="btn btn-soft" id="allBtn" type="button">เลือกทั้งหมด</button>
+      <button class="btn btn-soft" id="clearBtn" type="button">ล้างตัวกรอง</button>
+      <button class="btn btn-soft" id="resetBtn" type="button">คืนค่าเริ่มต้น</button>
+      <button class="btn btn-soft" id="exportViewBtn" type="button"><i class="fa-solid fa-file-export"></i> ส่งออกข้อมูลตามตัวกรอง</button>
+      <span class="filter-note" id="filterNote"></span>
+    </div>
+  </details>
+  <main id="content" tabindex="-1"><div class="state-box">กำลังโหลดข้อมูล…</div></main>
+  <footer class="footer">
+    <div><b>พัฒนาโดย กลุ่มงานประกันสุขภาพและยุทธศาสตร์ โรงพยาบาลแม่สะเรียง</b></div>
+    <div class="footer-src">แหล่งข้อมูล: <a href="https://doctor-assist.moph.go.th/dashboard/health-check" target="_blank" rel="noopener">Doctor Assist กระทรวงสาธารณสุข</a> · ข้อมูลชุด <span id="footBatch">–</span> · ข้อมูลรวม ไม่ระบุตัวบุคคล</div>
+  </footer>
+</div>
+<noscript><div class="state-box err">หน้านี้ต้องเปิดใช้ JavaScript</div></noscript>
+</body>
+</html>
