@@ -524,6 +524,7 @@
 
   // ------------------------------------------------------------ 03 อำเภอ
   // ------------------------------------------------------------ ปฏิทินการลงทะเบียนรายวัน รายอำเภอ (สีแบบเดียวกับเว็บอำเภอแม่สะเรียง)
+  var HEAT_BINS = [[1, '1–4'], [5, '5–19'], [20, '20–49'], [50, '50–99'], [100, '100 ขึ้นไป']];
   function calendarCard(list) {
     var title2 = 'ปฏิทินการลงทะเบียนรายวัน รายอำเภอ';
     if (S.age >= 0 || S.gender) return card('purple', 'col-12', title2, '', '<div class="state-box">ต้นทางไม่มีข้อมูลรายวันแยกตามอายุหรือเพศ กรุณาเลือกทุกกลุ่มอายุและทุกเพศ</div>');
@@ -536,28 +537,35 @@
     var totalName = list.length === E.districts.length && !S.type && !S.units.length ? 'รวมทั้งจังหวัด' : 'รวมที่แสดง';
     var total = days.map(function (_, k) { return has.length ? C.sum(has.map(function (r) { return r.v[k]; })) : null; });
     var sumRow = function (v) { return v.length && v[0] === null ? null : C.sum(v); };
-    tables.tCal = { title: title2, cols: [T('อำเภอ')].concat(days.map(function (j) { return N(C.thaiDate(DS.dates[j], true)); }), [N('รวม')]),
-      rows: data.concat([{ name: totalName, v: total }]).map(function (r) { return [r.name].concat(r.v, [sumRow(r.v)]); }) };
+    var all = data.concat([{ name: totalName, v: total }]);
+    tables.tCal = { title: title2, cols: [T('อำเภอ'), N('รวมช่วงที่เลือก')].concat(days.map(function (j) { return N(C.thaiDate(DS.dates[j], true)); })),
+      rows: all.map(function (r) { return [r.name, sumRow(r.v)].concat(r.v); }) };
+    // สีตามช่วงจำนวนคงที่ ใช้ชุดเดียวกับเว็บอำเภอแม่สะเรียง
     var from = Math.max(0, days.length - 31), shown = days.slice(from);
-    var max = Math.max.apply(null, [0].concat(data.map(function (r) { return Math.max.apply(null, [0].concat(r.v.slice(from))); })));
-    var maxTotal = Math.max.apply(null, [0].concat(total.slice(from)));
-    var cell = function (rgb, v, top, name, j) {
-      if (v === null) return '<td class="nd" title="ไม่มีข้อมูล">–</td>';
-      var a = v > 0 ? 0.15 + 0.85 * Math.log(1 + v) / Math.log(1 + top) : 0;
-      return '<td style="background:' + (v > 0 ? 'rgba(' + rgb + ',' + a.toFixed(2) + ')' : '#F8FAFC') + ';color:' + (a > 0.55 ? '#fff' : '#1E293B') + '" title="' + esc(name + ' · ' + C.thaiDate(DS.dates[j]) + ' · ' + n0(v) + ' คน') + '">' + (v > 0 ? n0(v) : '') + '</td>';
-    };
-    var head = '<tr><th class="name">อำเภอ</th>' + shown.map(function (j) {
+    var level = function (v) { var l = 0; HEAT_BINS.forEach(function (x, i) { if (v >= x[0]) l = i + 1; }); return l; };
+    var num = function (v) { return v === null ? 'N/A' : n0(v); };
+    var weekend = function (j) { var w = new Date(DS.dates[j] + 'T00:00:00Z').getUTCDay(); return w === 0 || w === 6 ? ' class="we"' : ''; };
+    var head = '<tr><th class="name">อำเภอ</th><th>รวมช่วง<small>ที่เลือก</small></th>' + shown.map(function (j) {
       var d = DS.dates[j];
-      return '<th title="' + esc(C.thaiDate(d)) + '">' + Number(d.slice(8)) + '<small>' + esc(C.thaiDate(d, true).replace(/^\d+ /, '').replace(/ 25/, ' ')) + '</small></th>';
-    }).join('') + '<th class="sum">รวม</th></tr>';
-    var row = function (r, rgb, top) {
-      return '<tr><th class="name">' + esc(r.name) + '</th>' + shown.map(function (j, k) { return cell(rgb, r.v[from + k], top, r.name, j); }).join('') + '<td class="sum">' + n0(sumRow(r.v)) + '</td></tr>';
-    };
+      return '<th' + weekend(j) + ' title="' + esc(C.thaiDate(d)) + '">' + Number(d.slice(8)) + '<small>' + esc(C.thaiDate(d, true).replace(/^\d+ /, '').replace(/ 25/, ' ')) + (d === DS.partial_date ? ' *' : '') + '</small></th>';
+    }).join('') + '</tr>';
+    var body = data.map(function (r) {
+      return '<tr><th class="name">' + esc(r.name) + '</th><td class="sumcol">' + num(sumRow(r.v)) + '</td>' + shown.map(function (j, k) {
+        var v = r.v[from + k];
+        if (v === null) return '<td class="na" title="ไม่มีข้อมูล">–</td>';
+        return '<td class="l' + level(v) + '" title="' + esc(r.name + ' · ' + C.thaiDate(DS.dates[j]) + ' · ' + n0(v) + ' คน') + '">' + (v > 0 ? n0(v) : '') + '</td>';
+      }).join('') + '</tr>';
+    }).join('');
+    var foot = '<tr><th class="name">' + esc(totalName) + '</th><td class="sumcol">' + num(sumRow(total)) + '</td>' + shown.map(function (j, k) {
+      var v = total[from + k];
+      return '<td title="' + esc(totalName + ' · ' + C.thaiDate(DS.dates[j]) + (v === null ? ' · ไม่มีข้อมูล' : ' · ' + n0(v) + ' คน')) + '">' + (v === null ? '–' : n0(v)) + '</td>';
+    }).join('') + '</tr>';
+    var legend = '<div class="heat-legend"><span class="lg-title">จำนวนคนต่อวัน</span><span><i class="l0"></i>0</span>' + HEAT_BINS.map(function (x, i) { return '<span><i class="l' + (i + 1) + '"></i>' + x[1] + '</span>'; }).join('') + '<span><i class="na">–</i>ไม่มีข้อมูล</span></div>';
+    var partial = shown.some(function (j) { return DS.dates[j] === DS.partial_date; });
     var tools = '<div class="tools no-print"><b style="margin-right:auto"><i class="fa-solid fa-table"></i> ข้อมูลปฏิทิน (ครบทุกวันในช่วงที่เลือก)</b>' +
       '<button class="source-btn btn-xlsx" data-x="xlsx:tCal">Excel</button><button class="source-btn" data-x="csv:tCal">CSV</button><button class="source-btn" data-x="json:tCal">JSON</button><button class="source-btn" data-x="copy:tCal">คัดลอก</button></div>';
-    return card('purple', 'col-12', title2, '', tools + '<div class="heat-wrap"><table class="heat"><thead>' + head + '</thead><tbody>' + data.map(function (r) { return row(r, '37,99,235', max); }).join('') + '</tbody>' +
-      '<tfoot>' + row({ name: totalName, v: total }, '13,148,136', maxTotal) + '</tfoot></table></div>' +
-      '<p class="method">ตัวเลขบนหัวตาราง = วันที่ · สีเข้ม = จำนวนมาก · ช่องว่าง = 0 · ขีด = ไม่มีข้อมูล · แถวล่างสุด = ยอดรวมแต่ละวัน · คอลัมน์ รวม = ทั้งช่วงที่เลือก · แสดงไม่เกิน 31 วันล่าสุดของช่วงที่เลือก</p>');
+    return card('purple', 'col-12', title2, '', tools + legend + '<div class="heat-wrap"><table class="heat"><thead>' + head + '</thead><tbody>' + body + '</tbody><tfoot>' + foot + '</tfoot></table></div>' +
+      '<p class="method">หัวตารางสีอ่อน = เสาร์–อาทิตย์' + (partial ? ' · * วันที่ยังไม่จบวัน' : '') + (days.length > 31 ? ' · แสดง 31 วันล่าสุดของช่วงที่เลือก ส่วนคอลัมน์รวมนับทั้งช่วง' : '') + '</p>');
   }
 
   function renderDistrict() {
