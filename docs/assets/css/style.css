@@ -338,3 +338,14 @@ body[data-tab=monitor] .f-range,body[data-tab=monitor] .fchip[data-clear=range]{
 .daily-sum{margin:6px 0 8px;font-size:.9rem}.daily-sum b{font-size:1.05rem}.daily-sum .tt-a{color:#047857}.daily-sum .tt-c{color:#B91C1C}
 @media(max-width:600px){.daily-range label{width:100%}.daily-range .dp{flex:1;width:auto}}
 #vScope{height:40px;padding:4px 10px;border:1px solid #CBD5E1;border-radius:8px;background:#fff;color:var(--text-dark)}
+/* ชุดสีสดใสของปฏิทิน (ใช้ร่วมกับเว็บอำเภอแม่สะเรียง): เหลือง เขียว ฟ้า น้ำเงิน ม่วง */
+.heat td.l0,.heat-legend .l0{background:#F8FAFC;box-shadow:inset 0 0 0 1px #E2E8F0}
+.heat td.l1,.heat-legend .l1{background:#FDE047;color:#713F12}
+.heat td.l2,.heat-legend .l2{background:#4ADE80;color:#052E16}
+.heat td.l3,.heat-legend .l3{background:#06B6D4;color:#042F2E}
+.heat td.l4,.heat-legend .l4{background:#2563EB;color:#fff}
+.heat td.l5,.heat-legend .l5{background:#6D28D9;color:#fff}
+table.heat thead th.we{background:#FFE4E6;color:#BE123C}
+table.heat thead th:nth-child(2){background:#C2410C;color:#fff}
+table.heat tbody td.sumcol{background:linear-gradient(135deg,#FDBA74,#FB923C);color:#431407;font-size:1.05rem}
+table.heat tfoot td.sumcol{background:#134E4A}
