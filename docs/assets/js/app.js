@@ -22,7 +22,7 @@
   ];
   C.AGES.forEach(function (a, i) { METRICS.push(['age' + i, 'ลงทะเบียนอายุ ' + a + ' ปี (เต็มช่วง)']); });
 
-  var DS = null, E = null, S = null, charts = {}, tables = {}, sortState = {}, view = { district: '', drill: '', top: '10', rankType: '', rankDistrict: '', search: '', trend: 'daily', chartType: 'line', row: 'district', col: 'age', cmpA: null, layout: 'p169', pages: {}, size: savedSize(), hidden: {}, regionExtra: true };
+  var DS = null, E = null, S = null, charts = {}, tables = {}, sortState = {}, view = { district: '', drill: '', top: '10', rankType: '', rankDistrict: '', search: '', trend: 'daily', chartType: 'line', row: 'district', col: 'age', cmpA: null, layout: 'p169', pages: {}, open: {}, size: savedSize(), hidden: {}, regionExtra: true };
   var $ = function (id) { return document.getElementById(id); };
 
   // ------------------------------------------------------------ รูปแบบตัวเลข
@@ -208,20 +208,37 @@
   }
 
   // ------------------------------------------------------------ โครงการ์ด ตาราง กราฟ
+  /** ตารางพับได้ใต้กราฟและบทวิเคราะห์ (ส่งออกได้เหมือนตารางหลัก) */
+  function dataBox(id, name, cols, rows) {
+    return '<details class="data-table-box no-print" data-box="' + id + '"' + (view.open[id] ? ' open' : '') + '><summary><span><i class="fa-solid fa-table"></i> ตารางข้อมูล: ' + esc(name) + '</span><small>' + rows.length + ' แถว · ส่งออกได้</small></summary>' + table(id, name, cols, rows) + '</details>';
+  }
+  function chartData(id, name, cfg) {
+    var f = cfg.unit === '%' ? p1 : cfg.decimals ? n1 : n0;
+    var cols = [T('รายการ')].concat(cfg.datasets.map(function (d) { return N(d.label + (cfg.unit === '%' ? ' (%)' : ''), f); }));
+    return dataBox('c_' + id, name, cols, cfg.labels.map(function (l, i) { return [l].concat(cfg.datasets.map(function (d) { var v = d.data[i]; return v === undefined ? null : v; })); }));
+  }
   function card(color, cls, title, sub, body) {
+    body = body.replace(/<!--data:(\w+)-->/g, function (_, id) {
+      var q = queue.filter(function (x) { return x.id === id; })[0];
+      return chartData(id, title, q.cfg);
+    });
     return '<article class="card card-top-' + color + ' ' + (cls || 'col-12') + '"><div class="card-head"><div><h3>' + esc(title) + '</h3><div class="card-sub">' + esc(sub || (rangeText() + ' · ' + measureText())) + '</div></div></div>' + body + '</article>';
   }
   function analysis(items) {
     items = items.filter(Boolean);
-    return items.length ? '<div class="chart-analysis"><h5><i class="fa-solid fa-magnifying-glass-chart"></i> วิเคราะห์จากข้อมูล</h5><ul class="insight-list">' + items.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></div>' : '';
+    var tab = buildTab, n = ++analysisNo, id = 'an_' + tab + '_' + n;
+    return items.length ? '<div class="chart-analysis"><h5><i class="fa-solid fa-magnifying-glass-chart"></i> วิเคราะห์จากข้อมูล</h5><ul class="insight-list">' + items.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' +
+      dataBox(id, 'บทวิเคราะห์ ' + tabName(tab) + (n > 1 ? ' ' + n : ''), [N('ลำดับ'), T('ข้อวิเคราะห์จากข้อมูล')], items.map(function (t, i) { return [i + 1, t]; })) + '</div>' : '';
   }
+  function tabName(tab) { return catOf(tab).tabs.filter(function (t) { return t[0] === tab; })[0][1]; }
+  var buildTab = 'exec', analysisNo = 0, kpiRows = [];
   var queue = [];
   /** cfg: {type, labels, datasets:[{label,data,color|colors}], horizontal, stacked, unit, height, onClick, pctStack} */
   function chart(id, cfg) {
     queue.push({ id: id, cfg: cfg });
     var h = cfg.height || (cfg.horizontal ? Math.max(260, cfg.labels.length * (cfg.stacked ? 30 : 16 * cfg.datasets.length + 14) + 70) : 300);
     return '<div class="tools no-print"><span class="card-sub">หน่วย: ' + esc(cfg.unit || 'คน') + ' · แหล่งข้อมูล Doctor Assist</span><button class="source-btn" data-full="' + id + '"><i class="fa-solid fa-expand"></i> ขยาย</button><button class="source-btn" data-png="' + id + '"><i class="fa-solid fa-image"></i> PNG</button></div>' +
-      '<div class="' + (h > 640 ? 'scroll-y' : '') + '"><div class="chart-box" style="height:' + h + 'px"><canvas id="' + id + '" role="img" aria-label="กราฟ"></canvas></div></div>';
+      '<div class="' + (h > 640 ? 'scroll-y' : '') + '"><div class="chart-box" style="height:' + h + 'px"><canvas id="' + id + '" role="img" aria-label="กราฟ"></canvas></div></div><!--data:' + id + '-->';
   }
   function drawChart(id, cfg) {
     var el = $(id);
@@ -309,6 +326,7 @@
   function T(t) { return { t: t }; }
   function N(t, f) { return { t: t, num: true, f: f || n0 }; }
   function kpi(title, val, unit, icon, extra) {
+    kpiRows.push([title, val, unit || '']);
     return '<div class="kpi"><i class="fa-solid ' + icon + ' kpi-ico"></i><div class="kpi-title">' + esc(title) + '</div><div class="kpi-value">' + esc(val) + '</div><div class="kpi-unit">' + esc(unit || '') + '</div>' + (extra || '') + '</div>';
   }
   function title(no, t) { var tab = tabId(), x = catOf(tab).tabs.filter(function (i) { return i[0] === tab; })[0]; return '<h2 class="section-title"><span class="title-ico"><i class="fa-solid ' + (x ? x[2] : 'fa-chart-pie') + '"></i></span>' + esc(t) + '<small>' + esc(rangeText() + ' · ' + measureText() + ' · ฐาน: ' + base().name) + '</small></h2>'; }
@@ -678,6 +696,7 @@
     var k = function (t, v, s) { return '<div class="kpi"><div class="kpi-title">' + esc(t) + '</div><div class="kpi-value">' + esc(v) + '</div><div class="kpi-unit">' + esc(s) + '</div></div>'; };
     var cmp = C.compare(V(sc), V(b));
     var txt = [vsBase(sc)].concat(summarize(E.districts, 'อำเภอ').slice(0, 2), summarize(units, 'หน่วยบริการ').slice(0, 1), [E.region ? 'จังหวัดคิดเป็น ' + p1(C.pct(V(E.province), V(E.region))) + ' ของเขตสุขภาพที่ 1' : '', 'ยกเลิก ' + p1(m.cancelRate)]).filter(Boolean);
+    opText = txt; opKpis = [['ช่วงที่เลือก', n0(m.value), 'คน'], ['ลงทะเบียนจริง', n0(m.active), 'คน'], ['ยกเลิก', n0(m.cancelled), p1(m.cancelRate)], ['เฉลี่ยต่อวัน', n1(m.avg), 'คน/วัน'], ['เทียบฐาน', p1(cmp.pctOfBase), b.name + ' ' + n0(V(b)) + ' คน']];
     h += '<div class="op-stage"><div class="onepage ' + (view.layout === 'p169' ? '' : view.layout) + '" id="onepage">' +
       '<div class="op-h"><div><b>Dashboard Monitor HEALTH CHECKUP 2570 จังหวัดแม่ฮ่องสอน</b><br>' + esc(sc.name) + ' · ' + esc(measureText()) + '</div><div>ข้อมูล ' + esc(rangeText()) + '<br>อัปเดต ' + esc(C.thaiDateTime(DS.fetched_at)) + (DS.partial_date && S.i1 === DS.dates.length - 1 ? '<br>วันสุดท้ายยังไม่จบวัน' : '') + '</div></div>' +
       '<div class="op-kpis">' + k('ช่วงที่เลือก', n0(m.value), 'คน') + k('ลงทะเบียนจริง', n0(m.active), 'คน') + k('ยกเลิก', n0(m.cancelled), p1(m.cancelRate)) + k('เฉลี่ยต่อวัน', n1(m.avg), 'คน/วัน') + k('เทียบฐาน', p1(cmp.pctOfBase), b.name + ' ' + n0(V(b)) + ' คน') + '</div>' +
@@ -690,6 +709,14 @@
       '<div class="op-card"><h4>ผลวิเคราะห์โดยสรุป</h4><ul>' + txt.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></div></div>' +
       '<div class="op-f"><span><b>พัฒนาโดย กลุ่มงานดิจิทัล สสจ.แม่ฮ่องสอน และกลุ่มงานประกันสุขภาพยุทธศาสตร์ โรงพยาบาลแม่สะเรียง</b></span><span>แหล่งข้อมูล: Doctor Assist กระทรวงสาธารณสุข</span></div></div></div>';
     return h;
+  }
+  var opText = [], opKpis = [];
+  var OP_NAMES = { oD: 'รายอำเภอ', oU: 'หน่วยบริการ 5 อันดับแรก', oT: 'แนวโน้มรายวัน', oA: 'กลุ่มอายุ', oS: 'จริงเทียบยกเลิก' };
+  /** ตารางของรายงาน One Page อยู่นอกกรอบรายงาน จึงไม่ติดไปในภาพ/PDF */
+  function onepageData() {
+    return dataBox('k_onepage', 'ตัวชี้วัดในรายงาน', [T('ตัวชี้วัด'), T('ค่า'), T('หน่วย / รายละเอียด')], opKpis) +
+      queue.filter(function (q) { return OP_NAMES[q.id]; }).map(function (q) { return chartData(q.id, 'รายงาน: ' + OP_NAMES[q.id], q.cfg); }).join('') +
+      dataBox('an_onepage', 'ผลวิเคราะห์โดยสรุป', [N('ลำดับ'), T('ข้อวิเคราะห์จากข้อมูล')], opText.map(function (t, i) { return [i + 1, t]; }));
   }
   function exportOnepage(kind) {
     var el = $('onepage');
@@ -783,7 +810,10 @@
     var daily = [['รหัส', 'หน่วยงาน', 'วันที่', 'ก่อนหักยกเลิก', 'ยกเลิก']];
     [E.region, E.province].filter(Boolean).concat(scopeUnits()).forEach(function (e) { if (e.d) for (var i = S.i0; i <= S.i1; i++) daily.push([e.code || '', e.name, DS.dates[i], e.d[i], e.dc ? e.dc[i] : 'N/A']); });
     writeBook([sheetFromEntities('เขตและจังหวัด', [E.region, E.province].concat(E.provinces)), sheetFromEntities('อำเภอ', E.districts), sheetFromEntities('หน่วยบริการ', scopeUnits()), sheetFromEntities('ประเภท', E.types), { name: 'รายวัน', rows: daily },
-      { name: 'ตรวจสอบ', rows: [['รายการ', 'อ้างอิง', 'ผลบวก', 'ต่าง', 'ผล']].concat(C.validate(DS).checks.map(function (c) { return [c.name, c.expected, c.got, c.diff, c.status]; })) }], 'health-checkup-2570-all.xlsx');
+      { name: 'ตรวจสอบ', rows: [['รายการ', 'อ้างอิง', 'ผลบวก', 'ต่าง', 'ผล']].concat(C.validate(DS).checks.map(function (c) { return [c.name, c.expected, c.got, c.diff, c.status]; })) }].concat(allTables().map(function (t, i) {
+        var no = (i + 1) + ' ';
+        return { name: no + t.title, rows: [[t.title]].concat(matrix(t)) };
+      })), 'health-checkup-2570-all.xlsx');
   }
   function exportTable(kind, id) {
     var t = tables[id]; if (!t) return;
@@ -797,10 +827,31 @@
   // ------------------------------------------------------------ render
   var RENDER = { exec: renderExec, region: renderRegion, district: renderDistrict, facility: renderFacility, ranking: renderRanking, type: renderType, trend: renderTrend, age: renderAge, gender: renderGender, status: renderStatus, cross: renderCross, onepage: renderOnepage, data: renderData, quality: renderQuality };
   function tabId() { var t = location.hash.replace('#', ''); return RENDER[t] ? t : 'exec'; }
+  /** สร้าง HTML ของหนึ่งแท็บ พร้อมลงทะเบียนตารางทั้งหมดไว้สำหรับส่งออก */
+  function build(tab) {
+    buildTab = tab; analysisNo = 0; kpiRows = [];
+    var html = RENDER[tab]();
+    if (kpiRows.length) html = html.replace('<div class="main-grid">', function (m) { return dataBox('k_' + tab, 'ตัวชี้วัดสรุป ' + tabName(tab), [T('ตัวชี้วัด'), T('ค่า'), T('หน่วย / รายละเอียด')], kpiRows) + m; });
+    return html;
+  }
+  /** ตารางของทุกแท็บตามตัวกรองปัจจุบัน (สำหรับปุ่มส่งออกทั้งหมด) */
+  function allTables() {
+    var keep = { tables: tables, queue: queue }, out = [], seen = { tData: true };
+    TABS.forEach(function (g) {
+      g.tabs.forEach(function (t) {
+        tables = {}; queue = [];
+        var html = build(t[0]);
+        if (t[0] === 'onepage') html += onepageData();
+        Object.keys(tables).forEach(function (id) { if (!seen[id]) { seen[id] = true; out.push(tables[id]); } });
+      });
+    });
+    tables = keep.tables; queue = keep.queue;
+    return out;
+  }
   function render(keepScroll) {
     var y = window.scrollY, tab = tabId();
     Object.keys(charts).forEach(function (k) { charts[k].destroy(); }); charts = {}; queue = []; tables = {};
-    $('content').innerHTML = '<section class="section active" id="sec-' + tab + '">' + RENDER[tab]() + '</section>';
+    $('content').innerHTML = '<section class="section active" id="sec-' + tab + '">' + build(tab) + (tab === 'onepage' ? onepageData() : '') + '</section>';
     Array.prototype.forEach.call($('content').querySelectorAll('[data-pager]'), function (b) { paginate(b.dataset.pager); });
     queue.forEach(function (q) { drawChart(q.id, q.cfg); });
     navRender(tab);
@@ -891,6 +942,7 @@
       else if (d.allbook) fullBook();
       else if (d.alljson) saveText(JSON.stringify(DS), 'application/json', 'health-checkup-2570-data.json');
     });
+    content.addEventListener('toggle', function (ev) { var id = ev.target.dataset && ev.target.dataset.box; if (id) view.open[id] = ev.target.open; }, true);
     var timer = null;
     content.addEventListener('input', function (ev) {
       if (ev.target.id !== 'vSearch') return;

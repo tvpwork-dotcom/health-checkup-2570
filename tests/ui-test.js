@@ -61,6 +61,22 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
   await page.click('.nav-btn:has-text("เพศ")'); await page.waitForSelector('#sec-gender');
   await page.click('.cat-btn:has-text("ภาพรวม")'); await page.click('.cat-btn:has-text("วิเคราะห์เชิงลึก")'); await page.waitForSelector('#sec-gender');
   check(true, 'เมนูหมวดจำหน้าล่าสุด');
+  const missing = [];
+  for (const tab of ['exec', 'region', 'district', 'facility', 'ranking', 'type', 'trend', 'age', 'gender', 'status', 'cross', 'onepage', 'quality']) {
+    await page.evaluate(x => { location.hash = x; }, tab); await page.waitForSelector('#sec-' + tab);
+    const r = await page.evaluate(() => ({ charts: [...document.querySelectorAll('#content canvas')].filter(c => !document.querySelector('[data-box="c_' + c.id + '"]')).length, an: [...document.querySelectorAll('#content .chart-analysis')].filter(a => !a.querySelector('[data-box]')).length }));
+    if (r.charts || r.an) missing.push(tab);
+  }
+  check(!missing.length, 'ทุกกราฟและบทวิเคราะห์มีตาราง ' + missing.join(','));
+  await page.evaluate(() => { location.hash = 'exec'; }); await page.waitForSelector('#sec-exec');
+  await page.click('[data-box="c_cDist"] > summary');
+  const boxDl = page.waitForEvent('download'); await page.click('[data-box="c_cDist"] [data-x="csv:c_cDist"]');
+  check(fs.readFileSync(await (await boxDl).path(), 'utf8').includes('แม่สะเรียง'), 'ส่งออกตารางใต้กราฟได้');
+  await page.click('[data-box="c_cDist"] th >> nth=1');
+  check(await page.locator('[data-box="c_cDist"][open]').count() === 1, 'เรียงตารางแล้วยังเปิดอยู่');
+  const bookDl = page.waitForEvent('download'); await page.click('#exportAllBtn');
+  const book = require('xlsx').readFile(await (await bookDl).path());
+  check(book.SheetNames.length > 40 && new Set(book.SheetNames).size === book.SheetNames.length, 'ส่งออกทั้งหมดรวมทุกตาราง (' + book.SheetNames.length + ' ชีต)');
   await page.evaluate(() => { location.hash = 'data'; }); await page.waitForSelector('#sec-data');
   const shownRows = () => page.locator('#sec-data table.t tbody tr:visible').count();
   const allRows = await page.locator('#sec-data table.t tbody tr').count();

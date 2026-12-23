@@ -124,6 +124,7 @@ td.cell-good .pill-val{background:#D1FAE5;color:#047857}td.cell-bad .pill-val{ba
 .data-table-box>summary{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;cursor:pointer;font-size:.86rem;font-weight:700;background:#F8FAFC;border-radius:8px;list-style:none}
 .data-table-box>summary::-webkit-details-marker{display:none}.data-table-box>summary i.fa-table{color:var(--primary)}
 .data-table-box[open]>summary{border-bottom:1px solid var(--border);border-radius:8px 8px 0 0}
+.data-table-box>summary small{font-weight:500;color:var(--text-muted)}.data-table-box>.tools,.data-table-box>.pager{padding-left:12px;padding-right:12px}.data-table-box>.table-wrap{border-width:1px 0 0;border-radius:0}.chart-analysis .data-table-box table.t td:last-child,table.t td{vertical-align:top}.chart-analysis .data-table-box table.t td:last-child{white-space:normal}
 .dt-wrap{max-height:320px;border:0;border-radius:0 0 8px 8px}.chart-data-table .blank{color:#94A3B8}
 
 /* Donut */
