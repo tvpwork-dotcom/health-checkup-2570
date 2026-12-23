@@ -75,7 +75,10 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
   check(tt.length === 1 && tt[0][1] === nf(ds.province.total) && tt[0][2] === nf(ds.province.total - ds.province.cancelled) && tt[0][3] === nf(ds.province.cancelled), 'แผงสรุป 3 ยอดมีเฉพาะจังหวัดและถูกต้อง');
   await page.evaluate(() => { location.hash = 'exec'; }); await page.waitForSelector('#sec-exec');
   const points = await page.locator('#sec-exec .insight-list li').allTextContents();
-  check(points.length === 4 && ['ผลงานรวม', 'หน่วยบริการ', 'กลุ่มอายุ', 'แนวโน้ม'].every((k, i) => points[i].startsWith(k + ':')), 'ภาพรวมมี 4 ประเด็นสำคัญ');
+  check(points.length === 5 && ['ผลงานรวม', 'เทียบค่าเฉลี่ย', 'หน่วยบริการ', 'กลุ่มอายุ', 'แนวโน้ม'].every((k, i) => points[i].startsWith(k + ':')), 'ภาพรวมมี 5 ประเด็นสำคัญ');
+  const avg = await page.locator('#sec-exec [data-pager="tAvg"]').evaluate(el => [...el.previousElementSibling.querySelectorAll('tbody tr')].map(r => [...r.children].map(c => c.textContent)));
+  const one = n => Number.isInteger(n) ? n.toLocaleString('en-US') : n.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  check(avg.length === 9 && avg[0][1] === one(ds.region.total / 103) && avg[1][1] === one(ds.province.total / 7), 'ค่าเฉลี่ยต่ออำเภอของเขตและจังหวัดถูกต้อง');
   check(!missing.length, 'ทุกกราฟและบทวิเคราะห์มีตาราง ' + missing.join(','));
   await page.evaluate(() => { location.hash = 'exec'; }); await page.waitForSelector('#sec-exec');
   await page.click('[data-box="c_cDist"] > summary');

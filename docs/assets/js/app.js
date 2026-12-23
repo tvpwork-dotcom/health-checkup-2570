@@ -251,6 +251,7 @@
     var sets = cfg.datasets.map(function (d, i) {
       var color = d.colors || d.color || PALETTE[i % PALETTE.length];
       var o = { label: d.label, data: d.data, backgroundColor: cfg.fill && !d.colors ? color + '33' : color, borderColor: round ? '#fff' : color, borderRadius: line || round ? 0 : 5, maxBarThickness: 34 };
+      if (d.line) { o.type = 'line'; o.borderWidth = 2; o.borderDash = [6, 4]; o.pointRadius = 0; o.datalabels = { display: false }; o.order = -1; }
       if (line) { o.borderWidth = 3; o.tension = 0.25; o.pointRadius = 3; o.fill = !!cfg.fill; o.spanGaps = true; }
       return o;
     });
@@ -405,6 +406,36 @@
     var has = src.filter(function (u) { return V(u) > 0; }).length;
     return { all: units.length, src: src.length, has: has, zero: src.length - has, none: units.length - src.length };
   }
+  // ------------------------------------------------------------ เทียบค่าเฉลี่ยต่ออำเภอ: เขต 1, จังหวัด, รายอำเภอ
+  var TOTAL_KEYS = ['total', 'active', 'cancelled'];
+  function averages() {
+    var regionN = C.sum(Object.keys(C.REGION_DISTRICTS).map(function (k) { return C.REGION_DISTRICTS[k]; }));
+    var per = function (e, n) { var m = e ? M(e) : null, o = {}; TOTAL_KEYS.forEach(function (k) { o[k] = m && m[k] !== null ? m[k] / n : null; }); o.cancelRate = m ? m.cancelRate : null; return o; };
+    return { region: per(E.region, regionN), province: per(E.province, C.DISTRICTS.length), regionN: regionN };
+  }
+  function diffPct(v, avg) { var d = v === null || avg === null ? null : C.pct(v - avg, avg); return d === null ? 'N/A' : (d > 0 ? 'สูงกว่า ' : d < 0 ? 'ต่ำกว่า ' : 'เท่ากับ ') + (d ? p1(Math.abs(d)) : ''); }
+  function pAverage() {
+    var a = averages();
+    if (a.province.total === null) return '';
+    var above = sorted(E.districts).length && E.districts.filter(function (d) { var m = M(d); return m.total !== null && m.total > a.province.total; });
+    return 'เทียบค่าเฉลี่ย: จังหวัดเฉลี่ย ' + n1(a.province.total) + ' คนต่ออำเภอ' + (a.region.total === null ? '' : ' ' + diffPct(a.province.total, a.region.total) + ' จากเขต 1 (' + n1(a.region.total) + ')') +
+      ' · อำเภอที่สูงกว่าค่าเฉลี่ยจังหวัด ' + (above ? above.length : 0) + ' จาก ' + C.DISTRICTS.length + (above && above.length ? ' (' + above.map(function (d) { return d.district; }).join(', ') + ')' : '');
+  }
+  function avgNum(v) { return v === null ? 'N/A' : Number.isInteger(v) ? n0(v) : n1(v); }
+  function averageCard() {
+    var a = averages(), list = E.districts.map(function (d) { return { d: d, m: M(d) }; }).sort(function (x, y) { return (y.m.total || 0) - (x.m.total || 0); });
+    var flat = function (v) { return list.map(function () { return v === null ? null : Math.round(v * 10) / 10; }); };
+    var rows = [['ค่าเฉลี่ยต่ออำเภอ เขตสุขภาพที่ 1 (' + a.regionN + ' อำเภอ)', a.region.total, a.region.active, a.region.cancelled, a.region.cancelRate, '–', '–'],
+      ['ค่าเฉลี่ยต่ออำเภอ จังหวัดแม่ฮ่องสอน (' + C.DISTRICTS.length + ' อำเภอ)', a.province.total, a.province.active, a.province.cancelled, a.province.cancelRate, '–', diffPct(a.province.total, a.region.total)]]
+      .concat(list.map(function (x) { return ['อำเภอ' + x.d.district, x.m.total, x.m.active, x.m.cancelled, x.m.cancelRate, diffPct(x.m.total, a.province.total), diffPct(x.m.total, a.region.total)]; }));
+    return card('blue', 'col-12', 'เทียบค่าเฉลี่ยต่ออำเภอ: เขต 1 · จังหวัด · รายอำเภอ', 'ค่าเฉลี่ย = ยอดของพื้นที่ ÷ จำนวนอำเภอ · ' + rangeText(),
+      chart('cAvg', { labels: list.map(function (x) { return x.d.district; }), datasets: [
+        { label: C.STATUS_LABEL.total, data: list.map(function (x) { return x.m.total; }), color: '#3B82F6' },
+        { label: 'เฉลี่ยต่ออำเภอ จังหวัด', data: flat(a.province.total), color: '#F97316', line: true },
+        { label: 'เฉลี่ยต่ออำเภอ เขต 1', data: flat(a.region.total), color: '#8B5CF6', line: true }], decimals: false }) +
+      table('tAvg', 'เทียบค่าเฉลี่ยต่ออำเภอ', [T('พื้นที่'), N(C.STATUS_LABEL.total, avgNum), N(C.STATUS_LABEL.active, avgNum), N(C.STATUS_LABEL.cancelled, avgNum), N('% ยกเลิก', p1), T('เทียบเฉลี่ยจังหวัด'), T('เทียบเฉลี่ยเขต 1')], rows));
+  }
+
   function renderExec() {
     var sc = scopeEntity(), m = M(sc), units = scopeUnits(), u = unitCounts(units);
     var last = DS.dates.length - 1;
@@ -427,6 +458,7 @@
       kpi('อำเภอสูงสุด / ต่ำสุด', rDist.length ? rDist[0].e.district : 'N/A', rDist.length ? n0(rDist[0].v) + ' คน · ต่ำสุด ' + rDist[rDist.length - 1].e.district + ' ' + n0(rDist[rDist.length - 1].v) : '', 'fa-map-location-dot') +
       kpi('หน่วยบริการสูงสุด', rUnit.length ? n0(rUnit[0].v) : 'N/A', rUnit.length ? rUnit[0].e.name + ' · ต่ำสุด ' + rUnit[rUnit.length - 1].e.name + ' ' + n0(rUnit[rUnit.length - 1].v) : '', 'fa-trophy') +
       '</div><div class="main-grid">';
+    h += averageCard();
     var rz = [E.region, E.province].filter(Boolean);
     h += card('pink', 'col-6', 'เขตสุขภาพที่ 1 กับจังหวัดแม่ฮ่องสอน', '', chart('cRegion', { labels: rz.map(function (e) { return e.name; }), datasets: [{ label: measureText(), data: rz.map(V), colors: rz.map(colorOf) }] }));
     h += card('purple', 'col-6', 'เปรียบเทียบ 7 อำเภอ', '', chart('cDist', { labels: rDist.map(function (r) { return r.e.district; }), datasets: [{ label: measureText(), data: rDist.map(function (r) { return r.v; }), colors: rDist.map(function (r) { return colorOf(r.e); }) }] }));
@@ -440,7 +472,7 @@
     }
     h += card('green', 'col-12', 'ลงทะเบียนจริงเทียบยกเลิก รายอำเภอ', '', chart('cStat', statusChart(E.districts)));
     h += '</div>';
-    h += analysis([pTotal(sc), pUnits(units), pAge(sc), pTrend(sc)]);
+    h += analysis([pTotal(sc), pAverage(), pUnits(units), pAge(sc), pTrend(sc)]);
 
     return h;
   }

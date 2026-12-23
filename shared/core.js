@@ -10,6 +10,8 @@ var HCCore = (function () {
   var AGES = ['0-5', '6-12', '13-24', '25-34', '35-44', '45-59', '60+'];
   var THAI_MONTHS_FULL = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
   var THAI_MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+  /** จำนวนอำเภอของจังหวัดในเขตสุขภาพที่ 1 (ค่าอ้างอิงการปกครอง ใช้หาค่าเฉลี่ยต่ออำเภอ รวม 103) */
+  var REGION_DISTRICTS = { 'เชียงใหม่': 25, 'เชียงราย': 18, 'น่าน': 15, 'พะเยา': 9, 'ลำปาง': 13, 'ลำพูน': 8, 'แพร่': 8, 'แม่ฮ่องสอน': 7 };
   var STATUS_LABEL = { total: 'ลงทะเบียนก่อนหักยกเลิก', active: 'ลงทะเบียนจริง', cancelled: 'ยกเลิก' };
 
   // ------------------------------------------------------------ ตัวช่วย
@@ -361,7 +363,7 @@ var HCCore = (function () {
   }
 
   return {
-    VERSION: VERSION, SOURCE_URL: SOURCE_URL, DISTRICTS: DISTRICTS, AGES: AGES, STATUS_LABEL: STATUS_LABEL,
+    VERSION: VERSION, REGION_DISTRICTS: REGION_DISTRICTS, SOURCE_URL: SOURCE_URL, DISTRICTS: DISTRICTS, AGES: AGES, STATUS_LABEL: STATUS_LABEL,
     normalize: normalize, fromRows: fromRows, validate: validate, entities: entities, aggregate: aggregate,
     filterLimits: filterLimits, parts: parts, value: value, metrics: metrics, rank: rank, series: series,
     pct: pct, compare: compare, median: median, sum: sum,
