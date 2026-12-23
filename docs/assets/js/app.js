@@ -523,6 +523,43 @@
   }
 
   // ------------------------------------------------------------ 03 อำเภอ
+  // ------------------------------------------------------------ ปฏิทินการลงทะเบียนรายวัน รายอำเภอ (สีแบบเดียวกับเว็บอำเภอแม่สะเรียง)
+  function calendarCard(list) {
+    var title2 = 'ปฏิทินการลงทะเบียนรายวัน รายอำเภอ';
+    if (S.age >= 0 || S.gender) return card('purple', 'col-12', title2, '', '<div class="state-box">ต้นทางไม่มีข้อมูลรายวันแยกตามอายุหรือเพศ กรุณาเลือกทุกกลุ่มอายุและทุกเพศ</div>');
+    var days = []; for (var i = S.i0; i <= S.i1; i++) days.push(i);
+    var data = list.map(function (d) {
+      var sr = C.series(d, DS, flt(), 'daily');
+      return { name: d.district, v: days.map(function (_, k) { return sr.length ? sr[k].v : null; }) };
+    });
+    var has = data.filter(function (r) { return r.v[0] !== null; });
+    var totalName = list.length === E.districts.length && !S.type && !S.units.length ? 'รวมทั้งจังหวัด' : 'รวมที่แสดง';
+    var total = days.map(function (_, k) { return has.length ? C.sum(has.map(function (r) { return r.v[k]; })) : null; });
+    var sumRow = function (v) { return v.length && v[0] === null ? null : C.sum(v); };
+    tables.tCal = { title: title2, cols: [T('อำเภอ')].concat(days.map(function (j) { return N(C.thaiDate(DS.dates[j], true)); }), [N('รวม')]),
+      rows: data.concat([{ name: totalName, v: total }]).map(function (r) { return [r.name].concat(r.v, [sumRow(r.v)]); }) };
+    var from = Math.max(0, days.length - 31), shown = days.slice(from);
+    var max = Math.max.apply(null, [0].concat(data.map(function (r) { return Math.max.apply(null, [0].concat(r.v.slice(from))); })));
+    var maxTotal = Math.max.apply(null, [0].concat(total.slice(from)));
+    var cell = function (rgb, v, top, name, j) {
+      if (v === null) return '<td class="nd" title="ไม่มีข้อมูล">–</td>';
+      var a = v > 0 ? 0.15 + 0.85 * Math.log(1 + v) / Math.log(1 + top) : 0;
+      return '<td style="background:' + (v > 0 ? 'rgba(' + rgb + ',' + a.toFixed(2) + ')' : '#F8FAFC') + ';color:' + (a > 0.55 ? '#fff' : '#1E293B') + '" title="' + esc(name + ' · ' + C.thaiDate(DS.dates[j]) + ' · ' + n0(v) + ' คน') + '">' + (v > 0 ? n0(v) : '') + '</td>';
+    };
+    var head = '<tr><th class="name">อำเภอ</th>' + shown.map(function (j) {
+      var d = DS.dates[j];
+      return '<th title="' + esc(C.thaiDate(d)) + '">' + Number(d.slice(8)) + '<small>' + esc(C.thaiDate(d, true).replace(/^\d+ /, '').replace(/ 25/, ' ')) + '</small></th>';
+    }).join('') + '<th class="sum">รวม</th></tr>';
+    var row = function (r, rgb, top) {
+      return '<tr><th class="name">' + esc(r.name) + '</th>' + shown.map(function (j, k) { return cell(rgb, r.v[from + k], top, r.name, j); }).join('') + '<td class="sum">' + n0(sumRow(r.v)) + '</td></tr>';
+    };
+    var tools = '<div class="tools no-print"><b style="margin-right:auto"><i class="fa-solid fa-table"></i> ข้อมูลปฏิทิน (ครบทุกวันในช่วงที่เลือก)</b>' +
+      '<button class="source-btn btn-xlsx" data-x="xlsx:tCal">Excel</button><button class="source-btn" data-x="csv:tCal">CSV</button><button class="source-btn" data-x="json:tCal">JSON</button><button class="source-btn" data-x="copy:tCal">คัดลอก</button></div>';
+    return card('purple', 'col-12', title2, '', tools + '<div class="heat-wrap"><table class="heat"><thead>' + head + '</thead><tbody>' + data.map(function (r) { return row(r, '37,99,235', max); }).join('') + '</tbody>' +
+      '<tfoot>' + row({ name: totalName, v: total }, '13,148,136', maxTotal) + '</tfoot></table></div>' +
+      '<p class="method">ตัวเลขบนหัวตาราง = วันที่ · สีเข้ม = จำนวนมาก · ช่องว่าง = 0 · ขีด = ไม่มีข้อมูล · แถวล่างสุด = ยอดรวมแต่ละวัน · คอลัมน์ รวม = ทั้งช่วงที่เลือก · แสดงไม่เกิน 31 วันล่าสุดของช่วงที่เลือก</p>');
+  }
+
   function renderDistrict() {
     var list = E.districts.filter(function (d) { return !S.districts.length || S.districts.indexOf(d.district) >= 0; });
     if (S.type || S.units.length) list = list.map(function (d) { var a = C.aggregate(d.id, 'district', d.name, scopeUnits().filter(function (u) { return u.district === d.district; })); a.district = d.district; return a; }).filter(function (d) { return d.units; });
@@ -538,6 +575,7 @@
       kpi('อำเภอต่ำสุด', has.length ? has[has.length - 1].e.district : 'N/A', has.length ? n0(has[has.length - 1].v) + ' คน' : '', 'fa-arrow-down') +
       kpi('ช่วงห่างสูงสุด-ต่ำสุด', has.length ? n0(has[0].v - has[has.length - 1].v) : 'N/A', 'คน', 'fa-arrows-left-right') + '</div><div class="main-grid">';
     h += card('purple', 'col-12', 'ยอดรายอำเภอ (คลิกแท่งเพื่อดูหน่วยบริการ)', '', chart('cD1', { labels: has.map(function (r) { return r.e.district; }), datasets: [{ label: measureText(), data: has.map(function (r) { return r.v; }), colors: has.map(function (r) { return colorOf(r.e); }) }], onClick: function (i) { drill(has[i].e.district); } }));
+    h += calendarCard(rk.map(function (r) { return r.e; }));
     h += card('blue', 'col-12', 'ตารางอำเภอ (คลิกหัวคอลัมน์เพื่อเรียง)', '', table('tDist', 'เปรียบเทียบอำเภอ',
       [N('อันดับ'), T('อำเภอ'), N('หน่วยทั้งหมด'), N('หน่วยที่มีลงทะเบียน'), N('ช่วงเลือก'), N('สะสม'), N('ก่อนหักยกเลิก'), N('จริง'), N('ยกเลิก'), N('% ยกเลิก', p1), N('% ต่อจังหวัด', p1), N('เฉลี่ย/วัน', n1), N('ส่วนต่างจากฐาน', sg)], rows,
       { html: { 1: function (v) { return '<button class="linkish" data-drill="' + esc(v) + '">' + esc(v) + '</button>'; } } }));

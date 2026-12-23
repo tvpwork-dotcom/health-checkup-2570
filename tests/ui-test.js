@@ -80,6 +80,11 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
   const one = n => Number.isInteger(n) ? n.toLocaleString('en-US') : n.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   check(avg.length === 9 && avg[0][1] === one(ds.region.total / 103) && avg[1][1] === one(ds.province.total / 7), 'ค่าเฉลี่ยต่ออำเภอของเขตและจังหวัดถูกต้อง');
   check(await page.getAttribute('#districtLink', 'href') === 'https://health-checkup-mrh70.datamindsets.net/' && await page.isVisible('#districtLink'), 'มีปุ่มลิงก์ Dashboard แม่สะเรียง');
+  await page.evaluate(() => { location.hash = 'district'; }); await page.waitForSelector('#sec-district table.heat');
+  const cal = await page.evaluate(() => ({ rows: [...document.querySelectorAll('table.heat tbody tr')].length, foot: [...document.querySelector('table.heat tfoot tr').children].map(c => c.textContent) }));
+  check(cal.rows === 7 && cal.foot[0] === 'รวมทั้งจังหวัด' && cal.foot[cal.foot.length - 1] === ds.province.total.toLocaleString('en-US'), 'ปฏิทินรายวันมี 7 อำเภอและยอดรวมตรงกับจังหวัด');
+  const calDl = page.waitForEvent('download'); await page.click('#sec-district [data-x="csv:tCal"]');
+  check(fs.readFileSync(await (await calDl).path(), 'utf8').includes('รวมทั้งจังหวัด'), 'ส่งออกปฏิทินรายวันได้');
   check(!missing.length, 'ทุกกราฟและบทวิเคราะห์มีตาราง ' + missing.join(','));
   await page.evaluate(() => { location.hash = 'exec'; }); await page.waitForSelector('#sec-exec');
   await page.click('[data-box="c_cDist"] > summary');
