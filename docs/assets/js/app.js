@@ -536,7 +536,9 @@
     var monthName = function (m) { return C.thaiDate(m + '-01').replace(/^\d+ /, ''); };
     var days = []; DS.dates.forEach(function (d, j) { if (d.slice(0, 7) === month) days.push(j); });
     var mf = flt(); mf.i0 = days[0]; mf.i1 = days[days.length - 1];
-    var sub = 'เดือน' + monthName(month) + ' · ' + measureText();
+    mf.status = 'active'; // ปฏิทินแสดงยอดลงทะเบียนจริง (ไม่รวมยกเลิก) เสมอ
+    var measure = C.STATUS_LABEL.active + ' (หักยกเลิกแล้ว)';
+    var sub = 'เดือน' + monthName(month) + ' · ' + measure;
     var data = list.map(function (d) {
       var sr = C.series(d, DS, mf, 'daily');
       return { name: d.district, v: days.map(function (_, k) { return sr.length ? sr[k].v : null; }) };
@@ -546,7 +548,7 @@
     var total = days.map(function (_, k) { return has.length ? C.sum(has.map(function (r) { return r.v[k]; })) : null; });
     var sumRow = function (v) { return v.length && v[0] === null ? null : C.sum(v); };
     var all = data.concat([{ name: totalName, v: total }]);
-    tables.tCal = { title: title2, range: 'เดือน' + monthName(month), cols: [T('อำเภอ'), N('รวมทั้งเดือน')].concat(days.map(function (j) { return N(C.thaiDate(DS.dates[j], true)); })),
+    tables.tCal = { title: title2, range: 'เดือน' + monthName(month), measure: measure, cols: [T('อำเภอ'), N('รวมทั้งเดือน')].concat(days.map(function (j) { return N(C.thaiDate(DS.dates[j], true)); })),
       rows: all.map(function (r) { return [r.name, sumRow(r.v)].concat(r.v); }) };
     // สีตามช่วงจำนวนคงที่ ใช้ชุดเดียวกับเว็บอำเภอแม่สะเรียง
     var from = 0, shown = days;
@@ -568,7 +570,7 @@
       var v = total[from + k];
       return '<td title="' + esc(totalName + ' · ' + C.thaiDate(DS.dates[j]) + (v === null ? ' · ไม่มีข้อมูล' : ' · ' + n0(v) + ' คน')) + '">' + (v === null ? '–' : n0(v)) + '</td>';
     }).join('') + '</tr>';
-    var legend = '<div class="heat-legend"><span class="lg-title">จำนวนคนต่อวัน</span><span><i class="l0"></i>0</span>' + HEAT_BINS.map(function (x, i) { return '<span><i class="l' + (i + 1) + '"></i>' + x[1] + '</span>'; }).join('') + '<span><i class="na">–</i>ไม่มีข้อมูล</span></div>';
+    var legend = '<div class="heat-legend"><span class="lg-title">ลงทะเบียนจริง คนต่อวัน</span><span><i class="l0"></i>0</span>' + HEAT_BINS.map(function (x, i) { return '<span><i class="l' + (i + 1) + '"></i>' + x[1] + '</span>'; }).join('') + '<span><i class="na">–</i>ไม่มีข้อมูล</span></div>';
     var partial = shown.some(function (j) { return DS.dates[j] === DS.partial_date; });
     var tools = '<div class="tools no-print"><b style="margin-right:auto"><label>เดือน <select id="vMonth">' + months.map(function (m) { return opt(m, monthName(m), m === month); }).join('') + '</select></label></b>' +
       '<button class="source-btn btn-xlsx" data-x="xlsx:tCal">Excel</button><button class="source-btn" data-x="csv:tCal">CSV</button><button class="source-btn" data-x="json:tCal">JSON</button><button class="source-btn" data-x="copy:tCal">คัดลอก</button></div>';
@@ -613,7 +615,7 @@
     if (S.type || S.units.length) list = list.map(function (d) { var a = C.aggregate(d.id, 'district', d.name, scopeUnits().filter(function (u) { return u.district === d.district; })); a.district = d.district; return a; }).filter(function (d) { return d.units; });
     // เรียงตามยอดของเดือนที่เลือก
     var month = view.month || DS.dates[DS.dates.length - 1].slice(0, 7);
-    var sum = function (d) { return d.d ? C.sum(d.d.filter(function (_, j) { return DS.dates[j].slice(0, 7) === month; })) : -1; };
+    var sum = function (d) { return d.d && d.dc ? C.sum(d.d.map(function (v, j) { return v - d.dc[j]; }).filter(function (_, j) { return DS.dates[j].slice(0, 7) === month; })) : -1; };
     list = list.slice().sort(function (a, b) { return sum(b) - sum(a); });
     return title('', 'Monitor ผลการดำเนินงาน') + '<div class="main-grid">' + calendarCard(list) + dailyCard(list) + '</div>';
   }
@@ -954,8 +956,8 @@
   // ------------------------------------------------------------ ส่งออก
   function save(href, name) { var a = document.createElement('a'); a.href = href; a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
   function saveText(text, type, name) { save(URL.createObjectURL(new Blob([text], { type: type })), name); }
-  function meta(range) {
-    return [['Dashboard Monitor HEALTH CHECKUP 2570 จังหวัดแม่ฮ่องสอน'], ['ช่วงวันที่', range || rangeText()], ['ตัวชี้วัด', measureText()], ['ฐานเปรียบเทียบ', base().name],
+  function meta(range, measure) {
+    return [['Dashboard Monitor HEALTH CHECKUP 2570 จังหวัดแม่ฮ่องสอน'], ['ช่วงวันที่', range || rangeText()], ['ตัวชี้วัด', measure || measureText()], ['ฐานเปรียบเทียบ', base().name],
       ['อำเภอ', S.districts.join(', ') || 'ทั้งหมด'], ['หน่วยบริการ', S.units.join(', ') || 'ทั้งหมด'], ['ประเภท', S.type || 'ทั้งหมด'],
       ['แหล่งข้อมูล', C.SOURCE_URL], ['ดึงข้อมูลเมื่อ', C.thaiDateTime(DS.fetched_at)], ['พัฒนาโดย กลุ่มงานดิจิทัล สสจ.แม่ฮ่องสอน และกลุ่มงานประกันสุขภาพยุทธศาสตร์ โรงพยาบาลแม่สะเรียง'], []];
   }
@@ -970,7 +972,7 @@
     if (!window.XLSX) { alert('โหลดส่วนส่งออก Excel ไม่ได้'); return; }
     var wb = window.XLSX.utils.book_new();
     sheets.forEach(function (s) {
-      var ws = window.XLSX.utils.aoa_to_sheet(meta(s.range).concat(s.rows));
+      var ws = window.XLSX.utils.aoa_to_sheet(meta(s.range, s.measure).concat(s.rows));
       ws['!cols'] = (s.rows[0] || []).map(function (h, i) { return { wch: i === 1 || i === 0 ? 34 : 16 }; });
       window.XLSX.utils.book_append_sheet(wb, ws, s.name.replace(/[\\\/\?\*\[\]:]/g, ' ').slice(0, 31));
     });
@@ -993,9 +995,9 @@
       t = { title: t.title, cols: t.cols, rows: t.rows.slice(from, from + size), range: t.range + ' (เฉพาะหน้า ' + (view.pages[id] || 1) + ')' };
     }
     var rows = matrix(t), name = 'health-checkup-2570-' + id;
-    if (kind === 'xlsx') writeBook([{ name: t.title, rows: rows, range: t.range }], name + '.xlsx');
-    else if (kind === 'csv') saveText(csv(meta(t.range).concat(rows)), 'text/csv;charset=utf-8', name + '.csv');
-    else if (kind === 'json') saveText(JSON.stringify({ title: t.title, filter: meta(t.range).slice(1, -1), columns: rows[0], rows: rows.slice(1) }, null, 1), 'application/json', name + '.json');
+    if (kind === 'xlsx') writeBook([{ name: t.title, rows: rows, range: t.range, measure: t.measure }], name + '.xlsx');
+    else if (kind === 'csv') saveText(csv(meta(t.range, t.measure).concat(rows)), 'text/csv;charset=utf-8', name + '.csv');
+    else if (kind === 'json') saveText(JSON.stringify({ title: t.title, filter: meta(t.range, t.measure).slice(1, -1), columns: rows[0], rows: rows.slice(1) }, null, 1), 'application/json', name + '.json');
     else if (navigator.clipboard) navigator.clipboard.writeText(rows.map(function (r) { return r.join('\t'); }).join('\n')).then(function () { $('dataState').textContent = 'คัดลอกตารางแล้ว'; });
   }
 
