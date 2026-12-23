@@ -152,6 +152,17 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
     await page.goto(base + 'dist/Health_Checkup_2570_Dashboard.html'); await page.waitForSelector('table.heat');
     check(true, 'ไฟล์ HTML เดียวเปิดได้');
   }
+  const gate = await ctx.newPage(); gate.on('pageerror', e => errors.push(e.message));
+  await gate.route('**/data/site-status-province.json*', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ open: false, message: 'ทดสอบข้อความ' }) }));
+  for (const [w, h, name] of [[1440, 900, 'maintenance.png'], [390, 844, 'maintenance-mobile.png']]) {
+    await gate.setViewportSize({ width: w, height: h }); await gate.goto(base); await gate.waitForSelector('#sg h1');
+    check(await gate.evaluate(() => document.querySelector('.sg-admin').href.startsWith('https://script.google.com/') && document.querySelector('.sg-msg').textContent === 'ทดสอบข้อความ' && !document.querySelector('.cat-btn')?.offsetParent && document.documentElement.scrollWidth <= innerWidth), 'หน้าปิดปรับปรุง มีข้อความและลิงก์ผู้ดูแล ' + w + 'px');
+    await gate.screenshot({ path: path.join(shots, name) });
+  }
+  await gate.unroute('**/data/site-status-province.json*');
+  await gate.goto(base); await gate.waitForSelector('table.heat');
+  check(await gate.evaluate(() => !document.getElementById('sg')), 'เปิดเว็บแล้วแสดง Dashboard ตามปกติ');
+  await gate.close();
   check(errors.length === 0, 'ไม่มี error ใน console ' + errors.slice(0, 5).join(' | '));
   await browser.close(); srv.close();
   console.log(`\nผ่าน ${pass} ไม่ผ่าน ${fail}`); process.exit(fail ? 1 : 0);

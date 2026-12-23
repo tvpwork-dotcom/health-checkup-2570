@@ -28,7 +28,7 @@ function env() {
       computeDigest: (a, s) => [...crypto.createHash('sha256').update(s).digest()],
       base64Encode: s => Buffer.from(s).toString('base64')
     },
-    UrlFetchApp: { fetch: (url, o) => { if (o.method === 'put') { if (state.githubFail) return { getResponseCode: () => 500 }; state.github = Buffer.from(JSON.parse(o.payload).content, 'base64').toString(); return { getResponseCode: () => 200 }; } return { getResponseCode: () => 404 }; } },
+    UrlFetchApp: { fetch: (url, o) => { if (o.method === 'put') { if (state.githubFail) return { getResponseCode: () => 500 }; state.githubUrl = url; state.github = Buffer.from(JSON.parse(o.payload).content, 'base64').toString(); return { getResponseCode: () => 200 }; } return { getResponseCode: () => 404 }; } },
     MailApp: { sendEmail: to => state.mails.push(to) },
     ScriptApp: {
       getService: () => ({ getUrl: () => 'https://exec' }), getProjectTriggers: () => state.triggers, deleteTrigger: t => state.triggers.splice(state.triggers.indexOf(t), 1),
@@ -116,4 +116,30 @@ test('ค่าวันที่ที่ Sheets แปลงเป็น Date 
   assert.strictEqual(ctx.cellText_(new Date('2026-12-01T00:00:00+07:00')), '2026-12-01');
   assert.strictEqual(ctx.cellText_(new Date('2026-12-23T08:29:50+07:00')), '2026-12-23T08:29:50+07:00');
   assert.strictEqual(ctx.cellText_('B1'), 'B1');
+});
+
+test('เปิด/ปิดเว็บ: ต้องมีสิทธิ์ ตรวจค่า และเขียนไฟล์ของเว็บที่เลือก', () => {
+  const { ctx, state } = env();
+  Object.assign(state.props, { GITHUB_TOKEN: 't', GITHUB_REPO: 'a/b' });
+  state.user = 'x@test.local';
+  assert.throws(() => ctx.apiSiteStatus()); assert.throws(() => ctx.apiSetSite('province', false, ''));
+  assert.strictEqual(state.github, null);
+  state.user = 'owner@test.local';
+  assert.throws(() => ctx.apiSetSite('other', false, ''), /ชื่อเว็บไซต์/);
+  assert.throws(() => ctx.apiSetSite('province', 'false', ''), /true หรือ false/);
+  const all = ctx.apiSetSite('maesariang', false, 'ก'.repeat(400));
+  assert.match(state.githubUrl, /site-status-maesariang\.json$/);
+  const file = JSON.parse(state.github);
+  assert.strictEqual(file.open, false); assert.strictEqual(file.message.length, 300); assert.match(file.updated_at, /\+07:00$/);
+  assert.strictEqual(all.province.open, true);
+  assert.strictEqual(ctx.apiSiteStatus().maesariang.open, false);
+});
+test('เปิด/ปิดเว็บ: GitHub ล้มเหลวหรือยังไม่ตั้งค่า สถานะไม่เปลี่ยน', () => {
+  const { ctx, state } = env();
+  assert.throws(() => ctx.apiSetSite('province', false, ''), /GitHub/);
+  Object.assign(state.props, { GITHUB_TOKEN: 't', GITHUB_REPO: 'a/b' });
+  state.githubFail = true;
+  assert.throws(() => ctx.apiSetSite('province', false, ''), /ไม่สำเร็จ/);
+  assert.strictEqual(ctx.apiSiteStatus().province.open, true);
+  assert.strictEqual(state.props.SITE_STATUS, undefined);
 });

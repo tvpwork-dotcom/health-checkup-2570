@@ -71,8 +71,8 @@ function writeFacts_(ds, v) {
     return [d.district, d.units, d.unitsInSource, d.total, d.cancelled, net(d.total, d.cancelled), id];
   }));
 }
-function githubPut_(json, message) {
-  var url = 'https://api.github.com/repos/' + prop_('GITHUB_REPO') + '/contents/' + (prop_('GITHUB_PATH') || 'docs/data/public-summary.json');
+function githubPut_(json, message, path) {
+  var url = 'https://api.github.com/repos/' + prop_('GITHUB_REPO') + '/contents/' + (path || prop_('GITHUB_PATH') || 'docs/data/public-summary.json');
   var branch = prop_('GITHUB_BRANCH') || 'main';
   var headers = { Authorization: 'Bearer ' + prop_('GITHUB_TOKEN'), Accept: 'application/vnd.github+json' };
   var cur = UrlFetchApp.fetch(url + '?ref=' + encodeURIComponent(branch), { headers: headers, muteHttpExceptions: true });

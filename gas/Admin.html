@@ -10,9 +10,14 @@ h2{margin:0 0 8px;font-size:1rem}button{font:inherit;font-weight:600;border:0;bo
 input,select,textarea{font:inherit;padding:6px 8px;border:1px solid #CBD5E1;border-radius:8px}table{width:100%;border-collapse:collapse;font-size:.84rem}
 th,td{border-bottom:1px solid #EEF2F7;padding:5px 8px;text-align:left}.scroll{max-height:300px;overflow:auto}#msg{position:sticky;top:0;background:#FEF3C7;padding:8px 12px;border-radius:8px;margin-top:10px;display:none;white-space:pre-wrap}
 #bar{height:8px;border-radius:4px;background:#E2E8F0;margin-top:8px}#bar i{display:block;height:100%;width:0;border-radius:4px;background:#10B981;transition:width .3s}
+#sites{display:flex;flex-wrap:wrap;gap:12px}.site{flex:1 1 320px;border:1px solid #E2E8F0;border-radius:12px;padding:12px}.site h3{margin:0 0 8px;font-size:.98rem}
+.badge{display:inline-block;margin-left:8px;padding:1px 10px;border-radius:99px;font-size:.8rem;background:#DCFCE7;color:#166534}.badge.off{background:#FFEDD5;color:#9A3412}
+.site textarea{width:100%;box-sizing:border-box;resize:vertical;margin-bottom:8px}.site button.close{background:#EA580C}.note{margin:8px 0 0;font-size:.82rem;color:#64748B}
 </style></head><body><main>
 <header><h1>ระบบผู้ดูแล HEALTH CHECKUP 2570</h1><div id="who">กำลังโหลด…</div></header>
 <div id="msg"></div>
+<section id="siteBox"><h2>เปิด/ปิดการเผยแพร่เว็บไซต์</h2><div id="sites">กำลังโหลด…</div>
+<p class="note">ปิดปรับปรุงเป็นการซ่อนหน้าจอ ไฟล์ข้อมูลสรุปที่เผยแพร่แล้วยังเปิดอ่านได้</p></section>
 <section><h2>1. อัปเดตข้อมูลจาก Doctor Assist</h2>
 <ol><li>ติดตั้งครั้งเดียว: เปิด <a href="https://health-checkup-mhs70.datamindsets.net/install.html" target="_blank">หน้าติดตั้งปุ่ม "ดึง HC2570"</a> แล้วลากปุ่มไปวางบนแถบบุ๊กมาร์ก</li>
 <li>เปิด <a href="https://doctor-assist.moph.go.th/dashboard/health-check" target="_blank">Doctor Assist</a> ล็อกอิน แล้วกดปุ่ม "ดึง HC2570"</li>
@@ -41,6 +46,20 @@ var TM=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย
 // วันที่แสดงเป็น วัน เดือน ปี พ.ศ. (ค่าที่มีเวลาแปลงเป็นเวลาไทย)
 function th(v){var s=String(v==null?'':v),time='';if(/^\d{4}-\d\d-\d\dT/.test(s)){var t=new Date(s).getTime();if(isFinite(t)){s=new Date(t+25200000).toISOString();time=' '+s.slice(11,16)+' น.'}}var m=s.match(/^(\d{4})-(\d\d)-(\d\d)/);return m?Number(m[3])+' '+TM[m[2]-1]+' '+(Number(m[1])+543)+time:s}
 function put(id,node){$(id).textContent='';$(id).appendChild(node)}
+var SITE_NAMES={province:'หน้าจังหวัดแม่ฮ่องสอน',maesariang:'หน้าอำเภอแม่สะเรียง'};
+function sites(all){var box=$('sites');box.textContent='';Object.keys(SITE_NAMES).forEach(function(k){
+  var s=all[k],card=el('div'),h=el('h3',SITE_NAMES[k]),badge=el('span',s.open?'เปิดอยู่':'ปิดปรับปรุง'),msg=el('textarea'),btn=el('button',s.open?'ปิดปรับปรุง':'เปิดเว็บไซต์');
+  card.className='site';card.dataset.site=k;badge.className=s.open?'badge':'badge off';h.appendChild(badge);
+  msg.rows=2;msg.maxLength=300;msg.placeholder='ข้อความแจ้งผู้ใช้ขณะปิด (ไม่บังคับ)';msg.value=s.message||'';msg.hidden=!s.open;
+  if(s.open)btn.className='close';
+  btn.onclick=function(){var open=!s.open;
+    if(!confirm((open?'เปิด':'ปิดปรับปรุง')+SITE_NAMES[k]+' ใช่ไหม'))return;
+    btn.disabled=true;
+    var r=google.script.run.withSuccessHandler(function(a){sites(a);say('บันทึกแล้ว: '+SITE_NAMES[k]+(open?' เปิดเว็บไซต์':' ปิดปรับปรุง')+' หน้าเว็บจะเปลี่ยนภายในประมาณ 1-2 นาที')}).withFailureHandler(function(e){btn.disabled=false;say('ไม่สำเร็จ: '+e.message)});
+    r.apiSetSite(k,open,open?'':msg.value)};
+  card.appendChild(h);card.appendChild(msg);if(!s.open&&s.message)card.appendChild(el('p','ข้อความที่แสดง: '+s.message));card.appendChild(btn);
+  if(s.updated_at)card.appendChild(el('p','เปลี่ยนล่าสุด '+th(s.updated_at))).className='note';
+  box.appendChild(card)})}
 function load(){run('apiStatus',function(s){
   $('who').textContent=s.user+' · ชุดที่เผยแพร่: '+(s.published||'ยังไม่มี')+' · GitHub: '+(s.github?'พร้อม':'ยังไม่ตั้งค่า');
   $('sheet').href=s.sheet;
@@ -76,5 +95,5 @@ $('sched').onclick=function(){run('apiSchedule',say,$('hour').value)};
 $('backup').onclick=function(){run('apiBackup',function(u){say('สำรองแล้ว: '+u)})};
 ['เมืองแม่ฮ่องสอน','ขุนยวม','ปาย','แม่สะเรียง','แม่ลาน้อย','สบเมย','ปางมะผ้า'].forEach(function(d){$('mDist').appendChild(el('option',d))});
 $('hour').appendChild(new Option('ปิด',''));for(var h=0;h<24;h++)$('hour').appendChild(new Option((h<10?'0':'')+h+':00',h));$('hour').value='0';
-load();
+load();run('apiSiteStatus',sites);
 </script></body></html>
