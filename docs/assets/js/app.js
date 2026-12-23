@@ -94,6 +94,7 @@
       return list.length ? '<optgroup label="' + LEVELS[l] + '">' + list.map(function (e) { return opt(e.id, e.code ? e.code + ' ' + e.name : e.name, S.base === e.id); }).join('') + '</optgroup>' : '';
     }).join('');
     $('fMetric').innerHTML = METRICS.map(function (m) { return opt(m[0], m[1], S.metric === m[0]); }).join('');
+    window.thaiDatePicker($('fStart')); window.thaiDatePicker($('fEnd'));
     limits();
     refreshPickers();
     chips();
@@ -590,7 +591,7 @@
     var per = [[a[0], a[1]], [a[2], a[3]]].map(function (p) { var i0 = Math.min(p[0], p[1]), i1 = Math.max(p[0], p[1]); var v = C.value(sc, DS, { i0: i0, i1: i1, status: S.status, age: -1, gender: '' }); return { i0: i0, i1: i1, v: v, days: i1 - i0 + 1, avg: v === null ? null : v / (i1 - i0 + 1) }; });
     var ch = C.compare(per[1].avg, per[0].avg);
     h += card('purple', 'col-12', 'เปรียบเทียบสองช่วงเวลา: ' + sc.name, 'เมื่อจำนวนวันไม่เท่ากันให้ดูค่าเฉลี่ยต่อวัน',
-      '<div class="tools no-print">' + ['ช่วง A เริ่ม', 'ถึง', 'ช่วง B เริ่ม', 'ถึง'].map(function (l, i) { return '<label>' + l + ' <select data-period="' + i + '">' + DS.dates.map(function (d, j) { return opt(j, C.thaiDate(d, true), a[i] === j); }).join('') + '</select></label>'; }).join('') + '</div>' +
+      '<div class="tools no-print">' + ['ช่วง A เริ่ม', 'ถึง', 'ช่วง B เริ่ม', 'ถึง'].map(function (l, i) { return '<label>' + l + ' <select data-period="' + i + '">' + DS.dates.map(function (d, j) { return opt(j, C.thaiDate(d, true), a[i] === j).replace('<option', '<option data-date="' + d + '"'); }).join('') + '</select></label>'; }).join('') + '</div>' +
       table('tTwo', 'สองช่วงเวลา', [T('ช่วง'), T('วันที่'), N('จำนวนวัน'), N('ยอดรวม'), N('เฉลี่ย/วัน', n1)], per.map(function (p, i) { return [i ? 'B' : 'A', C.thaiDate(DS.dates[p.i0], true) + ' – ' + C.thaiDate(DS.dates[p.i1], true), p.days, p.v, p.avg]; })) +
       analysis(['เฉลี่ยต่อวันของช่วง B เทียบช่วง A: ' + (ch.diff === null ? 'N/A' : (ch.diff > 0 ? '+' : '') + n1(ch.diff) + ' คน/วัน (' + sgp(ch.pctDiff) + ')')]));
     var txt = stats.map(function (s) { return s[0] + ': สูงสุด ' + s[1] + ' ' + n0(s[2]) + ' คน · เฉลี่ย ' + n1(s[5]) + ' คน/วัน' + (s[8] === null ? '' : ' · เปลี่ยนจากช่วงก่อน ' + sgp(s[8])); });
@@ -704,7 +705,7 @@
     h += '<div class="op-stage"><div class="onepage ' + (view.layout === 'p169' ? '' : view.layout) + '" id="onepage">' +
       '<div class="op-h"><div><b>Dashboard Monitor HEALTH CHECKUP 2570 จังหวัดแม่ฮ่องสอน</b><br>' + esc(sc.name) + ' · ' + esc(measureText()) + '</div><div>ข้อมูล ' + esc(rangeText()) + '<br>อัปเดต ' + esc(C.thaiDateTime(DS.fetched_at)) + (DS.partial_date && S.i1 === DS.dates.length - 1 ? '<br>วันสุดท้ายยังไม่จบวัน' : '') + '</div></div>' +
       '<div class="op-kpis">' + k('ช่วงที่เลือก', n0(m.value), 'คน') + k('ลงทะเบียนจริง', n0(m.active), 'คน') + k('ยกเลิก', n0(m.cancelled), p1(m.cancelRate)) + k('เฉลี่ยต่อวัน', n1(m.avg), 'คน/วัน') + k('เทียบฐาน', p1(cmp.pctOfBase), b.name + ' ' + n0(V(b)) + ' คน') + '</div>' +
-      '<div class="op-tt">' + totalsList().slice(0, 2).map(function (x) { return '<span><b>' + esc(x.name) + '</b> ก่อนหักยกเลิก ' + n0(x.m.total) + ' · จริง <em class="tt-a">' + n0(x.m.active) + '</em> · ยกเลิก <em class="tt-c">' + n0(x.m.cancelled) + '</em> คน</span>'; }).join('') + '</div>' +
+      '<div class="op-tt">' + totalsList().slice(0, 1).map(function (x) { return '<span><b>' + esc(x.name) + '</b> ก่อนหักยกเลิก ' + n0(x.m.total) + ' · จริง <em class="tt-a">' + n0(x.m.active) + '</em> · ยกเลิก <em class="tt-c">' + n0(x.m.cancelled) + '</em> คน</span>'; }).join('') + '</div>' +
       '<div class="op-grid">' +
       mini('รายอำเภอ', 'oD', { labels: d.map(function (r) { return r.e.district; }), datasets: [{ label: 'คน', data: d.map(function (r) { return r.v; }), color: COLORS.district }] }) +
       mini('หน่วยบริการ 5 อันดับแรก', 'oU', { horizontal: true, labels: u.map(function (r) { return r.e.name.replace('โรงพยาบาลส่งเสริมสุขภาพตำบล', 'รพ.สต.'); }), datasets: [{ label: 'คน', data: u.map(function (r) { return r.v; }), color: COLORS.unit }] }) +
@@ -832,14 +833,10 @@
   // ------------------------------------------------------------ render
   var RENDER = { exec: renderExec, region: renderRegion, district: renderDistrict, facility: renderFacility, ranking: renderRanking, type: renderType, trend: renderTrend, age: renderAge, gender: renderGender, status: renderStatus, cross: renderCross, onepage: renderOnepage, data: renderData, quality: renderQuality };
   function tabId() { var t = location.hash.replace('#', ''); return RENDER[t] ? t : 'exec'; }
-  // ------------------------------------------------------------ สรุป 3 ยอด: จังหวัด และ อ.แม่สะเรียง
-  var FOCUS_DISTRICT = 'แม่สะเรียง';
+  // ------------------------------------------------------------ สรุป 3 ยอดของจังหวัด (อำเภอแม่สะเรียงสรุปในเว็บของอำเภอ)
   function totalsList() {
     var list = [{ name: 'จังหวัดแม่ฮ่องสอน', m: M(E.province) }];
-    var d = E.districts.filter(function (x) { return x.district === FOCUS_DISTRICT; })[0];
-    if (d) list.push({ name: 'อำเภอ' + FOCUS_DISTRICT, m: M(d) });
-    var onlyFocus = !S.type && !S.units.length && S.districts.length === 1 && S.districts[0] === FOCUS_DISTRICT;
-    if (scoped() && !onlyFocus) list.push({ name: 'ขอบเขตที่เลือกในตัวกรอง', m: M(scopeEntity()) });
+    if (scoped()) list.push({ name: 'ขอบเขตที่เลือกในตัวกรอง', m: M(scopeEntity()) });
     return list;
   }
   function totalsPanel(tab) {
@@ -852,7 +849,7 @@
         (pa === null || pc === null ? '<div class="tt-bar" aria-hidden="true"></div>' : '<div class="tt-bar" role="img" aria-label="จริง ' + p1(pa) + ' ยกเลิก ' + p1(pc) + '"><i class="tt-a" style="width:' + pa + '%"></i><i class="tt-c" style="width:' + pc + '%"></i></div>') + '</div>';
     }).join('');
     return '<section class="totals" aria-label="สรุปยอดลงทะเบียน"><div class="tt-head"><h3><i class="fa-solid fa-chart-simple"></i> สรุปยอดลงทะเบียน</h3><small>' + esc(rangeText()) + ' · ก่อนหักยกเลิก − ยกเลิก = ลงทะเบียนจริง</small></div>' + rows +
-      dataBox('tt_' + tab, 'สรุปยอดลงทะเบียน จังหวัดและอำเภอแม่สะเรียง', [T('หน่วยงาน'), N(C.STATUS_LABEL.total), N(C.STATUS_LABEL.active), N(C.STATUS_LABEL.cancelled), N('% ยกเลิก', p1)],
+      dataBox('tt_' + tab, 'สรุปยอดลงทะเบียน จังหวัดแม่ฮ่องสอน', [T('หน่วยงาน'), N(C.STATUS_LABEL.total), N(C.STATUS_LABEL.active), N(C.STATUS_LABEL.cancelled), N('% ยกเลิก', p1)],
         list.map(function (x) { return [x.name, x.m.total, x.m.active, x.m.cancelled, x.m.cancelRate]; })) + '</section>';
   }
 
@@ -882,6 +879,7 @@
     Object.keys(charts).forEach(function (k) { charts[k].destroy(); }); charts = {}; queue = []; tables = {};
     $('content').innerHTML = '<section class="section active" id="sec-' + tab + '">' + build(tab) + (tab === 'onepage' ? onepageData() : '') + '</section>';
     Array.prototype.forEach.call($('content').querySelectorAll('[data-pager]'), function (b) { paginate(b.dataset.pager); });
+    Array.prototype.forEach.call($('content').querySelectorAll('select[data-period]'), window.thaiDatePicker);
     queue.forEach(function (q) { drawChart(q.id, q.cfg); });
     navRender(tab);
     header();
@@ -945,6 +943,7 @@
       var b = ev.target.closest('[data-range]'); if (!b || !DS) return;
       var last = DS.dates.length - 1, n = b.dataset.range;
       $('fStart').value = DS.dates[n === 'all' ? 0 : Math.max(0, last - Number(n) + 1)]; $('fEnd').value = DS.dates[last];
+      $('fStart').dpRefresh(); $('fEnd').dpRefresh();
       limits(); apply();
     });
     $('exportViewBtn').addEventListener('click', function () { writeBook([sheetFromEntities('หน่วยบริการ', scopeUnits()), sheetFromEntities('เปรียบเทียบ', compareSelection())], 'health-checkup-2570-filtered.xlsx'); });

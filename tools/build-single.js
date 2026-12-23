@@ -8,7 +8,7 @@ let html = d('index.html')
   .replace('</body>', () => '<script type="application/json" id="embedded-data">' + d('data/public-summary.json').replace(/</g, '\\u003c') + '</script>\n' +
     '<script>addEventListener("DOMContentLoaded",function(){});</script>\n</body>');
 // โค้ดของระบบต้องรันหลังไลบรารี (defer) จึงรันตอน DOMContentLoaded
-const app = ['config.js', 'assets/js/core.js', 'assets/js/app.js'].map(d).join('\n;\n').replace(/<\/script/gi, '<\\/script');
+const app = ['config.js', 'assets/js/core.js', 'assets/js/datepicker.js', 'assets/js/app.js'].map(d).join('\n;\n').replace(/<\/script/gi, '<\\/script');
 html = html.replace('</body>', () => '<script>addEventListener("DOMContentLoaded",function(){\n' + app + '\n});</script>\n</body>')
   .replace('<script>addEventListener("DOMContentLoaded",function(){});</script>\n', '');
 fs.mkdirSync(path.join(root, 'dist'), { recursive: true });

@@ -37,8 +37,9 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
   const kpi = async label => (await page.locator('.kpi', { hasText: label }).first().locator('.kpi-value').textContent()).trim();
   await page.evaluate(() => { location.hash = 'exec'; }); await page.waitForSelector('#sec-exec');
   check(await kpi('ในช่วงวันที่เลือก') === ds.province.total.toLocaleString('en-US'), 'ยอดจังหวัดตรงกับไฟล์ข้อมูล ' + ds.province.total);
-  await page.selectOption('#fStart', ds.dates[15]); await page.selectOption('#fEnd', ds.dates[21]);
-  check(/^\d{1,2} [ก-๙]+ 25\d\d$/.test(await page.locator('#fStart option:checked').textContent()), 'ตัวเลือกวันที่เป็น วัน เดือน ปี พ.ศ.');
+  await page.click('.range .dp >> nth=0'); await page.click('.dp-panel:visible [data-day="' + ds.dates[15] + '"]');
+  await page.click('.range .dp >> nth=1'); await page.click('.dp-panel:visible [data-day="' + ds.dates[21] + '"]');
+  check(/^\d{1,2} [ก-๙]+ 25\d\d$/.test((await page.locator('.range .dp-btn').first().textContent()).trim()), 'ปฏิทินแสดง วัน เดือน ปี พ.ศ.');
   const want = ds.province.d.slice(15, 22).reduce((a, b) => a + b, 0);
   check(await kpi('ในช่วงวันที่เลือก') === want.toLocaleString('en-US'), 'กรองช่วงวันที่ 16–22 ได้ ' + want);
   check(await page.isDisabled('#fAge') && await page.isDisabled('#fGender'), 'ช่วงวันที่บางส่วนปิดตัวกรองอายุ/เพศ');
@@ -71,10 +72,7 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
   await page.evaluate(() => { location.hash = 'trend'; }); await page.waitForSelector('#sec-trend');
   const nf = n => n.toLocaleString('en-US');
   const tt = await page.evaluate(() => [...document.querySelectorAll('.tt-row')].map(r => [r.querySelector('h4').textContent, ...[...r.querySelectorAll('.tt-num b')].map(b => b.textContent)]));
-  const mr = ds.units.filter(u => u.district === 'แม่สะเรียง' && u.in_source);
-  const sumOf = k => mr.reduce((a, u) => a + (u[k] || 0), 0);
-  check(tt.length === 2 && tt[0][1] === nf(ds.province.total) && tt[0][2] === nf(ds.province.total - ds.province.cancelled) && tt[0][3] === nf(ds.province.cancelled), 'แผงสรุป 3 ยอดจังหวัดถูกต้อง');
-  check(tt.length === 2 && tt[1][1] === nf(sumOf('total')) && tt[1][2] === nf(sumOf('total') - sumOf('cancelled')) && tt[1][3] === nf(sumOf('cancelled')), 'แผงสรุป 3 ยอดอำเภอแม่สะเรียงถูกต้อง');
+  check(tt.length === 1 && tt[0][1] === nf(ds.province.total) && tt[0][2] === nf(ds.province.total - ds.province.cancelled) && tt[0][3] === nf(ds.province.cancelled), 'แผงสรุป 3 ยอดมีเฉพาะจังหวัดและถูกต้อง');
   check(!missing.length, 'ทุกกราฟและบทวิเคราะห์มีตาราง ' + missing.join(','));
   await page.evaluate(() => { location.hash = 'exec'; }); await page.waitForSelector('#sec-exec');
   await page.click('[data-box="c_cDist"] > summary');
