@@ -77,7 +77,8 @@
   }
   function syncForm() {
     var d = DS.dates;
-    ['fStart', 'fEnd'].forEach(function (id) { $(id).min = d[0]; $(id).max = d[d.length - 1]; });
+    var days = d.map(function (x) { return opt(x, C.thaiDate(x), false); }).join('');
+    $('fStart').innerHTML = days; $('fEnd').innerHTML = days;
     $('fStart').value = d[S.i0]; $('fEnd').value = d[S.i1];
     $('fYear').innerHTML = opt('2570', '2570', true);
     $('fDistricts').innerHTML = E.districts.map(function (x) { return opt(x.district, x.district, S.districts.indexOf(x.district) >= 0); }).join('');
@@ -258,7 +259,8 @@
     };
     charts[id] = new window.Chart(el, {
       type: cfg.type || 'bar',
-      data: { labels: cfg.labels, datasets: sets },
+      // แกนกราฟแคบ ใช้ปี พ.ศ. 2 หลัก (ตารางใต้กราฟยังแสดงปีเต็ม)
+      data: { labels: cfg.labels.map(function (l) { return typeof l === 'string' ? l.replace(/([ก-๙]\.) 25(\d\d)$/, '$1 $2') : l; }), datasets: sets },
       options: {
         responsive: true, maintainAspectRatio: false, animation: false, indexAxis: cfg.horizontal ? 'y' : 'x', scales: scales,
         layout: { padding: { top: 16, right: cfg.horizontal ? 24 : 4 } },
@@ -811,7 +813,7 @@
   }
   function fullBook() {
     var daily = [['รหัส', 'หน่วยงาน', 'วันที่', 'ก่อนหักยกเลิก', 'ยกเลิก']];
-    [E.region, E.province].filter(Boolean).concat(scopeUnits()).forEach(function (e) { if (e.d) for (var i = S.i0; i <= S.i1; i++) daily.push([e.code || '', e.name, DS.dates[i], e.d[i], e.dc ? e.dc[i] : 'N/A']); });
+    [E.region, E.province].filter(Boolean).concat(scopeUnits()).forEach(function (e) { if (e.d) for (var i = S.i0; i <= S.i1; i++) daily.push([e.code || '', e.name, C.thaiDate(DS.dates[i]), e.d[i], e.dc ? e.dc[i] : 'N/A']); });
     writeBook([sheetFromEntities('เขตและจังหวัด', [E.region, E.province].concat(E.provinces)), sheetFromEntities('อำเภอ', E.districts), sheetFromEntities('หน่วยบริการ', scopeUnits()), sheetFromEntities('ประเภท', E.types), { name: 'รายวัน', rows: daily },
       { name: 'ตรวจสอบ', rows: [['รายการ', 'อ้างอิง', 'ผลบวก', 'ต่าง', 'ผล']].concat(C.validate(DS).checks.map(function (c) { return [c.name, c.expected, c.got, c.diff, c.status]; })) }].concat(allTables().map(function (t, i) {
         var no = (i + 1) + ' ';

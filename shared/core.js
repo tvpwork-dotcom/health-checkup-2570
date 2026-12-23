@@ -8,6 +8,7 @@ var HCCore = (function () {
   var SOURCE_URL = 'https://doctor-assist.moph.go.th/dashboard/health-check';
   var DISTRICTS = ['เมืองแม่ฮ่องสอน', 'ขุนยวม', 'ปาย', 'แม่สะเรียง', 'แม่ลาน้อย', 'สบเมย', 'ปางมะผ้า'];
   var AGES = ['0-5', '6-12', '13-24', '25-34', '35-44', '45-59', '60+'];
+  var THAI_MONTHS_FULL = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
   var THAI_MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
   var STATUS_LABEL = { total: 'ลงทะเบียนก่อนหักยกเลิก', active: 'ลงทะเบียนจริง', cancelled: 'ยกเลิก' };
 
@@ -39,10 +40,11 @@ var HCCore = (function () {
     while (d <= end && out.length < 800) { out.push(d); d = addDays(d, 1); }
     return out;
   }
+  /** วัน เดือน ปี พ.ศ. — short ใช้ชื่อเดือนย่อสำหรับที่แคบ */
   function thaiDate(iso, short) {
     if (!iso) return '–';
     var p = iso.slice(0, 10).split('-');
-    return Number(p[2]) + ' ' + THAI_MONTHS[Number(p[1]) - 1] + (short ? '' : ' ' + (Number(p[0]) + 543));
+    return Number(p[2]) + ' ' + (short ? THAI_MONTHS : THAI_MONTHS_FULL)[Number(p[1]) - 1] + ' ' + (Number(p[0]) + 543);
   }
   function thaiDateTime(iso) {
     if (!iso) return '–';

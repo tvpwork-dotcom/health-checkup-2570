@@ -37,18 +37,21 @@ function fail(e){step(0,'ล้มเหลว');say('ไม่สำเร็�
 function step(p,t){document.querySelector('#bar i').style.width=p+'%';$('step').textContent=t}
 function run(fn){var args=[].slice.call(arguments,2),ok=arguments[1];var r=google.script.run.withSuccessHandler(ok).withFailureHandler(fail);r[fn].apply(r,args)}
 function table(head,rows){var t=el('table'),h=t.insertRow();head.forEach(function(x){h.appendChild(el('th',x))});rows.forEach(function(r){var tr=t.insertRow();r.forEach(function(c){var td=tr.insertCell();if(c instanceof Node)td.appendChild(c);else td.textContent=c===null?'N/A':c})});return t}
+var TM=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+// วันที่แสดงเป็น วัน เดือน ปี พ.ศ. (ค่าที่มีเวลาแปลงเป็นเวลาไทย)
+function th(v){var s=String(v==null?'':v),time='';if(/^\d{4}-\d\d-\d\dT/.test(s)){var t=new Date(s).getTime();if(isFinite(t)){s=new Date(t+25200000).toISOString();time=' '+s.slice(11,16)+' น.'}}var m=s.match(/^(\d{4})-(\d\d)-(\d\d)/);return m?Number(m[3])+' '+TM[m[2]-1]+' '+(Number(m[1])+543)+time:s}
 function put(id,node){$(id).textContent='';$(id).appendChild(node)}
 function load(){run('apiStatus',function(s){
   $('who').textContent=s.user+' · ชุดที่เผยแพร่: '+(s.published||'ยังไม่มี')+' · GitHub: '+(s.github?'พร้อม':'ยังไม่ตั้งค่า');
   $('sheet').href=s.sheet;
-  put('batches',table(['ชุดข้อมูล','ช่วงข้อมูล','นำเข้าโดย','สถานะ',''],s.batches.map(function(b){var x=el('button',b.published_at?'ย้อนกลับ/เผยแพร่ชุดนี้':'เผยแพร่');x.onclick=function(){publish(b.batch_id,false)};return [b.batch_id,b.data_start+' ถึง '+b.data_end,b.created_by,b.status,b.batch_id===s.published?'กำลังเผยแพร่':x]})));
+  put('batches',table(['ชุดข้อมูล','ช่วงข้อมูล','นำเข้าโดย','สถานะ',''],s.batches.map(function(b){var x=el('button',b.published_at?'ย้อนกลับ/เผยแพร่ชุดนี้':'เผยแพร่');x.onclick=function(){publish(b.batch_id,false)};return [b.batch_id,th(b.data_start)+' ถึง '+th(b.data_end),b.created_by,b.status,b.batch_id===s.published?'กำลังเผยแพร่':x]})));
   put('master',table(['HCODE','ชื่อ','ประเภท','อำเภอ','หมายเหตุ'],s.master.map(function(m){var a=el('a',m.code);a.href='#';a.onclick=function(){$('mCode').value=m.code;$('mName').value=m.name;$('mType').value=m.type;$('mDist').value=m.district;$('mNote').value=m.note;return false};return [a,m.name,m.type,m.district,m.note]})));
-  put('log',table(['เวลา','ชุดข้อมูล','ผู้ทำ','การกระทำ','ผล','รายละเอียด'],s.log));
+  put('log',table(['เวลา','ชุดข้อมูล','ผู้ทำ','การกระทำ','ผล','รายละเอียด'],s.log.map(function(r){return r.map(th)})));
 })}
 function showImport(r){
   if(!r.ok){step(100,'ไม่ผ่านการตรวจ');say('ไม่ผ่านการตรวจ:\n'+r.errors.join('\n'));return load()}
   step(100,'ตรวจผ่าน รอเผยแพร่');var p=r.preview,d=el('div');
-  d.appendChild(el('p','ช่วง '+p.start+' ถึง '+p.end+' · ดึงเมื่อ '+p.fetched_at+' · จังหวัด '+p.province.total+' คน (ยกเลิก '+p.province.cancelled+') · เขต '+(p.region===null?'N/A':p.region)+' · หน่วยบริการ '+p.units+' แห่ง · ไม่มีข้อมูล '+p.missing));
+  d.appendChild(el('p','ช่วง '+th(p.start)+' ถึง '+th(p.end)+' · ดึงเมื่อ '+th(p.fetched_at)+' · จังหวัด '+p.province.total+' คน (ยกเลิก '+p.province.cancelled+') · เขต '+(p.region===null?'N/A':p.region)+' · หน่วยบริการ '+p.units+' แห่ง · ไม่มีข้อมูล '+p.missing));
   d.appendChild(table(['อำเภอ','ลงทะเบียน'],p.districts));
   d.appendChild(table(['รายการตรวจ','อ้างอิง','ผลบวก','ผล'],p.checks.map(function(c){return [c.name,c.expected,c.got,c.status]})));
   var b=el('button','เผยแพร่ชุดนี้');b.onclick=function(){publish(r.batch_id,false)};d.appendChild(b);put('preview',d);say('นำเข้าแล้ว ตรวจตัวอย่างก่อนกดเผยแพร่');load()}

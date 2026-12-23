@@ -37,7 +37,8 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
   const kpi = async label => (await page.locator('.kpi', { hasText: label }).first().locator('.kpi-value').textContent()).trim();
   await page.evaluate(() => { location.hash = 'exec'; }); await page.waitForSelector('#sec-exec');
   check(await kpi('ในช่วงวันที่เลือก') === ds.province.total.toLocaleString('en-US'), 'ยอดจังหวัดตรงกับไฟล์ข้อมูล ' + ds.province.total);
-  await page.fill('#fStart', ds.dates[15]); await page.fill('#fEnd', ds.dates[21]); await page.dispatchEvent('#fEnd', 'change');
+  await page.selectOption('#fStart', ds.dates[15]); await page.selectOption('#fEnd', ds.dates[21]);
+  check(/^\d{1,2} [ก-๙]+ 25\d\d$/.test(await page.locator('#fStart option:checked').textContent()), 'ตัวเลือกวันที่เป็น วัน เดือน ปี พ.ศ.');
   const want = ds.province.d.slice(15, 22).reduce((a, b) => a + b, 0);
   check(await kpi('ในช่วงวันที่เลือก') === want.toLocaleString('en-US'), 'กรองช่วงวันที่ 16–22 ได้ ' + want);
   check(await page.isDisabled('#fAge') && await page.isDisabled('#fGender'), 'ช่วงวันที่บางส่วนปิดตัวกรองอายุ/เพศ');
