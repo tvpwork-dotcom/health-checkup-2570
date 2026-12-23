@@ -275,7 +275,7 @@ table.t tr.off-page{display:none}
 .dp{position:relative;display:inline-block;min-width:0}.range .dp{flex:1}
 .dp-btn{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;height:40px;padding:6px 11px;border:1px solid #CBD5E1;border-radius:8px;background:#fff;color:var(--text-dark);font-size:.9rem;cursor:pointer;white-space:nowrap}
 .dp-btn span{overflow:hidden;text-overflow:ellipsis}.dp-btn i{color:var(--primary)}
-.dp-panel{position:absolute;z-index:45;top:44px;left:0;width:276px;background:#fff;border:1px solid #CBD5E1;border-radius:10px;box-shadow:0 14px 34px rgba(30,41,59,.18);padding:10px}
+.dp-panel{position:absolute;z-index:45;top:44px;left:0;width:290px;max-width:calc(100vw - 32px);background:#fff;border:1px solid var(--border);border-top:4px solid var(--blue);border-radius:12px;box-shadow:0 12px 30px rgba(15,23,42,.18);padding:10px}
 .range .dp:last-child .dp-panel{left:auto;right:0}
 .dp-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;color:var(--text-dark)}
 .dp-head button{width:32px;height:32px;border:1px solid var(--border);border-radius:8px;background:#fff;color:var(--blue);cursor:pointer;font-size:1.1rem}
@@ -285,3 +285,7 @@ table.t tr.off-page{display:none}
 .dp-grid button{height:32px;border:0;border-radius:8px;background:none;cursor:pointer;font-size:.85rem;color:var(--text-dark)}
 .dp-grid button:hover{background:#EFF6FF}.dp-grid button.on{background:var(--primary);color:#fff;font-weight:700}
 .dp-grid button:disabled{color:#CBD5E1;cursor:default;background:none}
+/* หน้าตาปฏิทินให้ตรงกับเว็บอำเภอแม่สะเรียง */
+.dp-grid{gap:3px}.dp-grid button{background:#F1F5F9}.dp-grid button:hover:not(:disabled){background:#DBEAFE}
+.dp-grid button.on,.dp-grid button.on:hover{background:linear-gradient(90deg,#2563EB,#0EA5E9);color:#fff}.dp-grid button:disabled{background:none}
+.dp-btn:focus-visible,.dp-panel button:focus-visible{outline:3px solid #93C5FD;outline-offset:1px}
