@@ -23,8 +23,12 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
   const page = await ctx.newPage(); const errors = [];
   page.on('pageerror', e => errors.push(e.message)); page.on('console', m => m.type() === 'error' && errors.push(m.text()));
   const shots = path.join(root, 'tests/shots'); fs.mkdirSync(shots, { recursive: true });
-  await page.goto(base); await page.waitForSelector('.kpi-value');
-  const tabs = ['exec', 'region', 'district', 'facility', 'ranking', 'type', 'trend', 'age', 'gender', 'status', 'cross', 'onepage', 'data', 'quality'];
+  await page.goto(base); await page.waitForSelector('#sec-monitor table.heat');
+  check(await page.evaluate(() => document.querySelector('.cat-btn').textContent.includes('Monitor') && document.querySelector('.cat-btn').classList.contains('active') && !document.querySelector('#content .totals') && document.querySelectorAll('#content article').length === 1), 'แท็บแรกคือ Monitor ผลการดำเนินงาน มีปฏิทินเต็มแท็บ');
+  check(await page.isHidden('#fStart-none, .fb-main') && await page.evaluate(() => document.querySelector('table.heat').getBoundingClientRect().top < window.innerHeight * 0.75), 'หน้า Monitor ย่อตัวกรองและเห็นปฏิทินทันที');
+  await page.click('#filterToggle'); check(await page.isVisible('.fb-main'), 'กดแสดงตัวกรองได้'); await page.click('#filterToggle');
+  await page.evaluate(() => { location.hash = 'exec'; }); await page.waitForSelector('.kpi-value');
+  const tabs = ['monitor', 'exec', 'region', 'district', 'facility', 'ranking', 'type', 'trend', 'age', 'gender', 'status', 'cross', 'onepage', 'data', 'quality'];
   for (const t of tabs) {
     await page.evaluate(t => { location.hash = t; }, t); await page.waitForSelector('#sec-' + t);
     await page.waitForTimeout(250);
@@ -80,10 +84,10 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
   const one = n => Number.isInteger(n) ? n.toLocaleString('en-US') : n.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   check(avg.length === 9 && avg[0][1] === one(ds.region.total / 103) && avg[1][1] === one(ds.province.total / 7), 'ค่าเฉลี่ยต่ออำเภอของเขตและจังหวัดถูกต้อง');
   check(await page.getAttribute('#districtLink', 'href') === 'https://health-checkup-mrh70.datamindsets.net/' && await page.isVisible('#districtLink'), 'มีปุ่มลิงก์ Dashboard แม่สะเรียง');
-  await page.evaluate(() => { location.hash = 'district'; }); await page.waitForSelector('#sec-district table.heat');
+  await page.evaluate(() => { location.hash = 'monitor'; }); await page.waitForSelector('#sec-monitor table.heat');
   const cal = await page.evaluate(() => ({ rows: [...document.querySelectorAll('table.heat tbody tr')].length, foot: [...document.querySelector('table.heat tfoot tr').children].map(c => c.textContent) }));
   check(cal.rows === 7 && cal.foot[0] === 'รวมทั้งจังหวัด' && cal.foot[1] === ds.province.total.toLocaleString('en-US'), 'ปฏิทินรายวันมี 7 อำเภอและยอดรวมตรงกับจังหวัด');
-  const calDl = page.waitForEvent('download'); await page.click('#sec-district [data-x="csv:tCal"]');
+  const calDl = page.waitForEvent('download'); await page.click('#sec-monitor [data-x="csv:tCal"]');
   check(fs.readFileSync(await (await calDl).path(), 'utf8').includes('รวมทั้งจังหวัด'), 'ส่งออกปฏิทินรายวันได้');
   check(!missing.length, 'ทุกกราฟและบทวิเคราะห์มีตาราง ' + missing.join(','));
   await page.evaluate(() => { location.hash = 'exec'; }); await page.waitForSelector('#sec-exec');
@@ -129,7 +133,7 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
   check(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 2), 'หน้าจอมือถือไม่ล้นแนวนอน');
   await page.screenshot({ path: path.join(shots, 'mobile.png') });
   if (fs.existsSync(path.join(root, 'dist/Health_Checkup_2570_Dashboard.html'))) {
-    await page.goto(base + 'dist/Health_Checkup_2570_Dashboard.html'); await page.waitForSelector('.kpi-value');
+    await page.goto(base + 'dist/Health_Checkup_2570_Dashboard.html'); await page.waitForSelector('table.heat');
     check(true, 'ไฟล์ HTML เดียวเปิดได้');
   }
   check(errors.length === 0, 'ไม่มี error ใน console ' + errors.slice(0, 5).join(' | '));
