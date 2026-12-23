@@ -226,10 +226,10 @@
     });
     return '<article class="card card-top-' + color + ' ' + (cls || 'col-12') + '"><div class="card-head"><div><h3>' + esc(title) + '</h3><div class="card-sub">' + esc(sub || (rangeText() + ' · ' + measureText())) + '</div></div></div>' + body + '</article>';
   }
-  function analysis(items) {
+  function analysis(items, note) {
     items = items.filter(Boolean);
     var tab = buildTab, n = ++analysisNo, id = 'an_' + tab + '_' + n;
-    return items.length ? '<div class="chart-analysis"><h5><i class="fa-solid fa-magnifying-glass-chart"></i> วิเคราะห์จากข้อมูล</h5><ul class="insight-list">' + items.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' +
+    return items.length ? '<div class="chart-analysis"><h5><i class="fa-solid fa-magnifying-glass-chart"></i> ประเด็นสำคัญ</h5><ul class="insight-list">' + items.map(function (t) { return '<li>' + esc(t).replace(/^([^:]{2,14}:)/, '<b>$1</b>') + '</li>'; }).join('') + '</ul>' + (note ? '<p class="ana-note">' + esc(note) + '</p>' : '') +
       dataBox(id, 'บทวิเคราะห์ ' + tabName(tab) + (n > 1 ? ' ' + n : ''), [N('ลำดับ'), T('ข้อวิเคราะห์จากข้อมูล')], items.map(function (t, i) { return [i + 1, t]; })) + '</div>' : '';
   }
   function tabName(tab) { return catOf(tab).tabs.filter(function (t) { return t[0] === tab; })[0][1]; }
@@ -358,6 +358,47 @@
   }
   var COUNT_NOTE = 'เป็นการเปรียบเทียบจำนวนคน ไม่ใช่อัตราความครอบคลุมประชากร';
 
+  // ------------------------------------------------------------ ประเด็นสำคัญ: ผลงานรวม หน่วยบริการ กลุ่มอายุ แนวโน้ม
+  function pTotal(e) {
+    var m = M(e);
+    return m.total === null ? '' : 'ผลงานรวม: ' + e.name + ' ก่อนหักยกเลิก ' + n0(m.total) + ' คน · จริง ' + n0(m.active) + ' คน · ยกเลิก ' + n0(m.cancelled) + ' คน (' + p1(m.cancelRate) + ')';
+  }
+  function pTop(what, list) {
+    var r = sorted(list);
+    if (!r.length) return '';
+    var low = r[r.length - 1];
+    return what + ': สูงสุด ' + r[0].e.name + ' ' + n0(r[0].v) + ' คน' + (r.length > 1 ? ' · ต่ำสุด ' + low.e.name + ' ' + n0(low.v) + ' คน' : '');
+  }
+  function pUnits(units) {
+    var r = sorted(units), has = r.filter(function (x) { return x.v > 0; }), zero = r.length - has.length, none = units.filter(function (u) { return !u.in_source; }).length;
+    if (!r.length) return '';
+    return 'หน่วยบริการ: ' + (has.length ? 'สูงสุด ' + has[0].e.name + ' ' + n0(has[0].v) + ' คน · ต่ำสุดที่มียอด ' + has[has.length - 1].e.name + ' ' + n0(has[has.length - 1].v) + ' คน · ' : '') +
+      'ยังไม่มียอด ' + zero + ' แห่ง' + (none ? ' · ไม่มีข้อมูล ' + none + ' แห่ง' : '');
+  }
+  function pAge(e, named) {
+    if (!isFull() || !e.in_source || !e.age) return '';
+    var v = ageValues(e), total = C.sum(v);
+    if (v[0] === null || !total) return '';
+    var order = v.map(function (_, i) { return i; }).sort(function (a, b) { return v[b] - v[a]; });
+    var part = function (i) { return C.AGES[i] + ' ปี ' + n0(v[i]) + ' คน (' + p1(C.pct(v[i], total)) + ')'; };
+    return 'กลุ่มอายุ: ' + (named ? e.name + ' ' : '') + 'มากที่สุด ' + part(order[0]) + ' · น้อยที่สุด ' + part(order[order.length - 1]);
+  }
+  /** 7 วันล่าสุดเทียบ 7 วันก่อนหน้า (ไม่นับวันที่ยังไม่จบ) ถ้าช่วงที่เลือกสั้นกว่า 14 วัน แสดงเฉพาะวันสูงสุด */
+  function pTrend(e, named) {
+    if (S.age >= 0 || S.gender) return '';
+    var sr = C.series(e, DS, flt(), 'daily');
+    if (DS.partial_date && sr.length && sr[sr.length - 1].key === DS.partial_date) sr = sr.slice(0, -1);
+    if (!sr.length) return '';
+    var head = 'แนวโน้ม: ' + (named ? e.name + ' ' : '');
+    var peak = sr.reduce(function (a, b) { return b.v > a.v ? b : a; });
+    var top = 'วันสูงสุด ' + C.thaiDate(peak.key, true) + ' ' + n0(peak.v) + ' คน';
+    if (sr.length < 14) return head + top;
+    var sum = function (l) { return C.sum(l.map(function (x) { return x.v; })); };
+    var now = sum(sr.slice(-7)), before = sum(sr.slice(-14, -7)), diff = C.pct(now - before, before);
+    return head + '7 วันล่าสุด (ถึง ' + C.thaiDate(sr[sr.length - 1].key, true) + ') ' + n0(now) + ' คน ' +
+      (diff === null ? '' : (diff > 0 ? 'เพิ่มขึ้น ' : diff < 0 ? 'ลดลง ' : 'ไม่เปลี่ยน ') + (diff ? p1(Math.abs(diff)) + ' ' : '')) + 'จาก 7 วันก่อนหน้า (' + n0(before) + ' คน) · ' + top;
+  }
+
   // ------------------------------------------------------------ 01 ภาพรวม
   function unitCounts(units) {
     var src = units.filter(function (u) { return u.in_source; });
@@ -399,9 +440,8 @@
     }
     h += card('green', 'col-12', 'ลงทะเบียนจริงเทียบยกเลิก รายอำเภอ', '', chart('cStat', statusChart(E.districts)));
     h += '</div>';
-    var txt = [vsBase(sc), share !== null ? 'จังหวัดแม่ฮ่องสอนคิดเป็น ' + p1(share) + ' ของยอดเขตสุขภาพที่ 1' : ''].concat(summarize(E.districts, 'อำเภอ'), summarize(units, 'หน่วยบริการ').slice(0, 2));
-    if (m.cancelRate !== null) txt.push('ยกเลิก ' + n0(m.cancelled) + ' จาก ' + n0(m.total) + ' คน (' + p1(m.cancelRate) + ')');
-    h += analysis(txt);
+    h += analysis([pTotal(sc), pUnits(units), pAge(sc), pTrend(sc)]);
+
     return h;
   }
   function ageValues(e) { return !e.in_source || !e.age || (S.status !== 'total' && !e.age_c) ? C.AGES.map(function () { return null; }) : e.age.map(function (v, i) { return S.status === 'active' ? v - e.age_c[i] : S.status === 'cancelled' ? e.age_c[i] : v; }); }
@@ -446,7 +486,7 @@
     h += card('blue', 'col-12', 'ตารางเปรียบเทียบเขตและจังหวัด', '', cmpTable('tRegion', 'เปรียบเทียบระดับเขต', list));
     h += card('green', 'col-12', 'หน่วยงานที่เลือกเปรียบเทียบกับฐาน', '', chart('cRg3', { horizontal: true, labels: sel.map(function (e) { return e.name + (e.id === S.base ? ' (Baseline)' : ''); }), datasets: [{ label: measureText(), data: sel.map(V), colors: sel.map(colorOf) }] }) + cmpTable('tSel', 'หน่วยงานที่เลือก', sel));
     var others = list.filter(function (e) { return e.level !== 'region'; });
-    h += '</div>' + analysis([E.region ? 'จังหวัดแม่ฮ่องสอนคิดเป็น ' + p1(C.pct(V(E.province), V(E.region))) + ' ของเขตสุขภาพที่ 1' : '', 'แม่ฮ่องสอนอยู่อันดับ ' + (sorted(others).filter(function (r) { return r.e.id === 'province'; })[0] || {}).rank + ' จาก ' + others.length + ' จังหวัดในเขต (เรียงตามจำนวน)'].concat(summarize(others, 'จังหวัด'), [COUNT_NOTE]));
+    h += '</div>' + analysis(['ผลงานรวม: แม่ฮ่องสอนอันดับ ' + (sorted(others).filter(function (r) { return r.e.id === 'province'; })[0] || {}).rank + ' จาก ' + others.length + ' จังหวัดในเขต' + (E.region ? ' · คิดเป็น ' + p1(C.pct(V(E.province), V(E.region))) + ' ของเขต' : ''), pTop('จังหวัด', others), pTrend(E.province, true)], COUNT_NOTE);
     return h;
   }
 
@@ -469,7 +509,7 @@
     h += card('blue', 'col-12', 'ตารางอำเภอ (คลิกหัวคอลัมน์เพื่อเรียง)', '', table('tDist', 'เปรียบเทียบอำเภอ',
       [N('อันดับ'), T('อำเภอ'), N('หน่วยทั้งหมด'), N('หน่วยที่มีลงทะเบียน'), N('ช่วงเลือก'), N('สะสม'), N('ก่อนหักยกเลิก'), N('จริง'), N('ยกเลิก'), N('% ยกเลิก', p1), N('% ต่อจังหวัด', p1), N('เฉลี่ย/วัน', n1), N('ส่วนต่างจากฐาน', sg)], rows,
       { html: { 1: function (v) { return '<button class="linkish" data-drill="' + esc(v) + '">' + esc(v) + '</button>'; } } }));
-    return h + '</div>' + analysis(summarize(list, 'อำเภอ').concat(has.length ? [vsBase(has[0].e)] : [], [COUNT_NOTE]));
+    return h + '</div>' + analysis([pTotal(scopeEntity()), pTop('อำเภอ', list), pTrend(scopeEntity())], COUNT_NOTE);
   }
   function drill(name) { view.district = name; view.drill = ''; location.hash = 'facility'; }
 
@@ -503,7 +543,8 @@
       }
       h += card('purple', 'col-4', 'สถานะการลงทะเบียน', '', chart('cF5', { labels: ['จริง', 'ยกเลิก'], datasets: [{ label: 'คน', data: [m.active, m.cancelled], colors: ['#10B981', '#EF4444'] }] }));
     }
-    return h + '</div>' + analysis(['อำเภอ' + name + ' รวม ' + n0(dv) + ' คน (' + p1(C.pct(dv, prov)) + ' ของจังหวัด)'].concat(summarize(members, 'หน่วยบริการ'), [COUNT_NOTE]));
+    var dist = C.aggregate('x', 'district', 'อ.' + name, members);
+    return h + '</div>' + analysis([pTotal(dist), pUnits(members), pAge(dist), pTrend(dist)], COUNT_NOTE);
   }
 
   // ------------------------------------------------------------ 05 จัดอันดับ
@@ -535,8 +576,8 @@
     var toRow = function (r) { var m = M(r.e); return [r.rank, r.rank === null ? null : inDistrict[r.e.id], r.e.code, r.e.name, r.e.district, r.e.type, r.v, m.value, m.cumulative, m.total, m.active, m.cancelled, m.cancelRate]; };
     h += card('teal', 'col-12', 'ตารางอันดับ', '', table('tRank', 'อันดับหน่วยบริการ', cols, shown.map(toRow)));
     if (none.length) h += card('orange', 'col-12', 'หน่วยบริการไม่มีข้อมูล (แยกจากหน่วยที่ยอดเป็นศูนย์)', 'ไม่นำมาจัดอันดับ', table('tNone', 'หน่วยไม่มีข้อมูล', [T('รหัส'), T('ชื่อ'), T('อำเภอ'), T('เหตุผล')], none.map(function (r) { return [r.e.code, r.e.name, r.e.district, r.e.in_source ? 'ตัวชี้วัดนี้คำนวณไม่ได้ตามตัวกรอง' : 'ไม่ปรากฏในต้นทาง']; })));
-    var txt = has.length ? ['อันดับ 1 ตาม' + metricLabel(k) + ': ' + has[0].e.name + ' ' + fmtMetric(k, has[0].v), 'ลำดับท้าย: ' + has[has.length - 1].e.name + ' ' + fmtMetric(k, has[has.length - 1].v), 'จัดอันดับได้ ' + has.length + ' แห่ง ไม่มีข้อมูล ' + none.length + ' แห่ง คะแนนเท่ากันได้อันดับเดียวกัน'] : ['ตัวชี้วัดนี้ไม่มีข้อมูลตามช่วงวันที่ที่เลือก'];
-    return h + '</div>' + analysis(txt.concat(['อันดับตามจำนวนลงทะเบียนไม่ได้แสดงประสิทธิภาพ เพราะไม่มีตัวหารประชากรเป้าหมายรายหน่วย']));
+    var txt = has.length ? ['หน่วยบริการ: 3 อันดับแรกตาม' + metricLabel(k) + ' ' + has.slice(0, 3).map(function (r) { return r.e.name + ' ' + fmtMetric(k, r.v); }).join(' · '), pUnits(list), pTrend(scopeEntity())] : ['ตัวชี้วัดนี้ไม่มีข้อมูลตามช่วงวันที่ที่เลือก'];
+    return h + '</div>' + analysis(txt, COUNT_NOTE);
   }
 
   // ------------------------------------------------------------ 06 ประเภท
@@ -559,7 +600,7 @@
     h += card('blue', 'col-12', 'ประเภทแยกตามอำเภอ', '', chart('cTy3', { stacked: true, labels: E.districts.map(function (d) { return d.district; }), datasets: types.map(function (t) { return { label: t.name, data: E.districts.map(function (d) { return V(C.aggregate('x', 'type', t.name, units.filter(function (u) { return u.type === t.name && u.district === d.district; }))); }) }; }) }));
     h += card('teal', 'col-12', 'ตารางสรุปประเภท', '', table('tType', 'ประเภทหน่วยบริการ', [T('ประเภท'), N('จำนวนหน่วย'), N('มีลงทะเบียน'), N('ยอดรวม'), N('เฉลี่ย/หน่วย', n1), N('% ต่อจังหวัด', p1), N('ก่อนหักยกเลิก'), N('จริง'), N('ยกเลิก'), N('% ยกเลิก', p1)], rows) +
       table('tTypeD', 'ประเภทในแต่ละอำเภอ', [T('อำเภอ'), T('ประเภท'), N('จำนวนหน่วย'), N('ยอด'), N('% ต่ออำเภอ', p1), N('ก่อนหักยกเลิก'), N('จริง'), N('ยกเลิก')], byD));
-    return h + '</div>' + analysis(summarize(types, 'ประเภท').concat(rows.map(function (r) { return r[0] + ' เฉลี่ย ' + n1(r[4]) + ' คนต่อหน่วย (' + r[2] + ' จาก ' + r[1] + ' แห่งมีการลงทะเบียน)'; }), [COUNT_NOTE]));
+    return h + '</div>' + analysis([pTop('ประเภท', types), 'หน่วยบริการ: เฉลี่ยต่อแห่ง ' + rows.map(function (r) { return r[0] + ' ' + n1(r[4]) + ' คน'; }).join(' · ')], COUNT_NOTE);
   }
 
   // ------------------------------------------------------------ 07 แนวโน้ม
@@ -594,8 +635,8 @@
       '<div class="tools no-print">' + ['ช่วง A เริ่ม', 'ถึง', 'ช่วง B เริ่ม', 'ถึง'].map(function (l, i) { return '<label>' + l + ' <select data-period="' + i + '">' + DS.dates.map(function (d, j) { return opt(j, C.thaiDate(d, true), a[i] === j).replace('<option', '<option data-date="' + d + '"'); }).join('') + '</select></label>'; }).join('') + '</div>' +
       table('tTwo', 'สองช่วงเวลา', [T('ช่วง'), T('วันที่'), N('จำนวนวัน'), N('ยอดรวม'), N('เฉลี่ย/วัน', n1)], per.map(function (p, i) { return [i ? 'B' : 'A', C.thaiDate(DS.dates[p.i0], true) + ' – ' + C.thaiDate(DS.dates[p.i1], true), p.days, p.v, p.avg]; })) +
       analysis(['เฉลี่ยต่อวันของช่วง B เทียบช่วง A: ' + (ch.diff === null ? 'N/A' : (ch.diff > 0 ? '+' : '') + n1(ch.diff) + ' คน/วัน (' + sgp(ch.pctDiff) + ')')]));
-    var txt = stats.map(function (s) { return s[0] + ': สูงสุด ' + s[1] + ' ' + n0(s[2]) + ' คน · เฉลี่ย ' + n1(s[5]) + ' คน/วัน' + (s[8] === null ? '' : ' · เปลี่ยนจากช่วงก่อน ' + sgp(s[8])); });
-    return h + '</div>' + analysis(txt.concat(['ยอดรายวันอ่านจากแนวโน้มรายวันของต้นทางโดยตรง (ไม่ได้อนุมานจากผลต่างยอดสะสม)']));
+    var txt = [pTotal(scopeEntity())].concat(ents.slice(0, 4).map(function (e) { return pTrend(e, ents.length > 1); }));
+    return h + '</div>' + analysis(txt);
   }
 
   // ------------------------------------------------------------ 08-10 อายุ เพศ สถานะ
@@ -628,11 +669,7 @@
     h += card('teal', 'col-12', 'Heatmap และตาราง', '', heat('tAge', 'หน่วยงาน', list.map(function (e) { return e.name; }), C.AGES, vals, tot) +
       table('tAgeP', 'ร้อยละภายในหน่วยงานและส่วนต่างจากฐาน (จุดร้อยละ)', [T('หน่วยงาน')].concat(C.AGES.map(function (a) { return N(a + ' %', p1); }), C.AGES.map(function (a) { return N(a + ' ต่างจากฐาน', sgp); })),
         list.map(function (e, k) { var pc = vals[k].map(function (v) { return C.pct(v, tot[k]); }); return [e.name].concat(pc, pc.map(function (v, i) { var bp = bv ? C.pct(bv[i], bt) : null; return v === null || bp === null ? null : v - bp; })); })));
-    var txt = list.slice(0, 12).map(function (e, k) {
-      if (!tot[k]) return e.name + ': ไม่มียอด';
-      var mx = Math.max.apply(null, vals[k]), mn = Math.min.apply(null, vals[k]);
-      return e.name + ': กลุ่มสูงสุด ' + C.AGES[vals[k].indexOf(mx)] + ' ปี ' + n0(mx) + ' คน (' + p1(C.pct(mx, tot[k])) + ') ต่ำสุด ' + C.AGES[vals[k].indexOf(mn)] + ' ปี ' + n0(mn) + ' คน';
-    });
+    var txt = list.slice(0, 4).map(function (e) { return pAge(e, list.length > 1); });
     return h + '</div>' + analysis(txt);
   }
   function renderGender() {
@@ -643,7 +680,7 @@
     h += card('pink', 'col-4', 'สัดส่วนเพศ: ' + sc.name, '', chart('cG1', { type: 'doughnut', labels: ['ชาย', 'หญิง', 'ไม่ระบุ'], datasets: [{ label: 'เพศ', data: sv, colors: ['#3B82F6', '#EC4899', '#94A3B8'] }] }));
     h += card('blue', 'col-8', 'เปรียบเทียบเพศตามหน่วยงาน', '', chart('cG2', { labels: list.map(function (e) { return e.district || e.name; }), datasets: [0, 1, 2].map(function (i) { return { label: ['ชาย', 'หญิง', 'ไม่ระบุ'][i], color: ['#3B82F6', '#EC4899', '#94A3B8'][i], data: list.map(function (e) { return genderValues(e)[i]; }) }; }) }));
     h += card('teal', 'col-12', 'ตารางเพศและการตรวจยอดรวม', '', table('tSex', 'เพศ', [T('หน่วยงาน'), N('ชาย'), N('ชาย %', p1), N('หญิง'), N('หญิง %', p1), N('ไม่ระบุ'), N('หญิง − ชาย', sg), N('รวม')], rows));
-    return h + '</div>' + analysis([sc.name + ': หญิง ' + n0(sv[1]) + ' คน (' + p1(C.pct(sv[1], st)) + ') ชาย ' + n0(sv[0]) + ' คน (' + p1(C.pct(sv[0], st)) + ') ไม่ระบุ ' + n0(sv[2]) + ' คน', 'หญิงต่างจากชาย ' + sg(sv[1] - sv[0]) + ' คน', 'ยอดรวมสามประเภท ' + n0(st) + ' คน เท่ากับยอดลงทะเบียนของหน่วยงาน (ประเภทไม่ระบุคำนวณจากยอดรวมหักชายและหญิง)']);
+    return h + '</div>' + analysis(['ผลงานรวม: ' + sc.name + ' หญิง ' + n0(sv[1]) + ' คน (' + p1(C.pct(sv[1], st)) + ') ชาย ' + n0(sv[0]) + ' คน (' + p1(C.pct(sv[0], st)) + ')' + (sv[2] ? ' ไม่ระบุ ' + n0(sv[2]) + ' คน' : '')]);
   }
   function renderStatus() {
     var list = levelSet().filter(function (e) { return V(e) !== null; });
@@ -655,7 +692,7 @@
     h += card('pink', 'col-6', 'หน่วยบริการร้อยละยกเลิกสูงสุด', 'ควรดูคู่กับจำนวนลงทะเบียน หน่วยที่ยอดน้อยร้อยละเปลี่ยนแรง', chart('cS3', { horizontal: true, unit: '%', labels: byRate.map(function (r) { return r.e.name + ' (n=' + n0(M(r.e).total) + ')'; }), datasets: [{ label: '% ยกเลิก', data: byRate.map(function (r) { return r.v; }), color: '#F97316' }] }));
     h += card('blue', 'col-12', 'ตารางสถานะทุกระดับ', '', table('tStatus', 'สถานะการลงทะเบียน', [T('หน่วยงาน'), T('ระดับ'), N('ก่อนหักยกเลิก'), N('จริง'), N('ยกเลิก'), N('% ยกเลิก', p1)], list.map(function (e) { var m = M(e); return [e.name, LEVELS[e.level], m.total, m.active, m.cancelled, m.cancelRate]; })));
     var sc = M(scopeEntity());
-    return h + '</div>' + analysis(['ก่อนหักยกเลิก ' + n0(sc.total) + ' คน − ยกเลิก ' + n0(sc.cancelled) + ' คน = ลงทะเบียนจริง ' + n0(sc.active) + ' คน · อัตรายกเลิก ' + p1(sc.cancelRate), byNum.length ? 'จำนวนยกเลิกสูงสุด: ' + byNum[0].e.name + ' ' + n0(byNum[0].v) + ' คน' : '', byRate.length ? 'ร้อยละยกเลิกสูงสุด: ' + byRate[0].e.name + ' ' + p1(byRate[0].v) : '']);
+    return h + '</div>' + analysis([pTotal(scopeEntity()), byNum.length ? 'หน่วยบริการ: ยกเลิกมากที่สุด ' + byNum[0].e.name + ' ' + n0(byNum[0].v) + ' คน' : '']);
   }
 
   // ------------------------------------------------------------ 11 หลายมิติ
@@ -688,7 +725,7 @@
     h += '<div class="main-grid">';
     h += card('teal', 'col-12', 'Pivot / Heatmap: ' + dims[row] + ' × ' + cols[col], '', heat('tCross', dims[row], rn, names, matrix));
     if (col !== 'date') h += card('purple', 'col-12', 'กราฟเปรียบเทียบ' + (rows.length > 25 ? ' (25 แถวแรก)' : ''), '', chart('cX', { horizontal: true, stacked: true, labels: rn.slice(0, 25), datasets: names.map(function (n, j) { return { label: n, data: chartRows.map(function (_, i) { return matrix[i][j]; }) }; }) }));
-    return h + '</div>' + analysis(summarize(rows, dims[row]).concat(['แสดงเฉพาะคู่มิติที่ต้นทางมีข้อมูลร่วมกันจริง']));
+    return h + '</div>' + analysis(summarize(rows, dims[row]).slice(0, 2));
   }
 
   // ------------------------------------------------------------ 12 รายงานผู้บริหาร
@@ -700,7 +737,7 @@
     var mini = function (t, id, cfg) { cfg.height = 100; chart(id, cfg); return '<div class="op-card"><h4>' + esc(t) + '</h4><div class="chart-box"><canvas id="' + id + '"></canvas></div></div>'; };
     var k = function (t, v, s) { return '<div class="kpi"><div class="kpi-title">' + esc(t) + '</div><div class="kpi-value">' + esc(v) + '</div><div class="kpi-unit">' + esc(s) + '</div></div>'; };
     var cmp = C.compare(V(sc), V(b));
-    var txt = [vsBase(sc)].concat(summarize(E.districts, 'อำเภอ').slice(0, 2), summarize(units, 'หน่วยบริการ').slice(0, 1), [E.region ? 'จังหวัดคิดเป็น ' + p1(C.pct(V(E.province), V(E.region))) + ' ของเขตสุขภาพที่ 1' : '']).filter(Boolean);
+    var txt = [pTotal(sc), pUnits(units), pAge(sc), pTrend(sc)].filter(Boolean);
     opText = txt; opKpis = [['ช่วงที่เลือก', n0(m.value), 'คน'], ['ลงทะเบียนจริง', n0(m.active), 'คน'], ['ยกเลิก', n0(m.cancelled), p1(m.cancelRate)], ['เฉลี่ยต่อวัน', n1(m.avg), 'คน/วัน'], ['เทียบฐาน', p1(cmp.pctOfBase), b.name + ' ' + n0(V(b)) + ' คน']];
     h += '<div class="op-stage"><div class="onepage ' + (view.layout === 'p169' ? '' : view.layout) + '" id="onepage">' +
       '<div class="op-h"><div><b>Dashboard Monitor HEALTH CHECKUP 2570 จังหวัดแม่ฮ่องสอน</b><br>' + esc(sc.name) + ' · ' + esc(measureText()) + '</div><div>ข้อมูล ' + esc(rangeText()) + '<br>อัปเดต ' + esc(C.thaiDateTime(DS.fetched_at)) + (DS.partial_date && S.i1 === DS.dates.length - 1 ? '<br>วันสุดท้ายยังไม่จบวัน' : '') + '</div></div>' +
@@ -712,7 +749,7 @@
       mini('แนวโน้มรายวัน', 'oT', { type: 'line', labels: sr.map(function (x) { return x.label; }), datasets: [{ label: 'คน', data: sr.map(function (x) { return x.v; }), color: COLORS.province }] }) +
       (isFull() && sc.age ? mini('กลุ่มอายุ', 'oA', { labels: C.AGES, datasets: [{ label: 'คน', data: ageValues(sc), colors: AGE_COLORS }] }) : '<div class="op-card"><h4>กลุ่มอายุ</h4>ไม่มีข้อมูลแยกตามช่วงวันที่บางส่วน</div>') +
       mini('จริงเทียบยกเลิก', 'oS', { labels: ['จริง', 'ยกเลิก'], datasets: [{ label: 'คน', data: [m.active, m.cancelled], colors: ['#10B981', '#EF4444'] }] }) +
-      '<div class="op-card"><h4>ผลวิเคราะห์โดยสรุป</h4><ul>' + txt.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></div></div>' +
+      '<div class="op-card"><h4>ประเด็นสำคัญ</h4><ul>' + txt.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></div></div>' +
       '<div class="op-f"><span><b>พัฒนาโดย กลุ่มงานดิจิทัล สสจ.แม่ฮ่องสอน และกลุ่มงานประกันสุขภาพยุทธศาสตร์ โรงพยาบาลแม่สะเรียง</b></span><span>แหล่งข้อมูล: Doctor Assist กระทรวงสาธารณสุข</span></div></div></div>';
     return h;
   }
@@ -722,7 +759,7 @@
   function onepageData() {
     return dataBox('k_onepage', 'ตัวชี้วัดในรายงาน', [T('ตัวชี้วัด'), T('ค่า'), T('หน่วย / รายละเอียด')], opKpis) +
       queue.filter(function (q) { return OP_NAMES[q.id]; }).map(function (q) { return chartData(q.id, 'รายงาน: ' + OP_NAMES[q.id], q.cfg); }).join('') +
-      dataBox('an_onepage', 'ผลวิเคราะห์โดยสรุป', [N('ลำดับ'), T('ข้อวิเคราะห์จากข้อมูล')], opText.map(function (t, i) { return [i + 1, t]; }));
+      dataBox('an_onepage', 'ประเด็นสำคัญ', [N('ลำดับ'), T('ข้อวิเคราะห์จากข้อมูล')], opText.map(function (t, i) { return [i + 1, t]; }));
   }
   function exportOnepage(kind) {
     var el = $('onepage');

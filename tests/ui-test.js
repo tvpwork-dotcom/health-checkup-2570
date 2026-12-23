@@ -73,6 +73,9 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
   const nf = n => n.toLocaleString('en-US');
   const tt = await page.evaluate(() => [...document.querySelectorAll('.tt-row')].map(r => [r.querySelector('h4').textContent, ...[...r.querySelectorAll('.tt-num b')].map(b => b.textContent)]));
   check(tt.length === 1 && tt[0][1] === nf(ds.province.total) && tt[0][2] === nf(ds.province.total - ds.province.cancelled) && tt[0][3] === nf(ds.province.cancelled), 'แผงสรุป 3 ยอดมีเฉพาะจังหวัดและถูกต้อง');
+  await page.evaluate(() => { location.hash = 'exec'; }); await page.waitForSelector('#sec-exec');
+  const points = await page.locator('#sec-exec .insight-list li').allTextContents();
+  check(points.length === 4 && ['ผลงานรวม', 'หน่วยบริการ', 'กลุ่มอายุ', 'แนวโน้ม'].every((k, i) => points[i].startsWith(k + ':')), 'ภาพรวมมี 4 ประเด็นสำคัญ');
   check(!missing.length, 'ทุกกราฟและบทวิเคราะห์มีตาราง ' + missing.join(','));
   await page.evaluate(() => { location.hash = 'exec'; }); await page.waitForSelector('#sec-exec');
   await page.click('[data-box="c_cDist"] > summary');
