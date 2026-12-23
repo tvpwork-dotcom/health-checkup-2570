@@ -24,7 +24,7 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
   page.on('pageerror', e => errors.push(e.message)); page.on('console', m => m.type() === 'error' && errors.push(m.text()));
   const shots = path.join(root, 'tests/shots'); fs.mkdirSync(shots, { recursive: true });
   await page.goto(base); await page.waitForSelector('#sec-monitor table.heat');
-  check(await page.evaluate(() => document.querySelector('.cat-btn').textContent.includes('Monitor') && document.querySelector('.cat-btn').classList.contains('active') && !document.querySelector('#content .totals') && document.querySelectorAll('#content article').length === 1), 'แท็บแรกคือ Monitor ผลการดำเนินงาน มีปฏิทินเต็มแท็บ');
+  check(await page.evaluate(() => document.querySelector('.cat-btn').textContent.includes('Monitor') && document.querySelector('.cat-btn').classList.contains('active') && !document.querySelector('#content .totals') && document.querySelectorAll('#content article').length === 2), 'แท็บแรกคือ Monitor ผลการดำเนินงาน มีปฏิทินเต็มแท็บ');
   check(await page.isHidden('#fStart-none, .fb-main') && await page.evaluate(() => document.querySelector('table.heat').getBoundingClientRect().top < window.innerHeight * 0.75), 'หน้า Monitor ย่อตัวกรองและเห็นปฏิทินทันที');
   await page.click('#filterToggle'); check(await page.isVisible('.fb-main'), 'กดแสดงตัวกรองได้'); await page.click('#filterToggle');
   await page.evaluate(() => { location.hash = 'exec'; }); await page.waitForSelector('.kpi-value');
@@ -92,6 +92,14 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
   await page.evaluate(() => { location.hash = 'monitor'; }); await page.waitForSelector('#vMonth');
   const lastMonth = ds.dates[ds.dates.length - 1].slice(0, 7);
   check(await page.inputValue('#vMonth') === lastMonth && /^[ก-๙]+ 25\d\d$/.test(await page.locator('#vMonth option:checked').textContent()) && await page.locator('table.heat thead th').count() === ds.dates.filter(d => d.startsWith(lastMonth)).length + 2, 'เลือกเดือนได้ (พ.ศ.) และแสดงวันของเดือนนั้น');
+  await page.evaluate(() => { location.hash = 'monitor'; }); await page.waitForSelector('[data-pager="tDaily"]');
+  const dRows = () => page.locator('[data-pager="tDaily"] >> xpath=preceding-sibling::div[1]//tbody/tr[not(contains(@class,"off-page"))]').count();
+  check(await page.locator('[data-pager="tDaily"] .pager-info').textContent() === '1–25 จาก ' + ds.dates.length * 7 + ' รายการ' && await dRows() === 25, 'ตารางรายวันมีครบทุกวันทุกอำเภอ แบ่งหน้า 25');
+  await page.click('.daily-range .dp >> nth=0'); await page.click('.dp-panel:visible [data-day="' + ds.dates[ds.dates.length - 2] + '"]');
+  check(await dRows() === 14, 'เลือกช่วงวันที่ของตารางรายวันได้');
+  const dl2 = page.waitForEvent('download'); await page.click('[data-x="csv:tDaily"]');
+  const dcsv = fs.readFileSync(await (await dl2).path(), 'utf8');
+  check(!/\d{4}-\d\d-\d\d/.test(dcsv) && dcsv.includes('แม่สะเรียง'), 'ส่งออกตารางรายวันเป็น พ.ศ.');
   check(!missing.length, 'ทุกกราฟและบทวิเคราะห์มีตาราง ' + missing.join(','));
   await page.evaluate(() => { location.hash = 'exec'; }); await page.waitForSelector('#sec-exec');
   await page.click('[data-box="c_cDist"] > summary');

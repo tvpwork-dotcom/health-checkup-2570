@@ -576,6 +576,30 @@
       '<p class="method">หัวตารางสีอ่อน = เสาร์–อาทิตย์' + (partial ? ' · * วันที่ยังไม่จบวัน' : '') + ' · คอลัมน์รวมและแถวรวมนับเฉพาะเดือนที่เลือก</p>');
   }
 
+  /** ข้อมูลแยกรายวันรายอำเภอ มีช่วงวันที่ของตัวเอง (ไม่ผูกกับเดือนของปฏิทิน) */
+  function dailyCard(list) {
+    var name = 'ข้อมูลรายวันแยกอำเภอ';
+    if (S.age >= 0 || S.gender) return '';
+    var last = DS.dates.length - 1, i0 = DS.dates.indexOf(view.dFrom), i1 = DS.dates.indexOf(view.dTo);
+    if (i0 < 0) i0 = 0;
+    if (i1 < 0) i1 = last;
+    var rows = [], sum = { total: 0, cancelled: 0 }, known = false, cancelKnown = true;
+    for (var i = i1; i >= i0; i--) list.forEach(function (d) {
+      var t = d.d ? d.d[i] : null, c = d.d && d.dc ? d.dc[i] : null;
+      if (t !== null) { known = true; sum.total += t; if (c === null) cancelKnown = false; else sum.cancelled += c; }
+      rows.push([DS.dates[i], d.district, t, c === null ? null : t - c, c]);
+    });
+    var date = { t: 'วันที่', f: function (v) { return C.thaiDate(v, true); }, x: function (v) { return C.thaiDate(v); } };
+    var pick = function (key, label, value) {
+      return '<label>' + label + ' <select data-daily="' + key + '" aria-label="' + label + '">' + DS.dates.map(function (d) { return opt(d, C.thaiDate(d), d === value); }).join('') + '</select></label>';
+    };
+    var html = '<div class="tools no-print daily-range">' + pick('dFrom', 'ตั้งแต่วันที่', DS.dates[i0]) + pick('dTo', 'ถึงวันที่', DS.dates[i1]) + '</div>' +
+      '<p class="daily-sum">รวมช่วงที่เลือก: ก่อนหักยกเลิก <b>' + n0(known ? sum.total : null) + '</b> · จริง <b class="tt-a">' + n0(known && cancelKnown ? sum.total - sum.cancelled : null) + '</b> · ยกเลิก <b class="tt-c">' + n0(known && cancelKnown ? sum.cancelled : null) + '</b> คน</p>' +
+      table('tDaily', name, [date, T('อำเภอ'), N(C.STATUS_LABEL.total), N(C.STATUS_LABEL.active), N(C.STATUS_LABEL.cancelled)], rows);
+    tables.tDaily.range = C.thaiDate(DS.dates[i0]) + ' – ' + C.thaiDate(DS.dates[i1]);
+    return card('teal', 'col-12', name, tables.tDaily.range, html);
+  }
+
   /** แท็บแรก: ปฏิทินรายวันเต็มหน้า แถวละอำเภอ เรียงตามยอดช่วงที่เลือก */
   function renderMonitor() {
     var list = E.districts.filter(function (d) { return !S.districts.length || S.districts.indexOf(d.district) >= 0; });
@@ -584,7 +608,7 @@
     var month = view.month || DS.dates[DS.dates.length - 1].slice(0, 7);
     var sum = function (d) { return d.d ? C.sum(d.d.filter(function (_, j) { return DS.dates[j].slice(0, 7) === month; })) : -1; };
     list = list.slice().sort(function (a, b) { return sum(b) - sum(a); });
-    return title('', 'Monitor ผลการดำเนินงาน') + '<div class="main-grid">' + calendarCard(list) + '</div>';
+    return title('', 'Monitor ผลการดำเนินงาน') + '<div class="main-grid">' + calendarCard(list) + dailyCard(list) + '</div>';
   }
 
   function renderDistrict() {
@@ -930,7 +954,7 @@
   }
   function matrix(t) {
     return [t.cols.map(function (c) { return c.t; })].concat(t.rows.map(function (r) {
-      return r.map(function (v) { return v === null || v === undefined ? 'N/A' : typeof v === 'number' ? Math.round(v * 100) / 100 : C.safeCell(v); });
+      return r.map(function (v, i) { if (t.cols[i].x && v !== null) return t.cols[i].x(v); return v === null || v === undefined ? 'N/A' : typeof v === 'number' ? Math.round(v * 100) / 100 : C.safeCell(v); });
     }));
   }
   function csv(rows) { return '\ufeff' + rows.map(function (r) { return r.map(function (v) { return '"' + String(v).replace(/"/g, '""') + '"'; }).join(','); }).join('\r\n'); }
@@ -1012,7 +1036,7 @@
     Object.keys(charts).forEach(function (k) { charts[k].destroy(); }); charts = {}; queue = []; tables = {};
     $('content').innerHTML = '<section class="section active" id="sec-' + tab + '">' + build(tab) + (tab === 'onepage' ? onepageData() : '') + '</section>';
     Array.prototype.forEach.call($('content').querySelectorAll('[data-pager]'), function (b) { paginate(b.dataset.pager); });
-    Array.prototype.forEach.call($('content').querySelectorAll('select[data-period]'), window.thaiDatePicker);
+    Array.prototype.forEach.call($('content').querySelectorAll('select[data-period],select[data-daily]'), window.thaiDatePicker);
     queue.forEach(function (q) { drawChart(q.id, q.cfg); });
     document.body.setAttribute('data-tab', tab);
     navRender(tab);
@@ -1125,6 +1149,11 @@
         Array.prototype.forEach.call(content.querySelectorAll('[data-pager]'), function (b) { b.querySelector('select').value = t.value; paginate(b.dataset.pager); });
       }
       else if (map[t.id]) { view[map[t.id]] = t.value; if (t.id === 'vDistrict') view.drill = ''; render(); }
+      else if (t.dataset.daily) {
+        view[t.dataset.daily] = t.value; view.pages.tDaily = 1;
+        if (view.dFrom && view.dTo && view.dFrom > view.dTo) view[t.dataset.daily === 'dFrom' ? 'dTo' : 'dFrom'] = t.value;
+        render();
+      }
       else if (t.dataset.period !== undefined) { view.cmpA[Number(t.dataset.period)] = Number(t.value); render(); }
       else if (t.dataset.col !== undefined) { view.hidden[t.dataset.col] = !t.checked; render(); }
     });

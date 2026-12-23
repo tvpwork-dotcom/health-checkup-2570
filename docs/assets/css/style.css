@@ -334,3 +334,6 @@ body[data-tab=monitor] #filters:not(.open)>.fb-main,body[data-tab=monitor] #filt
 body[data-tab=monitor] #sec-monitor>.section-title{display:none}
 body[data-tab=monitor] .f-range,body[data-tab=monitor] .fchip[data-clear=range]{display:none}
 #vMonth{height:38px;min-width:170px;padding:4px 10px;border:1px solid var(--primary);border-radius:8px;background:#EFF6FF;color:var(--text-dark);font-weight:700;margin-left:6px}
+.daily-range{justify-content:flex-start;gap:12px}.daily-range label{display:flex;align-items:center;gap:6px;font-weight:700;font-size:.86rem}.daily-range .dp{width:200px}
+.daily-sum{margin:6px 0 8px;font-size:.9rem}.daily-sum b{font-size:1.05rem}.daily-sum .tt-a{color:#047857}.daily-sum .tt-c{color:#B91C1C}
+@media(max-width:600px){.daily-range label{width:100%}.daily-range .dp{flex:1;width:auto}}
