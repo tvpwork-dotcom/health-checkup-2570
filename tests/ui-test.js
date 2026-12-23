@@ -67,6 +67,13 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
     const r = await page.evaluate(() => ({ charts: [...document.querySelectorAll('#content canvas')].filter(c => !document.querySelector('[data-box="c_' + c.id + '"]')).length, an: [...document.querySelectorAll('#content .chart-analysis')].filter(a => !a.querySelector('[data-box]')).length }));
     if (r.charts || r.an) missing.push(tab);
   }
+  await page.evaluate(() => { location.hash = 'trend'; }); await page.waitForSelector('#sec-trend');
+  const nf = n => n.toLocaleString('en-US');
+  const tt = await page.evaluate(() => [...document.querySelectorAll('.tt-row')].map(r => [r.querySelector('h4').textContent, ...[...r.querySelectorAll('.tt-num b')].map(b => b.textContent)]));
+  const mr = ds.units.filter(u => u.district === 'แม่สะเรียง' && u.in_source);
+  const sumOf = k => mr.reduce((a, u) => a + (u[k] || 0), 0);
+  check(tt.length === 2 && tt[0][1] === nf(ds.province.total) && tt[0][2] === nf(ds.province.total - ds.province.cancelled) && tt[0][3] === nf(ds.province.cancelled), 'แผงสรุป 3 ยอดจังหวัดถูกต้อง');
+  check(tt.length === 2 && tt[1][1] === nf(sumOf('total')) && tt[1][2] === nf(sumOf('total') - sumOf('cancelled')) && tt[1][3] === nf(sumOf('cancelled')), 'แผงสรุป 3 ยอดอำเภอแม่สะเรียงถูกต้อง');
   check(!missing.length, 'ทุกกราฟและบทวิเคราะห์มีตาราง ' + missing.join(','));
   await page.evaluate(() => { location.hash = 'exec'; }); await page.waitForSelector('#sec-exec');
   await page.click('[data-box="c_cDist"] > summary');
@@ -78,16 +85,16 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
   const book = require('xlsx').readFile(await (await bookDl).path());
   check(book.SheetNames.length > 40 && new Set(book.SheetNames).size === book.SheetNames.length, 'ส่งออกทั้งหมดรวมทุกตาราง (' + book.SheetNames.length + ' ชีต)');
   await page.evaluate(() => { location.hash = 'data'; }); await page.waitForSelector('#sec-data');
-  const shownRows = () => page.locator('#sec-data table.t tbody tr:visible').count();
-  const allRows = await page.locator('#sec-data table.t tbody tr').count();
+  const shownRows = () => page.locator('#sec-data > .table-wrap table.t tbody tr:visible').count();
+  const allRows = await page.locator('#sec-data > .table-wrap table.t tbody tr').count();
   check(await shownRows() === 25, 'ค่าเริ่มต้น 25 รายการต่อหน้า');
-  await page.selectOption('#sec-data [data-size]', '10'); check(await shownRows() === 10, 'เลือก 10 รายการต่อหน้า');
+  await page.selectOption('#sec-data [data-pager="tData"] [data-size]', '10'); check(await shownRows() === 10, 'เลือก 10 รายการต่อหน้า');
   await page.click('#sec-data [data-page="tData:last"]'); check(await shownRows() === (allRows % 10 || 10), 'ปุ่มหน้าสุดท้าย');
   const pagedDl = page.waitForEvent('download'); await page.click('#sec-data [data-x="csv:tData"]');
   const csv = fs.readFileSync(await (await pagedDl).path(), 'utf8');
   check(csv.trim().split('\n').length > allRows, 'ส่งออกครบทุกแถว ไม่ใช่เฉพาะหน้าที่แสดง');
-  await page.selectOption('#sec-data [data-size]', '0'); check(await shownRows() === allRows, 'เลือกแสดงทั้งหมด');
-  await page.selectOption('#sec-data [data-size]', '25');
+  await page.selectOption('#sec-data [data-pager="tData"] [data-size]', '0'); check(await shownRows() === allRows, 'เลือกแสดงทั้งหมด');
+  await page.selectOption('#sec-data [data-pager="tData"] [data-size]', '25');
   await page.evaluate(() => { location.hash = 'district'; }); await page.waitForSelector('#sec-district');
   await page.click('[data-drill="ปาย"]'); await page.waitForSelector('#sec-facility');
   check((await page.textContent('#sec-facility h2')).includes('ปาย'), 'Drill-down อำเภอไปหน่วยบริการ');
