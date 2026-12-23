@@ -100,6 +100,11 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
   const dl2 = page.waitForEvent('download'); await page.click('[data-x="csv:tDaily"]');
   const dcsv = fs.readFileSync(await (await dl2).path(), 'utf8');
   check(!/\d{4}-\d\d-\d\d/.test(dcsv) && dcsv.includes('แม่สะเรียง'), 'ส่งออกตารางรายวันเป็น พ.ศ.');
+  const exported = async scope => { await page.selectOption('#vScope', scope); const w = page.waitForEvent('download'); await page.click('[data-x="csv:tDaily"]');
+    return fs.readFileSync(await (await w).path(), 'utf8').split('\n').filter(l => /ธันวาคม|พฤศจิกายน|มกราคม/.test(l) && l.split(',').length === 5 && !l.startsWith('\ufeff') && !/ช่วงวันที่|ดึงข้อมูล/.test(l)).length; };
+  await page.selectOption('[data-pager="tDaily"] [data-size]', '10');
+  check(await exported('page') === 10 && await exported('range') === 14 && await exported('all') === ds.dates.length * 7, 'ส่งออกได้ทั้งเฉพาะหน้า ทุกหน้าในช่วง และทั้งหมด');
+  await page.selectOption('#vScope', 'range'); await page.selectOption('[data-pager="tDaily"] [data-size]', '25');
   check(!missing.length, 'ทุกกราฟและบทวิเคราะห์มีตาราง ' + missing.join(','));
   await page.evaluate(() => { location.hash = 'exec'; }); await page.waitForSelector('#sec-exec');
   await page.click('[data-box="c_cDist"] > summary');

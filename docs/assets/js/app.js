@@ -584,19 +584,26 @@
     if (i0 < 0) i0 = 0;
     if (i1 < 0) i1 = last;
     var rows = [], sum = { total: 0, cancelled: 0 }, known = false, cancelKnown = true;
-    for (var i = i1; i >= i0; i--) list.forEach(function (d) {
-      var t = d.d ? d.d[i] : null, c = d.d && d.dc ? d.dc[i] : null;
-      if (t !== null) { known = true; sum.total += t; if (c === null) cancelKnown = false; else sum.cancelled += c; }
-      rows.push([DS.dates[i], d.district, t, c === null ? null : t - c, c]);
-    });
+    var rowsOf = function (from, to) {
+      var out = [];
+      for (var i = to; i >= from; i--) list.forEach(function (d) {
+        var t = d.d ? d.d[i] : null, c = d.d && d.dc ? d.dc[i] : null;
+        out.push([DS.dates[i], d.district, t, c === null ? null : t - c, c]);
+      });
+      return out;
+    };
+    rows = rowsOf(i0, i1);
+    rows.forEach(function (r) { if (r[2] !== null) { known = true; sum.total += r[2]; if (r[4] === null) cancelKnown = false; else sum.cancelled += r[4]; } });
     var date = { t: 'วันที่', f: function (v) { return C.thaiDate(v, true); }, x: function (v) { return C.thaiDate(v); } };
     var pick = function (key, label, value) {
       return '<label>' + label + ' <select data-daily="' + key + '" aria-label="' + label + '">' + DS.dates.map(function (d) { return opt(d, C.thaiDate(d), d === value); }).join('') + '</select></label>';
     };
-    var html = '<div class="tools no-print daily-range">' + pick('dFrom', 'ตั้งแต่วันที่', DS.dates[i0]) + pick('dTo', 'ถึงวันที่', DS.dates[i1]) + '</div>' +
+    var html = '<div class="tools no-print daily-range">' + pick('dFrom', 'ตั้งแต่วันที่', DS.dates[i0]) + pick('dTo', 'ถึงวันที่', DS.dates[i1]) +
+      '<label>ข้อมูลที่ส่งออก <select id="vScope">' + [['range', 'ทุกหน้าในช่วงวันที่ที่เลือก'], ['page', 'เฉพาะหน้าที่แสดง'], ['all', 'ข้อมูลทั้งหมดทุกวัน']].map(function (o) { return opt(o[0], o[1], (view.scope || 'range') === o[0]); }).join('') + '</select></label></div>' +
       '<p class="daily-sum">รวมช่วงที่เลือก: ก่อนหักยกเลิก <b>' + n0(known ? sum.total : null) + '</b> · จริง <b class="tt-a">' + n0(known && cancelKnown ? sum.total - sum.cancelled : null) + '</b> · ยกเลิก <b class="tt-c">' + n0(known && cancelKnown ? sum.cancelled : null) + '</b> คน</p>' +
       table('tDaily', name, [date, T('อำเภอ'), N(C.STATUS_LABEL.total), N(C.STATUS_LABEL.active), N(C.STATUS_LABEL.cancelled)], rows);
     tables.tDaily.range = C.thaiDate(DS.dates[i0]) + ' – ' + C.thaiDate(DS.dates[i1]);
+    tables.tDaily.all = { rows: rowsOf(0, last), range: C.thaiDate(DS.dates[0]) + ' – ' + C.thaiDate(DS.dates[last]) };
     return card('teal', 'col-12', name, tables.tDaily.range, html);
   }
 
@@ -980,6 +987,11 @@
   }
   function exportTable(kind, id) {
     var t = tables[id]; if (!t) return;
+    if (t.all && view.scope === 'all') t = { title: t.title, cols: t.cols, rows: t.all.rows, range: t.all.range };
+    else if (t.all && view.scope === 'page') {
+      var size = view.size || t.rows.length, from = ((view.pages[id] || 1) - 1) * size;
+      t = { title: t.title, cols: t.cols, rows: t.rows.slice(from, from + size), range: t.range + ' (เฉพาะหน้า ' + (view.pages[id] || 1) + ')' };
+    }
     var rows = matrix(t), name = 'health-checkup-2570-' + id;
     if (kind === 'xlsx') writeBook([{ name: t.title, rows: rows, range: t.range }], name + '.xlsx');
     else if (kind === 'csv') saveText(csv(meta(t.range).concat(rows)), 'text/csv;charset=utf-8', name + '.csv');
@@ -1142,7 +1154,7 @@
       timer = setTimeout(function () { render(); var s = $('vSearch'); if (s) { s.focus(); s.setSelectionRange(s.value.length, s.value.length); } }, 350);
     });
     content.addEventListener('change', function (ev) {
-      var t = ev.target, map = { vMonth: 'month', vDistrict: 'district', vDrill: 'drill', vTop: 'top', vRankType: 'rankType', vRankDistrict: 'rankDistrict', vTrend: 'trend', vChartType: 'chartType', vRow: 'row', vCol: 'col', vLayout: 'layout' };
+      var t = ev.target, map = { vScope: 'scope', vMonth: 'month', vDistrict: 'district', vDrill: 'drill', vTop: 'top', vRankType: 'rankType', vRankDistrict: 'rankDistrict', vTrend: 'trend', vChartType: 'chartType', vRow: 'row', vCol: 'col', vLayout: 'layout' };
       if (t.dataset.size !== undefined) {
         view.size = Number(t.value); view.pages = {};
         try { localStorage.setItem('hc2570.pageSize', t.value); } catch (e) { /* ไม่จำค่าข้ามรอบ */ }
