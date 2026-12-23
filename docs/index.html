@@ -41,39 +41,54 @@
         <button class="btn btn-soft" id="exportAllBtn" type="button"><i class="fa-solid fa-file-excel"></i> ส่งออก Excel ทุกหมวด</button>
         <button class="btn btn-soft" id="printBtn" type="button"><i class="fa-solid fa-print"></i> พิมพ์ / PDF</button>
         <button class="btn btn-primary" id="refreshBtn" type="button"><i class="fa-solid fa-rotate"></i> โหลดใหม่</button>
-        <a class="btn btn-soft" id="adminLink" target="_blank" rel="noopener" hidden><i class="fa-solid fa-user-lock"></i> 14 ระบบผู้ดูแล</a>
+        <a class="btn btn-soft" id="adminLink" target="_blank" rel="noopener" hidden><i class="fa-solid fa-user-lock"></i> ระบบผู้ดูแล</a>
       </div>
     </div>
   </header>
   <div id="banners"></div>
-  <nav class="navgroups no-print" id="nav" aria-label="แท็บ"></nav>
-  <details class="filters no-print" id="filters" open>
-    <summary><i class="fa-solid fa-filter"></i> ตัวกรองกลาง (ใช้ร่วมทุกแท็บ)</summary>
-    <div class="filter-grid">
-      <div class="field"><label for="fStart">วันที่เริ่มต้น</label><input type="date" id="fStart"></div>
-      <div class="field"><label for="fEnd">วันที่สิ้นสุด</label><input type="date" id="fEnd"></div>
-      <div class="field"><label for="fYear">ปีงบประมาณ</label><select id="fYear"></select></div>
-      <div class="field"><label for="fProvince">เขตสุขภาพ / จังหวัด</label><select id="fProvince" disabled><option>เขตสุขภาพที่ 1 / แม่ฮ่องสอน</option></select></div>
-      <div class="field"><label for="fDistricts">อำเภอ (เลือกได้หลายรายการ)</label><select id="fDistricts" multiple></select></div>
-      <div class="field"><label for="fUnits">หน่วยบริการ (เลือกได้หลายแห่ง)</label><select id="fUnits" multiple></select></div>
-      <div class="field"><label for="fType">ประเภทหน่วยบริการ</label><select id="fType"></select></div>
-      <div class="field"><label for="fAge">กลุ่มอายุ</label><select id="fAge"></select></div>
-      <div class="field"><label for="fGender">เพศ</label><select id="fGender"></select></div>
+  <nav class="tabbar no-print" id="nav" aria-label="เมนูหลัก">
+    <div class="cat-row" id="catRow" role="group" aria-label="หมวด"></div>
+    <div class="sub-row" id="subRow" role="group" aria-label="หน้าในหมวด"></div>
+  </nav>
+  <section class="filterbar no-print" id="filters" aria-label="ตัวกรอง">
+    <div class="fb-head">
+      <h2><i class="fa-solid fa-sliders"></i> ตัวกรอง <small>ใช้ร่วมทุกหน้า · เลือกแล้วแสดงผลทันที</small></h2>
+      <div class="fb-context"><label>ปีงบประมาณ <select id="fYear"></select></label><select id="fProvince" disabled aria-label="เขตสุขภาพ / จังหวัด"><option>เขตสุขภาพที่ 1 / แม่ฮ่องสอน</option></select></div>
+    </div>
+    <div class="fb-main">
+      <div class="field f-range"><span class="flabel">ช่วงวันที่</span>
+        <div class="range"><input type="date" id="fStart" aria-label="วันที่เริ่มต้น"><span>ถึง</span><input type="date" id="fEnd" aria-label="วันที่สิ้นสุด"></div>
+        <div class="quick" role="group" aria-label="ช่วงวันที่ด่วน"><button type="button" data-range="all">ทั้งช่วง</button><button type="button" data-range="7">7 วันล่าสุด</button><button type="button" data-range="1">วันล่าสุด</button></div>
+      </div>
+      <div class="field"><label for="fDistricts">อำเภอ</label><select id="fDistricts" multiple data-empty="ทุกอำเภอ"></select></div>
+      <div class="field f-wide"><label for="fUnits">หน่วยบริการ</label><select id="fUnits" multiple data-empty="ทุกหน่วยบริการ" data-search="ค้นหาชื่อหรือรหัส"></select></div>
       <div class="field"><label for="fStatus">สถานะการลงทะเบียน</label><select id="fStatus"></select></div>
-      <div class="field"><label for="fLevel">ระดับการเปรียบเทียบ</label><select id="fLevel"></select></div>
-      <div class="field"><label for="fCompare">หน่วยงานเปรียบเทียบ (หลายรายการ)</label><select id="fCompare" multiple></select></div>
-      <div class="field"><label for="fBase">ฐานเปรียบเทียบ (Baseline)</label><select id="fBase"></select></div>
-      <div class="field"><label for="fMetric">ตัวชี้วัดสำหรับจัดอันดับ</label><select id="fMetric"></select></div>
     </div>
-    <div class="filter-actions">
-      <button class="btn btn-primary" id="applyBtn" type="button"><i class="fa-solid fa-check"></i> ใช้ตัวกรอง</button>
-      <button class="btn btn-soft" id="allBtn" type="button">เลือกทั้งหมด</button>
-      <button class="btn btn-soft" id="clearBtn" type="button">ล้างตัวกรอง</button>
-      <button class="btn btn-soft" id="resetBtn" type="button">คืนค่าเริ่มต้น</button>
-      <button class="btn btn-soft" id="exportViewBtn" type="button"><i class="fa-solid fa-file-export"></i> ส่งออกข้อมูลตามตัวกรอง</button>
-      <span class="filter-note" id="filterNote"></span>
+    <details class="fb-more" id="moreFilters">
+      <summary><i class="fa-solid fa-chevron-down"></i> ตัวกรองเพิ่มเติมและการเปรียบเทียบ</summary>
+      <div class="fb-groups">
+        <fieldset><legend><i class="fa-solid fa-users"></i> กลุ่มข้อมูล</legend>
+          <div class="field"><label for="fType">ประเภทหน่วยบริการ</label><select id="fType"></select></div>
+          <div class="field"><label for="fAge">กลุ่มอายุ</label><select id="fAge"></select></div>
+          <div class="field"><label for="fGender">เพศ</label><select id="fGender"></select></div>
+        </fieldset>
+        <fieldset><legend><i class="fa-solid fa-scale-balanced"></i> การเปรียบเทียบและจัดอันดับ</legend>
+          <div class="field"><label for="fLevel">ระดับการเปรียบเทียบ</label><select id="fLevel"></select></div>
+          <div class="field"><label for="fCompare">หน่วยงานเปรียบเทียบ</label><select id="fCompare" multiple data-empty="ยังไม่เลือก" data-search="ค้นหาหน่วยงาน"></select></div>
+          <div class="field"><label for="fBase">ฐานเปรียบเทียบ (Baseline)</label><select id="fBase"></select></div>
+          <div class="field"><label for="fMetric">ตัวชี้วัดจัดอันดับ</label><select id="fMetric"></select></div>
+        </fieldset>
+      </div>
+    </details>
+    <div class="fb-foot">
+      <div class="chips" id="activeChips" aria-live="polite"></div>
+      <div class="fb-actions">
+        <button class="btn btn-soft" id="resetBtn" type="button"><i class="fa-solid fa-rotate-left"></i> คืนค่าเริ่มต้น</button>
+        <button class="btn btn-soft" id="exportViewBtn" type="button"><i class="fa-solid fa-file-export"></i> ส่งออกตามตัวกรอง</button>
+      </div>
     </div>
-  </details>
+    <div class="filter-note" id="filterNote" role="status"></div>
+  </section>
   <main id="content" tabindex="-1"><div class="state-box">กำลังโหลดข้อมูล…</div></main>
   <footer class="footer">
     <div><b>พัฒนาโดย กลุ่มงานประกันสุขภาพและยุทธศาสตร์ โรงพยาบาลแม่สะเรียง</b></div>

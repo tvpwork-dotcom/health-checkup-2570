@@ -9,11 +9,13 @@
   var PALETTE = ['#3B82F6', '#14B8A6', '#8B5CF6', '#EC4899', '#F97316', '#10B981', '#0EA5E9', '#F59E0B'];
   var LEVELS = { region: 'เขตสุขภาพ', otherProvince: 'จังหวัดในเขต', province: 'จังหวัด', district: 'อำเภอ', type: 'ประเภท', unit: 'หน่วยบริการ' };
   var TABS = [
-    ['ภาพรวม', [['exec', '01', 'ภาพรวมจังหวัด'], ['region', '02', 'เปรียบเทียบระดับเขต']]],
-    ['เปรียบเทียบพื้นที่', [['district', '03', '7 อำเภอ'], ['facility', '04', 'หน่วยบริการในอำเภอ'], ['ranking', '05', 'จัดอันดับทั้งจังหวัด'], ['type', '06', 'ประเภทหน่วยบริการ']]],
-    ['วิเคราะห์', [['trend', '07', 'แนวโน้ม'], ['age', '08', 'ช่วงอายุ'], ['gender', '09', 'เพศ'], ['status', '10', 'สถานะลงทะเบียน'], ['cross', '11', 'หลายมิติ']]],
-    ['รายงาน', [['onepage', '12', 'รายงานผู้บริหาร'], ['data', '13', 'ฐานข้อมูลและส่งออก'], ['quality', '15', 'คุณภาพข้อมูลและประวัติ']]]
+    { id: 'overview', name: 'ภาพรวม', icon: 'fa-gauge-high', tabs: [['exec', 'ภาพรวมจังหวัด', 'fa-chart-pie'], ['region', 'เปรียบเทียบระดับเขต', 'fa-earth-asia']] },
+    { id: 'area', name: 'พื้นที่และหน่วยบริการ', icon: 'fa-map-location-dot', tabs: [['district', '7 อำเภอ', 'fa-map'], ['facility', 'หน่วยบริการในอำเภอ', 'fa-hospital'], ['ranking', 'จัดอันดับทั้งจังหวัด', 'fa-ranking-star'], ['type', 'ประเภทหน่วยบริการ', 'fa-shapes']] },
+    { id: 'analysis', name: 'วิเคราะห์เชิงลึก', icon: 'fa-chart-line', tabs: [['trend', 'แนวโน้ม', 'fa-arrow-trend-up'], ['age', 'ช่วงอายุ', 'fa-children'], ['gender', 'เพศ', 'fa-venus-mars'], ['status', 'สถานะลงทะเบียน', 'fa-circle-check'], ['cross', 'หลายมิติ', 'fa-table-cells']] },
+    { id: 'report', name: 'รายงานและข้อมูล', icon: 'fa-file-lines', tabs: [['onepage', 'รายงานผู้บริหาร', 'fa-file-image'], ['data', 'ฐานข้อมูลและส่งออก', 'fa-database'], ['quality', 'คุณภาพข้อมูลและประวัติ', 'fa-shield-halved']] }
   ];
+  var lastTab = {};
+  function catOf(tab) { return TABS.filter(function (g) { return g.tabs.some(function (t) { return t[0] === tab; }); })[0] || TABS[0]; }
   var METRICS = [
     ['value', 'ยอดช่วงวันที่เลือก'], ['cumulative', 'ยอดสะสมถึงวันสิ้นสุด'], ['active', 'ยอดลงทะเบียนจริง'], ['avg', 'เฉลี่ยต่อวัน'],
     ['cancelled', 'จำนวนยกเลิก'], ['cancelRate', 'ร้อยละยกเลิก'], ['change', '% เปลี่ยนจากช่วงก่อนหน้า']
@@ -92,6 +94,8 @@
     }).join('');
     $('fMetric').innerHTML = METRICS.map(function (m) { return opt(m[0], m[1], S.metric === m[0]); }).join('');
     limits();
+    refreshPickers();
+    chips();
   }
   /** ปิดตัวกรองที่ข้อมูลไม่รองรับ */
   function limits() {
@@ -111,6 +115,96 @@
     S.status = $('fStatus').value; S.level = $('fLevel').value; S.compare = multiValues($('fCompare'));
     S.base = $('fBase').value; S.metric = $('fMetric').value;
     return true;
+  }
+
+  function apply() {
+    if (!readForm()) return;
+    view.page = 1; view.district = S.districts.length ? S.districts[0] : view.district;
+    refreshPickers(); chips(); render();
+  }
+
+  // ------------------------------------------------------------ ตัวเลือกหลายรายการแบบติ๊ก (ค่าจริงอยู่ใน <select multiple> เดิม)
+  var PICKERS = ['fDistricts', 'fUnits', 'fCompare'];
+  function closePickers(except) {
+    PICKERS.forEach(function (id) {
+      if (id === except) return;
+      var w = $(id + '-picker'); if (!w) return;
+      w.querySelector('.picker-panel').hidden = true; w.querySelector('.picker-btn').setAttribute('aria-expanded', 'false');
+    });
+  }
+  function buildPickers() {
+    PICKERS.forEach(function (id) {
+      var sel = $(id), w = document.createElement('div');
+      w.className = 'picker'; w.id = id + '-picker';
+      w.innerHTML = '<button type="button" class="picker-btn" aria-expanded="false" aria-haspopup="true" aria-label="' + esc(sel.parentNode.querySelector('label').textContent) + '"><span></span><i class="fa-solid fa-chevron-down"></i></button>' +
+        '<div class="picker-panel" hidden>' + (sel.dataset.search ? '<input type="search" class="picker-search" placeholder="' + esc(sel.dataset.search) + '" aria-label="' + esc(sel.dataset.search) + '">' : '') +
+        '<div class="picker-tools"><button type="button" data-pick="all">เลือกทั้งหมด</button><button type="button" data-pick="none">ล้าง</button></div><div class="picker-list"></div></div>';
+      sel.classList.add('sr-only'); sel.tabIndex = -1;
+      sel.parentNode.appendChild(w);
+      var btn = w.querySelector('.picker-btn'), panel = w.querySelector('.picker-panel'), search = w.querySelector('.picker-search');
+      btn.addEventListener('click', function () {
+        var open = panel.hidden; closePickers(id); panel.hidden = !open; btn.setAttribute('aria-expanded', String(open));
+        if (open && search) search.focus();
+      });
+      if (search) search.addEventListener('input', function () {
+        var q = search.value.trim().toLowerCase();
+        Array.prototype.forEach.call(w.querySelectorAll('.picker-list label'), function (l) { l.hidden = l.textContent.toLowerCase().indexOf(q) < 0; });
+      });
+      w.querySelector('.picker-list').addEventListener('change', function (ev) {
+        sel.options[Number(ev.target.value)].selected = ev.target.checked;
+        sel.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+      w.querySelector('.picker-tools').addEventListener('click', function (ev) {
+        var mode = ev.target.dataset.pick; if (!mode) return;
+        var shown = Array.prototype.filter.call(w.querySelectorAll('.picker-list label'), function (l) { return !l.hidden; });
+        if (mode === 'none') Array.prototype.forEach.call(sel.options, function (o) { o.selected = false; });
+        else shown.forEach(function (l) { sel.options[Number(l.firstChild.value)].selected = true; });
+        sel.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+      w.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { closePickers(); btn.focus(); } });
+    });
+    document.addEventListener('click', function (ev) { if (!ev.target.closest('.picker')) closePickers(); });
+  }
+  function refreshPickers() {
+    PICKERS.forEach(function (id) {
+      var sel = $(id), w = $(id + '-picker'); if (!w) return;
+      var opts = Array.prototype.slice.call(sel.options), chosen = opts.filter(function (o) { return o.selected; });
+      w.querySelector('.picker-btn span').textContent = !chosen.length ? sel.dataset.empty : chosen.length === 1 ? chosen[0].textContent : 'เลือก ' + chosen.length + ' รายการ';
+      w.querySelector('.picker-btn').classList.toggle('has-value', chosen.length > 0);
+      var list = w.querySelector('.picker-list'), top = list.scrollTop, search = w.querySelector('.picker-search'), q = search ? search.value.trim().toLowerCase() : '';
+      var focused = list.contains(document.activeElement) ? document.activeElement.value : null;
+      list.innerHTML = opts.map(function (o, i) { return '<label' + (o.textContent.toLowerCase().indexOf(q) < 0 ? ' hidden' : '') + '><input type="checkbox" value="' + i + '"' + (o.selected ? ' checked' : '') + '><span>' + esc(o.textContent) + '</span></label>'; }).join('');
+      list.scrollTop = top;
+      if (focused !== null) { var box = list.querySelector('input[value="' + focused + '"]'); if (box) box.focus(); }
+    });
+  }
+  /** ป้ายสรุปตัวกรองที่ใช้อยู่ กด × เพื่อเอาออก */
+  function chips() {
+    var d = defaults(), list = [];
+    function text(id) { var o = $(id).options[$(id).selectedIndex]; return o ? o.textContent : ''; }
+    function add(key, label) { list.push('<button type="button" class="fchip" data-clear="' + key + '" aria-label="เอาตัวกรองออก: ' + esc(label) + '">' + esc(label) + ' <i class="fa-solid fa-xmark"></i></button>'); }
+    if (!isFull()) add('range', C.thaiDate(DS.dates[S.i0], true) + ' – ' + C.thaiDate(DS.dates[S.i1], true));
+    if (S.districts.length) add('districts', S.districts.length === 1 ? 'อ.' + S.districts[0] : 'อำเภอ ' + S.districts.length + ' แห่ง');
+    if (S.units.length) add('units', 'หน่วยบริการ ' + S.units.length + ' แห่ง');
+    if (S.status !== d.status) add('status', C.STATUS_LABEL[S.status]);
+    if (S.type) add('type', S.type);
+    if (S.age >= 0) add('age', 'อายุ ' + C.AGES[S.age] + ' ปี');
+    if (S.gender) add('gender', 'เพศ' + text('fGender'));
+    if (S.compare.join() !== d.compare.join() || S.level !== d.level) add('compare', 'เปรียบเทียบ ' + S.compare.length + ' รายการ');
+    if (S.base !== d.base) add('base', 'ฐาน: ' + base().name);
+    if (S.metric !== d.metric) add('metric', 'จัดอันดับ: ' + metricLabel(S.metric));
+    $('activeChips').innerHTML = list.length ? list.join('') : '<span class="chips-empty">ทั้งจังหวัด · ทั้งช่วงข้อมูล</span>';
+    Array.prototype.forEach.call(document.querySelectorAll('[data-range]'), function (b) {
+      var n = b.dataset.range, last = DS.dates.length - 1, on = S.i1 === last && S.i0 === (n === 'all' ? 0 : Math.max(0, last - Number(n) + 1));
+      b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
+    });
+  }
+  function clearFilter(key) {
+    var d = defaults();
+    if (key === 'range') { S.i0 = d.i0; S.i1 = d.i1; }
+    else if (key === 'compare') { S.compare = d.compare; S.level = d.level; }
+    else { S[key] = d[key]; if (key === 'districts') view.district = ''; }
+    syncForm(); render();
   }
 
   // ------------------------------------------------------------ โครงการ์ด ตาราง กราฟ
@@ -191,7 +285,7 @@
   function kpi(title, val, unit, icon, extra) {
     return '<div class="kpi"><i class="fa-solid ' + icon + ' kpi-ico"></i><div class="kpi-title">' + esc(title) + '</div><div class="kpi-value">' + esc(val) + '</div><div class="kpi-unit">' + esc(unit || '') + '</div>' + (extra || '') + '</div>';
   }
-  function title(no, t) { return '<h2 class="section-title"><span class="pill">' + no + '</span>' + esc(t) + '<small>' + esc(rangeText() + ' · ' + measureText() + ' · ฐาน: ' + base().name) + '</small></h2>'; }
+  function title(no, t) { var tab = tabId(), x = catOf(tab).tabs.filter(function (i) { return i[0] === tab; })[0]; return '<h2 class="section-title"><span class="title-ico"><i class="fa-solid ' + (x ? x[2] : 'fa-chart-pie') + '"></i></span>' + esc(t) + '<small>' + esc(rangeText() + ' · ' + measureText() + ' · ฐาน: ' + base().name) + '</small></h2>'; }
   function baseTag(e) { return e.id === S.base ? '<span class="tag-base">Baseline</span>' : ''; }
   function colorOf(e) { return e.id === S.base ? COLORS.base : COLORS[e.level]; }
   function valid(list) { return list.filter(function (e) { return V(e) !== null; }); }
@@ -685,9 +779,19 @@
     Object.keys(charts).forEach(function (k) { charts[k].destroy(); }); charts = {}; queue = []; tables = {};
     $('content').innerHTML = '<section class="section active" id="sec-' + tab + '">' + RENDER[tab]() + '</section>';
     queue.forEach(function (q) { drawChart(q.id, q.cfg); });
-    Array.prototype.forEach.call(document.querySelectorAll('.nav-btn'), function (a) { a.classList.toggle('active', a.getAttribute('href') === '#' + tab); });
+    navRender(tab);
     header();
     if (keepScroll !== false) window.scrollTo(0, y);
+  }
+  function navRender(tab) {
+    var cat = catOf(tab); lastTab[cat.id] = tab;
+    $('catRow').innerHTML = TABS.map(function (g) {
+      return '<a class="cat-btn' + (g === cat ? ' active' : '') + '" href="#' + (lastTab[g.id] || g.tabs[0][0]) + '"' + (g === cat ? ' aria-current="true"' : '') + '><i class="fa-solid ' + g.icon + '"></i><span><b>' + esc(g.name) + '</b><small>' + g.tabs.length + ' หน้า</small></span></a>';
+    }).join('');
+    $('subRow').innerHTML = cat.tabs.map(function (t) {
+      return '<a class="nav-btn' + (t[0] === tab ? ' active' : '') + '" href="#' + t[0] + '"' + (t[0] === tab ? ' aria-current="page"' : '') + '><i class="fa-solid ' + t[2] + '"></i> ' + esc(t[1]) + '</a>';
+    }).join('');
+    var on = $('subRow').querySelector('.active'); if (on) $('subRow').scrollLeft = on.offsetLeft - 12;
   }
   function header() {
     var v = C.validate(DS), src = E.units.filter(function (u) { return u.in_source; }).length;
@@ -728,20 +832,25 @@
       window.Chart.defaults.font.family = '"Noto Sans Thai","Segoe UI",Tahoma,sans-serif';
       window.Chart.defaults.color = '#475569';
     }
-    $('nav').innerHTML = TABS.map(function (g) { return '<div class="navgroup"><span>' + g[0] + '</span>' + g[1].map(function (t) { return '<a class="nav-btn" href="#' + t[0] + '">' + t[1] + ' ' + esc(t[2]) + '</a>'; }).join('') + '</div>'; }).join('');
+    buildPickers();
     if (CFG.adminUrl && /^https:\/\//.test(CFG.adminUrl)) { $('adminLink').href = CFG.adminUrl; $('adminLink').hidden = false; }
     window.addEventListener('hashchange', function () { if (DS) render(false); });
-    $('applyBtn').addEventListener('click', function () { if (readForm()) { view.page = 1; view.district = S.districts[0] || view.district; render(); } });
     $('resetBtn').addEventListener('click', function () { S = defaults(); view.district = ''; view.drill = ''; view.search = ''; syncForm(); render(); });
-    $('clearBtn').addEventListener('click', function () { var keep = { base: S.base, metric: S.metric }; S = defaults(); S.compare = []; S.base = keep.base; S.metric = keep.metric; syncForm(); render(); });
-    $('allBtn').addEventListener('click', function () { ['fDistricts', 'fUnits'].forEach(function (id) { Array.prototype.forEach.call($(id).options, function (o) { o.selected = true; }); }); });
+    $('activeChips').addEventListener('click', function (ev) { var b = ev.target.closest('[data-clear]'); if (b) clearFilter(b.dataset.clear); });
+    document.querySelector('.quick').addEventListener('click', function (ev) {
+      var b = ev.target.closest('[data-range]'); if (!b || !DS) return;
+      var last = DS.dates.length - 1, n = b.dataset.range;
+      $('fStart').value = DS.dates[n === 'all' ? 0 : Math.max(0, last - Number(n) + 1)]; $('fEnd').value = DS.dates[last];
+      limits(); apply();
+    });
     $('exportViewBtn').addEventListener('click', function () { writeBook([sheetFromEntities('หน่วยบริการ', scopeUnits()), sheetFromEntities('เปรียบเทียบ', compareSelection())], 'health-checkup-2570-filtered.xlsx'); });
     $('exportAllBtn').addEventListener('click', fullBook);
     $('printBtn').addEventListener('click', function () { window.print(); });
     $('refreshBtn').addEventListener('click', load);
-    ['fStart', 'fEnd', 'fAge', 'fGender'].forEach(function (id) { $(id).addEventListener('change', limits); });
-    $('fDistricts').addEventListener('change', function () { fillUnits(multiValues($('fDistricts')), multiValues($('fUnits'))); });
-    $('fLevel').addEventListener('change', function () { fillCompare($('fLevel').value, []); });
+    ['fStart', 'fEnd', 'fAge', 'fGender'].forEach(function (id) { $(id).addEventListener('change', function () { limits(); apply(); }); });
+    $('fDistricts').addEventListener('change', function () { fillUnits(multiValues($('fDistricts')), multiValues($('fUnits'))); apply(); });
+    $('fLevel').addEventListener('change', function () { fillCompare($('fLevel').value, []); apply(); });
+    ['fUnits', 'fCompare', 'fType', 'fStatus', 'fBase', 'fMetric'].forEach(function (id) { $(id).addEventListener('change', apply); });
     var content = $('content');
     content.addEventListener('click', function (ev) {
       var t = ev.target.closest('[data-x],[data-sort],[data-drill],[data-unit],[data-png],[data-full],[data-op],[data-page],[data-allbook],[data-alljson]');
