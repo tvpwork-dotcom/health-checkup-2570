@@ -332,3 +332,5 @@ table.heat th small{display:block;font-size:.6rem;font-weight:600;white-space:no
 body[data-tab=monitor] .fb-toggle{display:inline-block}
 body[data-tab=monitor] #filters:not(.open)>.fb-main,body[data-tab=monitor] #filters:not(.open)>.fb-more,body[data-tab=monitor] #filters:not(.open):not(.filtered)>.fb-foot{display:none}
 body[data-tab=monitor] #sec-monitor>.section-title{display:none}
+body[data-tab=monitor] .f-range,body[data-tab=monitor] .fchip[data-clear=range]{display:none}
+#vMonth{height:38px;min-width:170px;padding:4px 10px;border:1px solid var(--primary);border-radius:8px;background:#EFF6FF;color:var(--text-dark);font-weight:700;margin-left:6px}

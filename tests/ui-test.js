@@ -89,6 +89,9 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
   check(cal.rows === 7 && cal.foot[0] === 'รวมทั้งจังหวัด' && cal.foot[1] === ds.province.total.toLocaleString('en-US'), 'ปฏิทินรายวันมี 7 อำเภอและยอดรวมตรงกับจังหวัด');
   const calDl = page.waitForEvent('download'); await page.click('#sec-monitor [data-x="csv:tCal"]');
   check(fs.readFileSync(await (await calDl).path(), 'utf8').includes('รวมทั้งจังหวัด'), 'ส่งออกปฏิทินรายวันได้');
+  await page.evaluate(() => { location.hash = 'monitor'; }); await page.waitForSelector('#vMonth');
+  const lastMonth = ds.dates[ds.dates.length - 1].slice(0, 7);
+  check(await page.inputValue('#vMonth') === lastMonth && /^[ก-๙]+ 25\d\d$/.test(await page.locator('#vMonth option:checked').textContent()) && await page.locator('table.heat thead th').count() === ds.dates.filter(d => d.startsWith(lastMonth)).length + 2, 'เลือกเดือนได้ (พ.ศ.) และแสดงวันของเดือนนั้น');
   check(!missing.length, 'ทุกกราฟและบทวิเคราะห์มีตาราง ' + missing.join(','));
   await page.evaluate(() => { location.hash = 'exec'; }); await page.waitForSelector('#sec-exec');
   await page.click('[data-box="c_cDist"] > summary');
