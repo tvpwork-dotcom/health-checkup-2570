@@ -61,6 +61,17 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
   await page.click('.nav-btn:has-text("เพศ")'); await page.waitForSelector('#sec-gender');
   await page.click('.cat-btn:has-text("ภาพรวม")'); await page.click('.cat-btn:has-text("วิเคราะห์เชิงลึก")'); await page.waitForSelector('#sec-gender');
   check(true, 'เมนูหมวดจำหน้าล่าสุด');
+  await page.evaluate(() => { location.hash = 'data'; }); await page.waitForSelector('#sec-data');
+  const shownRows = () => page.locator('#sec-data table.t tbody tr:visible').count();
+  const allRows = await page.locator('#sec-data table.t tbody tr').count();
+  check(await shownRows() === 25, 'ค่าเริ่มต้น 25 รายการต่อหน้า');
+  await page.selectOption('#sec-data [data-size]', '10'); check(await shownRows() === 10, 'เลือก 10 รายการต่อหน้า');
+  await page.click('#sec-data [data-page="tData:last"]'); check(await shownRows() === (allRows % 10 || 10), 'ปุ่มหน้าสุดท้าย');
+  const pagedDl = page.waitForEvent('download'); await page.click('#sec-data [data-x="csv:tData"]');
+  const csv = fs.readFileSync(await (await pagedDl).path(), 'utf8');
+  check(csv.trim().split('\n').length > allRows, 'ส่งออกครบทุกแถว ไม่ใช่เฉพาะหน้าที่แสดง');
+  await page.selectOption('#sec-data [data-size]', '0'); check(await shownRows() === allRows, 'เลือกแสดงทั้งหมด');
+  await page.selectOption('#sec-data [data-size]', '25');
   await page.evaluate(() => { location.hash = 'district'; }); await page.waitForSelector('#sec-district');
   await page.click('[data-drill="ปาย"]'); await page.waitForSelector('#sec-facility');
   check((await page.textContent('#sec-facility h2')).includes('ปาย'), 'Drill-down อำเภอไปหน่วยบริการ');

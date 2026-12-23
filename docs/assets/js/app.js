@@ -22,7 +22,7 @@
   ];
   C.AGES.forEach(function (a, i) { METRICS.push(['age' + i, 'ลงทะเบียนอายุ ' + a + ' ปี (เต็มช่วง)']); });
 
-  var DS = null, E = null, S = null, charts = {}, tables = {}, sortState = {}, view = { district: '', drill: '', top: '10', rankType: '', rankDistrict: '', search: '', trend: 'daily', chartType: 'line', row: 'district', col: 'age', cmpA: null, layout: 'p169', page: 1, hidden: {}, regionExtra: true };
+  var DS = null, E = null, S = null, charts = {}, tables = {}, sortState = {}, view = { district: '', drill: '', top: '10', rankType: '', rankDistrict: '', search: '', trend: 'daily', chartType: 'line', row: 'district', col: 'age', cmpA: null, layout: 'p169', pages: {}, size: savedSize(), hidden: {}, regionExtra: true };
   var $ = function (id) { return document.getElementById(id); };
 
   // ------------------------------------------------------------ รูปแบบตัวเลข
@@ -119,7 +119,7 @@
 
   function apply() {
     if (!readForm()) return;
-    view.page = 1; view.district = S.districts.length ? S.districts[0] : view.district;
+    view.pages = {}; view.district = S.districts.length ? S.districts[0] : view.district;
     refreshPickers(); chips(); render();
   }
 
@@ -255,6 +255,32 @@
       }
     });
   }
+  // ------------------------------------------------------------ แบ่งหน้าตาราง (ซ่อนแถวบนจอเท่านั้น พิมพ์และส่งออกได้ครบทุกแถว)
+  var PAGE_SIZES = [10, 25, 50, 100, 0];
+  function savedSize() {
+    var v = null;
+    try { v = localStorage.getItem('hc2570.pageSize'); } catch (e) { /* ใช้ค่าเริ่มต้นเมื่อเบราว์เซอร์ไม่ให้เก็บค่า */ }
+    return v !== null && [10, 25, 50, 100, 0].indexOf(Number(v)) >= 0 ? Number(v) : 25;
+  }
+  function pager(id) {
+    return '<div class="pager no-print" data-pager="' + id + '"><label>แสดง <select data-size="1">' +
+      PAGE_SIZES.map(function (n) { return opt(n, n || 'ทั้งหมด', view.size === n); }).join('') + '</select> รายการต่อหน้า</label><span class="pager-info" aria-live="polite"></span>' +
+      '<span class="pager-nav">' + [['first', '«', 'หน้าแรก'], ['-1', '‹', 'หน้าก่อนหน้า'], ['1', '›', 'หน้าถัดไป'], ['last', '»', 'หน้าสุดท้าย']].map(function (b, i) {
+        return (i === 2 ? '<b class="pager-page"></b>' : '') + '<button type="button" data-page="' + id + ':' + b[0] + '" aria-label="' + b[2] + '" title="' + b[2] + '">' + b[1] + '</button>';
+      }).join('') + '</span></div>';
+  }
+  function paginate(id) {
+    var bar = document.querySelector('[data-pager="' + id + '"]'); if (!bar) return;
+    var rows = bar.previousElementSibling.querySelectorAll('tbody tr'), n = tables[id].rows.length;
+    var size = view.size || n || 1, pages = Math.max(1, Math.ceil(n / size)), page = Math.min(view.pages[id] || 1, pages);
+    view.pages[id] = page;
+    Array.prototype.forEach.call(rows, function (tr, i) { tr.classList.toggle('off-page', n > 0 && (i < (page - 1) * size || i >= page * size)); });
+    bar.hidden = n <= PAGE_SIZES[0];
+    bar.querySelector('.pager-info').textContent = (n ? (page - 1) * size + 1 : 0) + '–' + Math.min(page * size, n) + ' จาก ' + n + ' รายการ';
+    bar.querySelector('.pager-page').textContent = 'หน้า ' + page + ' / ' + pages;
+    Array.prototype.forEach.call(bar.querySelectorAll('button'), function (b) { var to = b.dataset.page.split(':')[1]; b.disabled = to === 'first' || to === '-1' ? page === 1 : page === pages; });
+  }
+
   /** cols: [{t:หัวตาราง, num, f(v)}], rows: [[ค่าจริง...]], o:{base:fn(rowIndex), html:{col:fn}, noTools} */
   function table(id, title, cols, rows, o) {
     o = o || {};
@@ -278,7 +304,7 @@
     }).join('');
     return '<div class="tools no-print"><b style="margin-right:auto"><i class="fa-solid fa-table"></i> ' + esc(title) + '</b>' +
       '<button class="source-btn btn-xlsx" data-x="xlsx:' + id + '">Excel</button><button class="source-btn" data-x="csv:' + id + '">CSV</button><button class="source-btn" data-x="json:' + id + '">JSON</button><button class="source-btn" data-x="copy:' + id + '">คัดลอก</button></div>' +
-      '<div class="table-wrap"><table class="t"><thead>' + head + '</thead><tbody>' + (body || '<tr><td colspan="' + cols.length + '">ไม่มีข้อมูลตามตัวกรอง</td></tr>') + '</tbody></table></div>';
+      '<div class="table-wrap"><table class="t"><thead>' + head + '</thead><tbody>' + (body || '<tr><td colspan="' + cols.length + '">ไม่มีข้อมูลตามตัวกรอง</td></tr>') + '</tbody></table></div>' + pager(id);
   }
   function T(t) { return { t: t }; }
   function N(t, f) { return { t: t, num: true, f: f || n0 }; }
@@ -703,18 +729,15 @@
     var st = sortState.tData;
     var cols = DATA_HEAD.map(function (t, i) { return i >= 5 && i < DATA_HEAD.length - 1 ? N(t, i === 9 ? p1 : n0) : T(t); });
     if (st) rows.sort(function (a, b) { var x = a[st.c], y = b[st.c]; return x === y ? 0 : x === null ? 1 : y === null ? -1 : (typeof x === 'number' ? x - y : String(x).localeCompare(String(y), 'th')) * st.d; });
-    var size = 25, pages = Math.max(1, Math.ceil(rows.length / size));
-    view.page = Math.min(view.page, pages);
     var visible = cols.map(function (_, i) { return i; }).filter(function (i) { return !view.hidden[i]; });
-    var pageRows = rows.slice((view.page - 1) * size, view.page * size);
     var head = '<tr>' + visible.map(function (i) { return '<th class="' + (cols[i].num ? 'num' : '') + '" data-sort="tData:' + i + '">' + esc(cols[i].t) + '</th>'; }).join('') + '</tr>';
-    var body = pageRows.map(function (r) { return '<tr>' + visible.map(function (i) { return '<td class="' + (cols[i].num ? 'num' : '') + '">' + (cols[i].f ? cols[i].f(r[i]) : esc(r[i])) + '</td>'; }).join('') + '</tr>'; }).join('');
+    var body = rows.map(function (r) { return '<tr>' + visible.map(function (i) { return '<td class="' + (cols[i].num ? 'num' : '') + '">' + (cols[i].f ? cols[i].f(r[i]) : esc(r[i])) + '</td>'; }).join('') + '</tr>'; }).join('');
     tables.tData = { title: 'ฐานข้อมูล', cols: cols, rows: rows };
     var h = title('13', 'ฐานข้อมูลและส่งออก');
     h += '<div class="tools no-print"><input id="vSearch" type="search" placeholder="ค้นหาชื่อหรือ HCODE" value="' + esc(view.search) + '"><button class="source-btn btn-xlsx" data-x="xlsx:tData">Excel (มุมมองนี้)</button><button class="source-btn" data-x="csv:tData">CSV</button><button class="source-btn" data-x="json:tData">JSON</button><button class="source-btn" data-x="copy:tData">คัดลอก</button><button class="source-btn btn-xlsx" data-allbook="1">Excel ทุกหมวด</button><button class="source-btn" data-alljson="1">ข้อมูลทั้งหมด (JSON)</button></div>';
     h += '<details class="no-print"><summary>เลือกคอลัมน์ที่แสดง</summary><div class="tools">' + cols.map(function (c, i) { return '<label><input type="checkbox" data-col="' + i + '"' + (view.hidden[i] ? '' : ' checked') + '> ' + esc(c.t) + '</label>'; }).join('') + '</div></details>';
     h += '<div class="table-wrap"><table class="t"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>';
-    h += '<div class="tools"><button class="btn btn-soft" data-page="-1">‹ ก่อนหน้า</button><span>หน้า ' + view.page + ' / ' + pages + ' · ' + rows.length + ' รายการ</span><button class="btn btn-soft" data-page="1">ถัดไป ›</button></div>';
+    h += pager('tData');
     return h;
   }
 
@@ -778,6 +801,7 @@
     var y = window.scrollY, tab = tabId();
     Object.keys(charts).forEach(function (k) { charts[k].destroy(); }); charts = {}; queue = []; tables = {};
     $('content').innerHTML = '<section class="section active" id="sec-' + tab + '">' + RENDER[tab]() + '</section>';
+    Array.prototype.forEach.call($('content').querySelectorAll('[data-pager]'), function (b) { paginate(b.dataset.pager); });
     queue.forEach(function (q) { drawChart(q.id, q.cfg); });
     navRender(tab);
     header();
@@ -857,26 +881,31 @@
       if (!t) return;
       var d = t.dataset;
       if (d.x) { var p = d.x.split(':'); exportTable(p[0], p[1]); }
-      else if (d.sort) { var s = d.sort.split(':'), cur = sortState[s[0]]; sortState[s[0]] = { c: Number(s[1]), d: cur && cur.c === Number(s[1]) ? -cur.d : 1 }; render(); }
+      else if (d.sort) { var s = d.sort.split(':'), cur = sortState[s[0]]; sortState[s[0]] = { c: Number(s[1]), d: cur && cur.c === Number(s[1]) ? -cur.d : 1 }; view.pages[s[0]] = 1; render(); }
       else if (d.drill) drill(d.drill);
       else if (d.unit) { view.drill = d.unit; render(); }
       else if (d.png) { var c = charts[d.png]; if (c) { var cv = document.createElement('canvas'); cv.width = c.canvas.width; cv.height = c.canvas.height; var g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(c.canvas, 0, 0); save(cv.toDataURL('image/png'), 'health-checkup-2570-' + d.png + '.png'); } }
       else if (d.full) { var el = $(d.full).closest('.card'); if (el && el.requestFullscreen) el.requestFullscreen(); }
       else if (d.op) exportOnepage(d.op);
-      else if (d.page) { view.page = Math.max(1, view.page + Number(d.page)); render(); }
+      else if (d.page) { var g2 = d.page.split(':'), id = g2[0]; view.pages[id] = g2[1] === 'first' ? 1 : g2[1] === 'last' ? Infinity : (view.pages[id] || 1) + Number(g2[1]); paginate(id); }
       else if (d.allbook) fullBook();
       else if (d.alljson) saveText(JSON.stringify(DS), 'application/json', 'health-checkup-2570-data.json');
     });
     var timer = null;
     content.addEventListener('input', function (ev) {
       if (ev.target.id !== 'vSearch') return;
-      view.search = ev.target.value; view.page = 1;
+      view.search = ev.target.value; view.pages = {};
       clearTimeout(timer);
       timer = setTimeout(function () { render(); var s = $('vSearch'); if (s) { s.focus(); s.setSelectionRange(s.value.length, s.value.length); } }, 350);
     });
     content.addEventListener('change', function (ev) {
       var t = ev.target, map = { vDistrict: 'district', vDrill: 'drill', vTop: 'top', vRankType: 'rankType', vRankDistrict: 'rankDistrict', vTrend: 'trend', vChartType: 'chartType', vRow: 'row', vCol: 'col', vLayout: 'layout' };
-      if (map[t.id]) { view[map[t.id]] = t.value; if (t.id === 'vDistrict') view.drill = ''; render(); }
+      if (t.dataset.size !== undefined) {
+        view.size = Number(t.value); view.pages = {};
+        try { localStorage.setItem('hc2570.pageSize', t.value); } catch (e) { /* ไม่จำค่าข้ามรอบ */ }
+        Array.prototype.forEach.call(content.querySelectorAll('[data-pager]'), function (b) { b.querySelector('select').value = t.value; paginate(b.dataset.pager); });
+      }
+      else if (map[t.id]) { view[map[t.id]] = t.value; if (t.id === 'vDistrict') view.drill = ''; render(); }
       else if (t.dataset.period !== undefined) { view.cmpA[Number(t.dataset.period)] = Number(t.value); render(); }
       else if (t.dataset.col !== undefined) { view.hidden[t.dataset.col] = !t.checked; render(); }
     });
