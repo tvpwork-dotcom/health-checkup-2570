@@ -18,6 +18,7 @@ const { chromium } = require('playwright'), path = require('path'), fs = require
   await page.waitForSelector('.site[data-site=province] .badge.off');
   await page.click('.site[data-site=province] button.lg');
   await page.waitForFunction(() => calls.includes('apiSetLogin') && document.querySelector('.site[data-site=province] .login .badge.off'));
+  if (await page.locator('#links a[target=_blank]').count() !== 4) errors.push('ปุ่มลิงก์หน้าเว็บไม่ครบ');
   console.log(errors.length ? 'ไม่ผ่าน ' + errors.join() : 'ผ่าน หน้าผู้ดูแล (จำลอง): โหลด นำเข้า เผยแพร่');
   await browser.close(); process.exit(errors.length ? 1 : 0);
 })();
