@@ -146,7 +146,8 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
   const c = fs.readFileSync(await dl('[data-x="csv:tFac"]', 'ส่งออก CSV'));
   check(c[0] === 0xEF && c[1] === 0xBB && c[2] === 0xBF, 'CSV มี BOM');
   await dl('[data-x="json:tFac"]', 'ส่งออก JSON');
-  await dl('[data-png="cF1"]', 'ส่งออกกราฟ PNG');
+  const g = fs.readFileSync(await dl('[data-png="cF1"]', 'ส่งออกกราฟ PNG'));
+  check(g.readUInt32BE(16) * 9 === g.readUInt32BE(20) * 16, 'กราฟ PNG สัดส่วน 16:9');
   await dl('#exportAllBtn', 'ส่งออก Excel ทุกหมวด');
   const XLSX = require('xlsx'); const wb = XLSX.readFile(path.join(shots, 'health-checkup-2570-all.xlsx'));
   const rows = XLSX.utils.sheet_to_json(wb.Sheets['หน่วยบริการ'], { header: 1 });
@@ -157,6 +158,10 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
   const k4 = fs.readFileSync(await dl('[data-op="4k"]', 'One Page PNG 4K'));
   check(k4.readUInt32BE(16) === 3840 && k4.readUInt32BE(20) === 2160, 'PNG ขนาด 3840×2160');
   await dl('[data-op="pdf"]', 'One Page PDF');
+  await page.selectOption('#vLayout', 'a4p'); await page.waitForSelector('#onepage.a4p');
+  const a4 = fs.readFileSync(await dl('[data-op="hd"]', 'One Page แนวตั้งเป็น PNG'));
+  check(a4.readUInt32BE(16) === 1920 && a4.readUInt32BE(20) === 1080, 'รูปจากรูปแบบ A4 ก็เป็น 16:9');
+  await page.selectOption('#vLayout', 'p169');
   await page.setViewportSize({ width: 390, height: 800 }); await page.evaluate(() => { location.hash = 'exec'; }); await page.waitForTimeout(500);
   check(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 2), 'หน้าจอมือถือไม่ล้นแนวนอน');
   await page.screenshot({ path: path.join(shots, 'mobile.png') });

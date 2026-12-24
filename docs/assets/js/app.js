@@ -892,6 +892,14 @@
       queue.filter(function (q) { return OP_NAMES[q.id]; }).map(function (q) { return chartData(q.id, 'รายงาน: ' + OP_NAMES[q.id], q.cfg); }).join('') +
       dataBox('an_onepage', 'ประเด็นสำคัญ', [N('ลำดับ'), T('ข้อวิเคราะห์จากข้อมูล')], opText.map(function (t, i) { return [i + 1, t]; }));
   }
+  /** รูปส่งออกเป็น 16:9 เสมอ: ย่อให้พอดีกรอบและจัดกลาง ไม่ตัดและไม่ยืด */
+  function wide(src, width, bg) {
+    var out = document.createElement('canvas'); out.width = width; out.height = width * 9 / 16;
+    var g = out.getContext('2d'), r = Math.min(out.width / src.width, out.height / src.height);
+    g.fillStyle = bg; g.fillRect(0, 0, out.width, out.height);
+    g.drawImage(src, (out.width - src.width * r) / 2, (out.height - src.height * r) / 2, src.width * r, src.height * r);
+    return out;
+  }
   function exportOnepage(kind) {
     var el = $('onepage');
     if (kind === 'xlsx') { writeBook([sheetFromEntities('สรุป', [scopeEntity(), base()]), sheetFromEntities('อำเภอ', E.districts), sheetFromEntities('หน่วยบริการ', scopeUnits())], 'health-checkup-2570-onepage.xlsx'); return; }
@@ -906,11 +914,7 @@
         pdf.save('health-checkup-2570.pdf');
         return;
       }
-      var out = cv;
-      if (view.layout === 'p169') { // ขนาดมาตรฐานพอดี
-        out = document.createElement('canvas'); out.width = target; out.height = target * 9 / 16;
-        out.getContext('2d').drawImage(cv, 0, 0, out.width, out.height);
-      }
+      var out = wide(cv, target, '#F0F4F8');
       save(out.toDataURL('image/png'), 'health-checkup-2570-' + out.width + 'x' + out.height + '.png');
     });
   }
@@ -1175,7 +1179,7 @@
       else if (d.sort) { var s = d.sort.split(':'), cur = sortState[s[0]]; sortState[s[0]] = { c: Number(s[1]), d: cur && cur.c === Number(s[1]) ? -cur.d : 1 }; view.pages[s[0]] = 1; render(); }
       else if (d.drill) drill(d.drill);
       else if (d.unit) { view.drill = d.unit; render(); }
-      else if (d.png) { var c = charts[d.png]; if (c) { var cv = document.createElement('canvas'); cv.width = c.canvas.width; cv.height = c.canvas.height; var g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(c.canvas, 0, 0); save(cv.toDataURL('image/png'), 'health-checkup-2570-' + d.png + '.png'); } }
+      else if (d.png) { var c = charts[d.png]; if (c) save(wide(c.canvas, Math.ceil(Math.max(c.canvas.width, c.canvas.height * 16 / 9) / 16) * 16, '#fff').toDataURL('image/png'), 'health-checkup-2570-' + d.png + '.png'); }
       else if (d.full) { var el = $(d.full).closest('.card'); if (el && el.requestFullscreen) el.requestFullscreen(); }
       else if (d.op) exportOnepage(d.op);
       else if (d.page) { var g2 = d.page.split(':'), id = g2[0]; view.pages[id] = g2[1] === 'first' ? 1 : g2[1] === 'last' ? Infinity : (view.pages[id] || 1) + Number(g2[1]); paginate(id); }
