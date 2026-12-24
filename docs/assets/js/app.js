@@ -1036,7 +1036,7 @@
     }).sort(function (a, b) { return (b.cells[0] === null ? -1 : b.cells[0]) - (a.cells[0] === null ? -1 : a.cells[0]); });
     var total = [0, 1, 2, 3].map(function (i) { return rows.every(function (r) { return r.cells[i] === null; }) ? null : rows.reduce(function (s, r) { return s + (r.cells[i] || 0); }, 0); });
     var cum = net(p.total, p.cancelled), male = net(p.male, p.male_c), female = net(p.female, p.female_c);
-    var foot = ['ยอดลงทะเบียนจริง (หักยกเลิกแล้ว) ' + C.thaiDate(DS.dates[0]) + ' – ' + C.thaiDate(DS.dates[last]) + ' ไม่ขึ้นกับตัวกรอง', 'ที่มา: ' + C.SOURCE_URL];
+    var foot = ['ยอดลงทะเบียนจริง (หักยกเลิกแล้ว) ' + C.thaiDate(DS.dates[0]) + ' – ' + C.thaiDate(DS.dates[last]) + ' ไม่ขึ้นกับตัวกรอง', 'อ้างอิง', 'ข้อมูลผลการดำเนินงาน จาก แหล่งข้อมูล: Doctor Assist กระทรวงสาธารณสุข'];
     if (total[0] !== cum) foot.unshift('ผลรวมรายอำเภอ ' + n0(total[0]) + ' คน ต่างจากยอดจังหวัดของต้นทาง ' + n0(cum) + ' คน');
     var cols = ['สะสม (คน)', dayShort + ' (คน)', 'ชาย (คน)', 'หญิง (คน)'];
     var html = window.HCInfographic.render({
