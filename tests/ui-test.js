@@ -218,8 +218,20 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
       await gate.unroute('https://script.google.com/**');
     }
   }
+  // ปิดทีละแท็บ: hidden_tabs ซ่อนเมนู ลิงก์ตรงย้ายไปแท็บแรกที่เปิด; ปิดครบแสดงข้อความ
+  const pages = ['monitor', 'exec', 'region', 'district', 'facility', 'ranking', 'type', 'trend', 'age', 'gender', 'status', 'cross', 'onepage', 'data', 'quality'];
+  const withHidden = async (list, hash) => {
+    await gate.unroute('**/data/site-status-province.json*');
+    await gate.route('**/data/site-status-province.json*', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ open: true, hidden_tabs: list }) }));
+    await gate.goto('about:blank'); await gate.goto(base + hash); await gate.waitForSelector('#content section, #content .state-box:not(:has-text("กำลังโหลด"))'); await gate.waitForTimeout(300);
+    return gate.evaluate(() => ({ hash: location.hash, tab: document.body.getAttribute('data-tab'), cats: document.querySelectorAll('#catRow a').length, links: [...document.querySelectorAll('#nav a')].map(a => a.hash), text: document.getElementById('content').textContent, nav: !document.getElementById('nav').hidden }));
+  };
+  let t = await withHidden(['monitor', 'trend'], '#trend');
+  check(t.tab === 'exec' && t.hash === '#exec' && t.cats === 4 && !t.links.includes('#monitor') && !t.links.includes('#trend'), 'แท็บที่ปิดถูกซ่อน ลิงก์ตรงย้ายไปแท็บแรกที่เปิด');
+  t = await withHidden(pages, '#data');
+  check(!t.nav && t.text.includes('ยังไม่มีแท็บที่เปิดให้ดู'), 'ปิดครบทุกแท็บแสดงข้อความแจ้ง');
   await gate.unroute('**/data/site-status-province.json*');
-  await gate.goto(base); await gate.waitForSelector('table.heat');
+  await gate.goto('about:blank'); await gate.goto(base); await gate.waitForSelector('table.heat');
   check(await gate.evaluate(() => !document.getElementById('sg')), 'เปิดเว็บแล้วแสดง Dashboard ตามปกติ');
   await gate.close();
   check(errors.length === 0, 'ไม่มี error ใน console ' + errors.slice(0, 5).join(' | '));

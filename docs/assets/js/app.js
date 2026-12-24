@@ -16,6 +16,14 @@
     { id: 'report', name: 'รายงานและข้อมูล', icon: 'fa-file-lines', tabs: [['onepage', 'รายงานผู้บริหาร', 'fa-file-image'], ['data', 'ฐานข้อมูลและส่งออก', 'fa-database'], ['quality', 'คุณภาพข้อมูลและประวัติ', 'fa-shield-halved']] }
   ];
   var lastTab = {};
+  /* แท็บที่ผู้ดูแลปิด (hidden_tabs จาก site-gate.js); ผู้ดูแลเห็นครบ */
+  var TABS_ALL = TABS, hiddenInfo = null;
+  function applyTabs(t) {
+    hiddenInfo = t;
+    TABS = TABS_ALL.map(function (g) { return Object.assign({}, g, { tabs: g.tabs.filter(function (x) { return !t || !t.has(x[0]); }) }); })
+      .filter(function (g) { return g.tabs.length; });
+  }
+  function shownTab(id) { return TABS.some(function (g) { return g.tabs.some(function (t) { return t[0] === id; }); }); }
   function catOf(tab) { return TABS.filter(function (g) { return g.tabs.some(function (t) { return t[0] === tab; }); })[0] || TABS[0]; }
   var METRICS = [
     ['value', 'ยอดช่วงวันที่เลือก'], ['cumulative', 'ยอดสะสมถึงวันสิ้นสุด'], ['active', 'ยอดลงทะเบียนจริง'], ['avg', 'เฉลี่ยต่อวัน'],
@@ -1054,7 +1062,7 @@
 
   // ------------------------------------------------------------ render
   var RENDER = { monitor: renderMonitor, exec: renderExec, region: renderRegion, district: renderDistrict, facility: renderFacility, ranking: renderRanking, type: renderType, trend: renderTrend, age: renderAge, gender: renderGender, status: renderStatus, cross: renderCross, onepage: renderOnepage, data: renderData, quality: renderQuality };
-  function tabId() { var t = location.hash.replace('#', ''); return RENDER[t] ? t : 'monitor'; }
+  function tabId() { var t = location.hash.replace('#', ''); return RENDER[t] && shownTab(t) ? t : TABS.length ? TABS[0].tabs[0][0] : 'monitor'; }
   // ------------------------------------------------------------ สรุป 3 ยอดของจังหวัด (อำเภอแม่สะเรียงสรุปในเว็บของอำเภอ)
   function totalsList() {
     var list = [{ name: 'จังหวัดแม่ฮ่องสอน', m: M(E.province) }];
@@ -1130,6 +1138,10 @@
   function render(keepScroll) {
     var y = window.scrollY, tab = tabId();
     Object.keys(charts).forEach(function (k) { charts[k].destroy(); }); charts = {}; queue = []; tables = {};
+    $('nav').hidden = !TABS.length;
+    if (!TABS.length) { $('content').innerHTML = '<div class="state-box">ยังไม่มีแท็บที่เปิดให้ดู</div>'; header(); return; }
+    var asked = location.hash.replace('#', ''); // ลิงก์ตรงไปแท็บที่ปิด: ย้ายไปแท็บแรกที่เปิด
+    if (RENDER[asked] && asked !== tab) history.replaceState(null, '', location.pathname + location.search + '#' + tab);
     $('content').innerHTML = '<section class="section active" id="sec-' + tab + '">' + build(tab) + (tab === 'onepage' ? onepageData() : '') + '</section>';
     Array.prototype.forEach.call($('content').querySelectorAll('[data-pager]'), function (b) { paginate(b.dataset.pager); });
     Array.prototype.forEach.call($('content').querySelectorAll('select[data-period],select[data-daily]'), window.thaiDatePicker);
@@ -1154,6 +1166,7 @@
   }
   function header() {
     var v = C.validate(DS), src = E.units.filter(function (u) { return u.in_source; }).length;
+    if (hiddenInfo && hiddenInfo.preview.length && !$('tabNote')) $('banners').insertAdjacentHTML('beforeend', '<div class="banner warn" id="tabNote"><i class="fa-solid fa-eye-slash"></i><div>ผู้ดูแล: แท็บที่ปิดไม่ให้คนทั่วไปเห็น ' + esc(TABS_ALL.reduce(function (a, g) { return a.concat(g.tabs); }, []).filter(function (t) { return hiddenInfo.preview.indexOf(t[0]) >= 0; }).map(function (t) { return t[1]; }).join(', ')) + '</div></div>');
     var rows = [['ข้อมูล ณ วันที่', C.thaiDate(DS.end) + (DS.partial_date ? ' ' + atTime() : '')], ['อัปเดตล่าสุด', C.thaiDateTime(DS.published_at || DS.fetched_at)], ['ช่วงวันที่ที่เลือก', C.thaiDate(DS.dates[S.i0], true) + ' – ' + C.thaiDate(DS.dates[S.i1], true)], ['ฐานเปรียบเทียบ', base().name], ['ความสมบูรณ์ข้อมูล', (v.ok ? 'ผ่านการตรวจ' : 'พบข้อผิดพลาด') + ' · ' + src + '/' + E.units.length + ' หน่วย']];
     $('metaBox').innerHTML = rows.map(function (r) { return '<div><span>' + esc(r[0]) + '</span><b>' + esc(r[1]) + '</b></div>'; }).join('');
     $('footBatch').textContent = DS.batch_id || '–';
@@ -1167,7 +1180,8 @@
     if (cached) b.push('โหลดข้อมูลล่าสุดไม่ได้ จึงแสดงชุดที่เคยโหลดสำเร็จ');
     if (ds.partial_date) b.push('ข้อมูลวันที่ ' + C.thaiDate(ds.partial_date) + ' ' + atTime());
     $('banners').innerHTML = b.map(function (t) { return '<div class="banner warn"><i class="fa-solid fa-clock"></i><div>' + esc(t) + '</div></div>'; }).join('');
-    syncForm(); render();
+    syncForm();
+    (window.MSTabs || Promise.resolve(null)).then(function (t) { applyTabs(t); render(); });
   }
   function load() {
     var embedded = document.getElementById('embedded-data');

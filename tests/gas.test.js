@@ -167,3 +167,23 @@ test('บังคับล็อกอิน: ค่าเริ่มต้น
   assert.throws(() => ctx.apiSetLogin('province', false), /ไม่สำเร็จ/);
   assert.strictEqual(ctx.apiSiteStatus().province.login_required, true);
 });
+
+test('ปิดทีละแท็บ: ต้องมีสิทธิ์ รับเฉพาะรหัสแท็บที่รู้จัก และไม่ทับสถานะอื่น', () => {
+  const { ctx, state } = env();
+  Object.assign(state.props, { GITHUB_TOKEN: 't', GITHUB_REPO: 'a/b' });
+  assert.strictEqual(Object.values(ctx.apiSiteStatus()).every(s => s.hidden_tabs.length === 0), true);
+  state.user = 'x@test.local';
+  assert.throws(() => ctx.apiSetTabs('province', ['trend'])); assert.throws(() => ctx.apiSiteTabs());
+  state.user = 'owner@test.local';
+  assert.throws(() => ctx.apiSetTabs('other', []), /ไม่ถูกต้อง/);
+  assert.throws(() => ctx.apiSetTabs('province', 'trend'), /ไม่ถูกต้อง/);
+  assert.throws(() => ctx.apiSetTabs('province', ['nope']), /ไม่รู้จัก/);
+  ctx.apiSetLogin('maesariang-v2', true);
+  ctx.apiSetTabs('maesariang-v2', ['result/age', 'trend', 'trend']);
+  let file = JSON.parse(state.github);
+  assert.deepStrictEqual([file.hidden_tabs, file.login_required, file.open], [['result/age', 'trend'], true, true]);
+  ctx.apiSetSite('maesariang-v2', false, '');
+  assert.deepStrictEqual(JSON.parse(state.github).hidden_tabs, ['result/age', 'trend']);
+  ctx.apiSetTabs('maesariang-v2', []);
+  assert.deepStrictEqual(JSON.parse(state.github).hidden_tabs, []);
+});
