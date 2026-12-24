@@ -170,6 +170,16 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
     check(await gate.evaluate(() => document.querySelector('.sg-admin').href.startsWith('https://script.google.com/') && document.querySelector('.sg-msg').textContent === 'ทดสอบข้อความ' && !document.querySelector('.cat-btn')?.offsetParent && document.documentElement.scrollWidth <= innerWidth), 'หน้าปิดปรับปรุง มีข้อความและลิงก์ผู้ดูแล ' + w + 'px');
     await gate.screenshot({ path: path.join(shots, name) });
   }
+  // ผู้ดูแลที่ระบบสมาชิกยืนยันแล้วดูได้ขณะปิด; โทเคนที่เซิร์ฟเวอร์ไม่รับยังเห็นหน้าปิด
+  for (const admin of [true, false]) {
+    await gate.route('https://script.google.com/**', r => { const b = JSON.parse(r.request().postData() || '{}'); r.fulfill({ contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(b.action === 'enter' ? { ok: true, session: 't' } : { ok: true, admin }) }); });
+    await gate.evaluate(() => localStorage.removeItem('ms-v2-session'));
+    await gate.goto('about:blank'); await gate.goto(base + '#admin=abc123');
+    await gate.waitForSelector(admin ? '#sg-badge' : '#sg h1');
+    check(await gate.evaluate(a => !location.hash.includes('admin=') && !!document.getElementById('sg') === !a, admin), admin ? 'ผู้ดูแลดูได้ขณะปิดปรับปรุง' : 'ผู้ที่ไม่ใช่ผู้ดูแลยังเห็นหน้าปิดปรับปรุง');
+    await gate.unroute('https://script.google.com/**');
+  }
+  await gate.evaluate(() => localStorage.removeItem('ms-v2-session'));
   await gate.unroute('**/data/site-status-province.json*');
   await gate.goto(base); await gate.waitForSelector('table.heat');
   check(await gate.evaluate(() => !document.getElementById('sg')), 'เปิดเว็บแล้วแสดง Dashboard ตามปกติ');
