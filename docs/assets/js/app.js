@@ -1036,7 +1036,7 @@
     }).sort(function (a, b) { return (b.cells[0] === null ? -1 : b.cells[0]) - (a.cells[0] === null ? -1 : a.cells[0]); });
     var total = [0, 1, 2, 3].map(function (i) { return rows.every(function (r) { return r.cells[i] === null; }) ? null : rows.reduce(function (s, r) { return s + (r.cells[i] || 0); }, 0); });
     var cum = net(p.total, p.cancelled), male = net(p.male, p.male_c), female = net(p.female, p.female_c);
-    var foot = ['ยอดลงทะเบียนจริง (หักยกเลิกแล้ว) ' + C.thaiDate(DS.dates[0]) + ' – ' + C.thaiDate(DS.dates[last]) + ' ไม่ขึ้นกับตัวกรอง', 'อ้างอิง', 'ข้อมูลผลการดำเนินงาน จาก แหล่งข้อมูล: Doctor Assist กระทรวงสาธารณสุข'];
+    var foot = ['ยอดลงทะเบียนจริง (หักยกเลิกแล้ว) ' + C.thaiDate(DS.dates[0]) + ' – ' + C.thaiDate(DS.dates[last]) + ' ไม่ขึ้นกับตัวกรอง'];
     if (total[0] !== cum) foot.unshift('ผลรวมรายอำเภอ ' + n0(total[0]) + ' คน ต่างจากยอดจังหวัดของต้นทาง ' + n0(cum) + ' คน');
     var cols = ['สะสม (คน)', dayShort + ' (คน)', 'ชาย (คน)', 'หญิง (คน)'];
     var html = window.HCInfographic.render({
@@ -1047,6 +1047,7 @@
       sex: { male: male, female: female, other: cum === null || male === null || female === null ? 0 : cum - male - female },
       ages: C.AGES.map(function (a, i) { return { label: i === C.AGES.length - 1 ? '60 ปีขึ้นไป' : a + ' ปี', value: p.age && p.age_c ? p.age[i] - p.age_c[i] : null }; }),
       table: { title: 'ข้อมูลแยกตามอำเภอ', nameColumn: 'อำเภอ', columns: cols, rows: rows, total: total },
+      refs: ['ข้อมูลผลการดำเนินงาน จาก แหล่งข้อมูล: Doctor Assist กระทรวงสาธารณสุข'],
       foot: foot
     });
     return '<div class="main-grid ig-grid"><article class="card col-12 ig-card"><div class="tools no-print"><button type="button" class="source-btn" id="igSave"><i class="fa-solid fa-image"></i> บันทึกเป็นรูป</button></div>' + html +

@@ -31,7 +31,7 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
   await page.click('#filterToggle'); check(await page.isVisible('.fb-main'), 'กดแสดงตัวกรองได้'); await page.click('#filterToggle');
   await page.evaluate(() => { location.hash = 'exec'; }); await page.waitForSelector('.kpi-value');
   check(await page.evaluate(() => { const ds = document.querySelector('#sec-exec'), ig = document.getElementById('igShot'), n = s => Number(s.replace(/,/g, '')); const rows = ig.querySelectorAll('.ig-table tbody tr'); const sum = [...rows].reduce((t, r) => t + n(r.cells[2].textContent), 0); return ds.firstElementChild.contains(ig) && ig.querySelectorAll('.ig-age').length === 7 && rows.length === 7 && sum === n(ig.querySelector('.ig-table tfoot td').textContent); }), 'อินโฟกราฟิกอยู่บนสุดของภาพรวม มี 7 กลุ่มอายุ 7 อำเภอ ยอดรวมตรง');
-  check((await page.textContent('#igShot .ig-foot')).includes('แหล่งข้อมูล: Doctor Assist กระทรวงสาธารณสุข'), 'ท้ายอินโฟกราฟิกมีข้อความอ้างอิงแหล่งข้อมูล');
+  check((await page.textContent('#igShot .ig-refs')).includes('แหล่งข้อมูล: Doctor Assist กระทรวงสาธารณสุข'), 'ท้ายอินโฟกราฟิกมีข้อความอ้างอิงแหล่งข้อมูล');
   await (await page.$('#igShot')).screenshot({ path: path.join(shots, 'infographic.png') });
   { const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#igSave')]); check(dl.suggestedFilename().endsWith('.png'), 'บันทึกอินโฟกราฟิกเป็นรูปได้');
     await dl.saveAs(path.join(shots, 'infographic-export.png')); }
