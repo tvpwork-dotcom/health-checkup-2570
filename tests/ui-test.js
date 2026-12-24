@@ -35,7 +35,8 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
   { const t = await page.evaluate(() => document.body.innerText); check(!/ยังไม่จบวัน|ระหว่างวัน|Partial/.test(t) && /ณ เวลา \d\d:\d\d น\./.test(t), 'วันล่าสุดแสดง "ณ เวลา" ของข้อมูล'); }
   await (await page.$('#igShot')).screenshot({ path: path.join(shots, 'infographic.png') });
   { const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#igSave')]); check(dl.suggestedFilename().endsWith('.png'), 'บันทึกอินโฟกราฟิกเป็นรูปได้');
-    await dl.saveAs(path.join(shots, 'infographic-export.png')); }
+    await dl.saveAs(path.join(shots, 'infographic-export.png'));
+    const b = fs.readFileSync(path.join(shots, 'infographic-export.png')); check(b.readUInt32BE(16) === 3840 && b.readUInt32BE(20) === 2160, 'รูปอินโฟกราฟิก 3840×2160 (16:9)'); }
   await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(400);
   check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector('.ig-scroll').scrollWidth <= document.querySelector('.ig-scroll').clientWidth + 1), 'อินโฟกราฟิกบนมือถือไม่ล้นจอ');
   await (await page.$('#igShot')).screenshot({ path: path.join(shots, 'infographic-mobile.png') });
