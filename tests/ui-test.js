@@ -20,6 +20,8 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
     if (k) return route.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(path.join(root, 'node_modules', LIB[k])) });
     route.fulfill({ contentType: 'text/css', body: '' });
   });
+  // ไม่ให้ผลทดสอบขึ้นกับสถานะเปิด/ปิดจริงที่ผู้ดูแลตั้งไว้ใน docs/data
+  await ctx.route('**/data/site-status-province.json*', r => r.fulfill({ contentType: 'application/json', body: '{"open":true}' }));
   const page = await ctx.newPage(); const errors = [];
   page.on('pageerror', e => errors.push(e.message)); page.on('console', m => m.type() === 'error' && errors.push(m.text()));
   const shots = path.join(root, 'tests/shots'); fs.mkdirSync(shots, { recursive: true });
