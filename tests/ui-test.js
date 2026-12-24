@@ -186,7 +186,15 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
     await gate.route('**/data/site-status-province.json*', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ open: true, login_required: need }) }));
     await gate.goto(base); await gate.waitForSelector('table.heat', { state: 'attached' }); await gate.waitForTimeout(800);
     check(await gate.evaluate(n => !!document.querySelector('#au input[name=password]') === n, need), need ? 'บังคับล็อกอินแล้วแสดงหน้าล็อกอิน' : 'ไม่บังคับล็อกอิน เข้าดูได้สาธารณะ');
-    if (need) await gate.screenshot({ path: path.join(shots, 'login-required.png') });
+    if (need) {
+      await gate.screenshot({ path: path.join(shots, 'login-required.png') });
+      // ยืนยันตัวตน 2 ชั้น: ครั้งแรกต้องแสดง QR ที่วาดในเครื่อง (เซิร์ฟเวอร์จำลอง ค่าลับสมมติ)
+      await gate.route('https://script.google.com/**', r => r.fulfill({ contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ ok: false, need: 'setup', secret: 'A'.repeat(32), uri: 'otpauth://totp/test?secret=' + 'A'.repeat(32), message: 'ตั้งค่า' }) }));
+      await gate.fill('#au input[name=email]', 'a@test.local'); await gate.fill('#au input[name=password]', 'x'); await gate.click('#au .au-go');
+      await gate.waitForSelector('#au .au-qr img');
+      check(await gate.evaluate(() => document.querySelector('#au .au-qr img').src.startsWith('data:image/') && !!document.querySelector('#au input[name=code]')), 'ล็อกอิน 2 ชั้นแสดง QR และช่องกรอกรหัส');
+      await gate.unroute('https://script.google.com/**');
+    }
   }
   await gate.unroute('**/data/site-status-province.json*');
   await gate.goto(base); await gate.waitForSelector('table.heat');
