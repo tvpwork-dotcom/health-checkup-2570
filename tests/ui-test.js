@@ -23,7 +23,7 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
   // ไม่ให้ผลทดสอบขึ้นกับสถานะเปิด/ปิดจริงที่ผู้ดูแลตั้งไว้ใน docs/data
   await ctx.route('**/data/site-status-province.json*', r => r.fulfill({ contentType: 'application/json', body: '{"open":true}' }));
   const page = await ctx.newPage(); const errors = [];
-  page.on('pageerror', e => errors.push(e.message)); page.on('console', m => m.type() === 'error' && errors.push(m.text()));
+  page.on('pageerror', e => errors.push(e.message)); page.on('response', r => r.status() >= 400 && console.log('HTTP', r.status(), r.url())); page.on('console', m => m.type() === 'error' && errors.push(m.text()));
   const shots = path.join(root, 'tests/shots'); fs.mkdirSync(shots, { recursive: true });
   await page.goto(base); await page.waitForSelector('#sec-monitor table.heat');
   check(await page.evaluate(() => document.querySelector('.cat-btn').textContent.includes('Monitor') && document.querySelector('.cat-btn').classList.contains('active') && !document.querySelector('#content .totals') && document.querySelectorAll('#content article').length === 2), 'แท็บแรกคือ Monitor ผลการดำเนินงาน มีปฏิทินเต็มแท็บ');
@@ -31,7 +31,7 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
   await page.click('#filterToggle'); check(await page.isVisible('.fb-main'), 'กดแสดงตัวกรองได้'); await page.click('#filterToggle');
   await page.evaluate(() => { location.hash = 'exec'; }); await page.waitForSelector('.kpi-value');
   check(await page.evaluate(() => { const ds = document.querySelector('#sec-exec'), ig = document.getElementById('igShot'), n = s => Number(s.replace(/,/g, '')); const rows = ig.querySelectorAll('.ig-table tbody tr'); const sum = [...rows].reduce((t, r) => t + n(r.cells[2].textContent), 0); return ds.firstElementChild.contains(ig) && ig.querySelectorAll('.ig-age').length === 7 && rows.length === 7 && sum === n(ig.querySelector('.ig-table tfoot td').textContent); }), 'อินโฟกราฟิกอยู่บนสุดของภาพรวม มี 7 กลุ่มอายุ 7 อำเภอ ยอดรวมตรง');
-  check((await page.textContent('#igShot .ig-refs')).includes('ฐานข้อมูล HDC. สสจ.มส. พ.ย.2569') && (await page.textContent('#igShot .ig-refs')).includes('แหล่งข้อมูล: Doctor Assist กระทรวงสาธารณสุข'), 'ท้ายอินโฟกราฟิกมีข้อความอ้างอิงแหล่งข้อมูล');
+  { const r = await page.textContent('#igShot .ig-refs'); check(r.includes('แหล่งข้อมูลผลงาน: Doctor Assist กระทรวงสาธารณสุข') && r.includes('แหล่งข้อมูลประชากรเป้าหมาย: Person HDC. สสจ.มส. พ.ย.2569'), 'ท้ายอินโฟกราฟิกมีแหล่งข้อมูล 2 บรรทัด'); }
   { const t = await page.evaluate(() => document.body.innerText); check(!/ยังไม่จบวัน|ระหว่างวัน|Partial/.test(t) && /ณ เวลา \d\d:\d\d น\./.test(t), 'วันล่าสุดแสดง "ณ เวลา" ของข้อมูล'); }
   await (await page.$('#igShot')).screenshot({ path: path.join(shots, 'infographic.png') });
   { const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#igSave')]); check(dl.suggestedFilename().endsWith('.png'), 'บันทึกอินโฟกราฟิกเป็นรูปได้');
@@ -146,9 +146,13 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
   await dl('[data-x="xlsx:tFac"]', 'ส่งออก Excel ตาราง');
   const c = fs.readFileSync(await dl('[data-x="csv:tFac"]', 'ส่งออก CSV'));
   check(c[0] === 0xEF && c[1] === 0xBB && c[2] === 0xBF, 'CSV มี BOM');
+  check(/อัปเดตล่าสุด \d+ \S+ 25\d\d \d\d:\d\d น\./.test(c.toString()) && c.toString().includes('Person HDC. สสจ.มส. พ.ย.2569'), 'CSV มีเวลาอัปเดตล่าสุดและแหล่งข้อมูล');
+  { const box = 'div.tools:has([data-x="csv:tFac"])';
+    const f = await dl(box + ' .tp-png', 'ปุ่ม PNG ของตาราง'); const t = fs.readFileSync(f);
+    check(t.readUInt32BE(16) === 3840 && t.readUInt32BE(20) === 2160, 'PNG ตาราง 3840×2160'); fs.copyFileSync(f, path.join(shots, 'table-export.png')); }
   await dl('[data-x="json:tFac"]', 'ส่งออก JSON');
   const g = fs.readFileSync(await dl('[data-png="cF1"]', 'ส่งออกกราฟ PNG'));
-  check(g.readUInt32BE(16) * 9 === g.readUInt32BE(20) * 16, 'กราฟ PNG สัดส่วน 16:9');
+  check(g.readUInt32BE(16) === 3840 && g.readUInt32BE(20) === 2160, 'กราฟ PNG 3840×2160');
   await dl('#exportAllBtn', 'ส่งออก Excel ทุกหมวด');
   const XLSX = require('xlsx'); const wb = XLSX.readFile(path.join(shots, 'health-checkup-2570-all.xlsx'));
   const rows = XLSX.utils.sheet_to_json(wb.Sheets['หน่วยบริการ'], { header: 1 });
@@ -159,6 +163,15 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
   const k4 = fs.readFileSync(await dl('[data-op="4k"]', 'One Page PNG 4K'));
   check(k4.readUInt32BE(16) === 3840 && k4.readUInt32BE(20) === 2160, 'PNG ขนาด 3840×2160');
   await dl('[data-op="pdf"]', 'One Page PDF');
+  check(await page.locator('.op-card [data-png]').count() === await page.locator('.op-card canvas').count(), 'กราฟใน One Page มีปุ่ม PNG ครบ');
+  await dl('[data-png="oU"]', 'กราฟใน One Page เป็น PNG');
+  await page.evaluate(() => { location.hash = 'facility'; }); await page.waitForSelector('#cF1'); await page.waitForTimeout(300);
+  fs.copyFileSync(await dl('[data-png="cF1"]', 'กราฟหน่วยบริการทั้งหมดเป็น PNG'), path.join(shots, 'chart-long.png'));
+  const uncovered = [];
+  for (const tab of tabs) { await page.evaluate(t => { location.hash = t; }, tab); await page.waitForTimeout(250);
+    uncovered.push(...await page.evaluate(t => [...document.querySelectorAll('#content canvas')].filter(c => !document.querySelector('#content [data-png="' + c.id + '"]')).map(c => t + ':' + c.id), tab)); }
+  check(uncovered.length === 0, 'กราฟทุกตัวทุกแท็บมีปุ่ม PNG ' + uncovered.join(' '));
+  await page.evaluate(() => { location.hash = 'onepage'; }); await page.waitForSelector('#vLayout');
   await page.selectOption('#vLayout', 'a4p'); await page.waitForSelector('#onepage.a4p');
   const a4 = fs.readFileSync(await dl('[data-op="hd"]', 'One Page แนวตั้งเป็น PNG'));
   check(a4.readUInt32BE(16) === 1920 && a4.readUInt32BE(20) === 1080, 'รูปจากรูปแบบ A4 ก็เป็น 16:9');

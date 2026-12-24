@@ -353,3 +353,7 @@ table.heat tfoot td.sumcol{background:#134E4A}
 /* อินโฟกราฟิก: ไม่ให้ช่วงอายุตัดบรรทัด */
 .ig .ig-age p>span{white-space:nowrap}
 .ig .ig-age{gap:8px;padding:12px 10px}.ig .ig-age p{gap:4px}.ig .ig-age p b{font-size:1.25rem}.ig .ig-age>i{width:38px;height:38px;flex-basis:38px}
+/* รูปตาราง: เอาทุกแถว ไม่เฉพาะหน้าที่แสดง */
+.tp-sheet tr.off-page{display:table-row!important}
+.op-png{float:right;font-weight:400}
+@media print{.op-png{display:none}}

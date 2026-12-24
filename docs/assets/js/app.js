@@ -246,9 +246,11 @@
     return '<div class="tools no-print"><span class="card-sub">หน่วย: ' + esc(cfg.unit || 'คน') + ' · แหล่งข้อมูล Doctor Assist</span><button class="source-btn" data-full="' + id + '"><i class="fa-solid fa-expand"></i> ขยาย</button><button class="source-btn" data-png="' + id + '"><i class="fa-solid fa-image"></i> PNG</button></div>' +
       '<div class="' + (h > 640 ? 'scroll-y' : '') + '"><div class="chart-box" style="height:' + h + 'px"><canvas id="' + id + '" role="img" aria-label="กราฟ"></canvas></div></div><!--data:' + id + '-->';
   }
+  var cfgs = {};
   function drawChart(id, cfg) {
     var el = $(id);
     if (!el || !window.Chart) return;
+    cfgs[id] = cfg;
     var fmt = cfg.unit === '%' ? p1 : cfg.decimals ? n1 : n0;
     var round = cfg.type === 'doughnut', line = cfg.type === 'line';
     var many = line && (cfg.labels.length > 16 || cfg.datasets.length > 2);
@@ -263,6 +265,8 @@
       x: { stacked: !!cfg.stacked, grid: { display: !!cfg.horizontal, color: '#EEF2F7' }, beginAtZero: true, grace: cfg.horizontal && !cfg.stacked ? '12%' : 0, max: cfg.pctStack && cfg.horizontal ? 100 : undefined },
       y: { stacked: !!cfg.stacked, grid: { display: !cfg.horizontal, color: '#EEF2F7' }, beginAtZero: true, grace: !cfg.horizontal && !cfg.stacked ? '12%' : 0, max: cfg.pctStack && !cfg.horizontal ? 100 : undefined }
     };
+    if (cfg.xmax) { scales.x.max = cfg.xmax; scales.x.grace = 0; }
+    if (cfg.allTicks) scales.y.ticks = { autoSkip: false };
     charts[id] = new window.Chart(el, {
       type: cfg.type || 'bar',
       // แกนกราฟแคบ ใช้ปี พ.ศ. 2 หลัก (ตารางใต้กราฟยังแสดงปีเต็ม)
@@ -865,13 +869,13 @@
     var d = sorted(E.districts), u = sorted(units).slice(0, 5), sr = C.series(sc, DS, flt(), 'daily');
     var h = title('12', 'รายงานผู้บริหาร One Page') + '<div class="tools no-print"><label>รูปแบบ <select id="vLayout">' + [['p169', '16:9'], ['a4l', 'A4 แนวนอน'], ['a4p', 'A4 แนวตั้ง']].map(function (l) { return opt(l[0], l[1], view.layout === l[0]); }).join('') + '</select></label>' +
       '<button class="btn btn-soft" data-op="hd">PNG Full HD</button><button class="btn btn-soft" data-op="4k">PNG 4K</button><button class="btn btn-soft" data-op="pdf">PDF</button><button class="btn btn-soft btn-xlsx" data-op="xlsx">Excel</button></div>';
-    var mini = function (t, id, cfg) { cfg.height = 100; chart(id, cfg); return '<div class="op-card"><h4>' + esc(t) + '</h4><div class="chart-box"><canvas id="' + id + '"></canvas></div></div>'; };
+    var mini = function (t, id, cfg) { cfg.height = 100; chart(id, cfg); return '<div class="op-card"><h4>' + esc(t) + ' <button class="source-btn no-print op-png" data-png="' + id + '" data-html2canvas-ignore="true">PNG</button></h4><div class="chart-box"><canvas id="' + id + '"></canvas></div></div>'; };
     var k = function (t, v, s) { return '<div class="kpi"><div class="kpi-title">' + esc(t) + '</div><div class="kpi-value">' + esc(v) + '</div><div class="kpi-unit">' + esc(s) + '</div></div>'; };
     var cmp = C.compare(V(sc), V(b));
     var txt = [pTotal(sc), pUnits(units), pAge(sc), pTrend(sc)].filter(Boolean);
     opText = txt; opKpis = [['ช่วงที่เลือก', n0(m.value), 'คน'], ['ลงทะเบียนจริง', n0(m.active), 'คน'], ['ยกเลิก', n0(m.cancelled), p1(m.cancelRate)], ['เฉลี่ยต่อวัน', n1(m.avg), 'คน/วัน'], ['เทียบฐาน', p1(cmp.pctOfBase), b.name + ' ' + n0(V(b)) + ' คน']];
     h += '<div class="op-stage"><div class="onepage ' + (view.layout === 'p169' ? '' : view.layout) + '" id="onepage">' +
-      '<div class="op-h"><div><b>Dashboard Monitor HEALTH CHECKUP 2570 จังหวัดแม่ฮ่องสอน</b><br>' + esc(sc.name) + ' · ' + esc(measureText()) + '</div><div>ข้อมูล ' + esc(rangeText()) + '<br>อัปเดต ' + esc(C.thaiDateTime(DS.fetched_at)) + (DS.partial_date && S.i1 === DS.dates.length - 1 ? '<br>วันสุดท้าย ' + atTime() : '') + '</div></div>' +
+      '<div class="op-h"><div><b>Dashboard Monitor HEALTH CHECKUP 2570 จังหวัดแม่ฮ่องสอน</b><br>' + esc(sc.name) + ' · ' + esc(measureText()) + '</div><div>ข้อมูล ' + esc(rangeText()) + '<br>อัปเดตล่าสุด ' + esc(C.thaiDateTime(DS.fetched_at)) + (DS.partial_date && S.i1 === DS.dates.length - 1 ? '<br>วันสุดท้าย ' + atTime() : '') + '</div></div>' +
       '<div class="op-kpis">' + k('ช่วงที่เลือก', n0(m.value), 'คน') + k('ลงทะเบียนจริง', n0(m.active), 'คน') + k('ยกเลิก', n0(m.cancelled), p1(m.cancelRate)) + k('เฉลี่ยต่อวัน', n1(m.avg), 'คน/วัน') + k('เทียบฐาน', p1(cmp.pctOfBase), b.name + ' ' + n0(V(b)) + ' คน') + '</div>' +
       '<div class="op-tt">' + totalsList().slice(0, 1).map(function (x) { return '<span><b>' + esc(x.name) + '</b> ก่อนหักยกเลิก ' + n0(x.m.total) + ' · จริง <em class="tt-a">' + n0(x.m.active) + '</em> · ยกเลิก <em class="tt-c">' + n0(x.m.cancelled) + '</em> คน</span>'; }).join('') + '</div>' +
       '<div class="op-grid">' +
@@ -881,7 +885,7 @@
       (isFull() && sc.age ? mini('กลุ่มอายุ', 'oA', { labels: C.AGES, datasets: [{ label: 'คน', data: ageValues(sc), colors: AGE_COLORS }] }) : '<div class="op-card"><h4>กลุ่มอายุ</h4>ไม่มีข้อมูลแยกตามช่วงวันที่บางส่วน</div>') +
       mini('จริงเทียบยกเลิก', 'oS', { labels: ['จริง', 'ยกเลิก'], datasets: [{ label: 'คน', data: [m.active, m.cancelled], colors: ['#10B981', '#EF4444'] }] }) +
       '<div class="op-card"><h4>ประเด็นสำคัญ</h4><ul>' + txt.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></div></div>' +
-      '<div class="op-f"><span><b>พัฒนาโดย กลุ่มงานดิจิทัล สสจ.แม่ฮ่องสอน และกลุ่มงานประกันสุขภาพยุทธศาสตร์ โรงพยาบาลแม่สะเรียง</b></span><span>แหล่งข้อมูล: Doctor Assist กระทรวงสาธารณสุข</span></div></div></div>';
+      '<div class="op-f"><span><b>พัฒนาโดย กลุ่มงานดิจิทัล สสจ.แม่ฮ่องสอน และกลุ่มงานประกันสุขภาพยุทธศาสตร์ โรงพยาบาลแม่สะเรียง</b></span><span>' + SOURCES.map(esc).join('<br>') + '</span></div></div></div>';
     return h;
   }
   var opText = [], opKpis = [];
@@ -899,6 +903,46 @@
     g.fillStyle = bg; g.fillRect(0, 0, out.width, out.height);
     g.drawImage(src, (out.width - src.width * r) / 2, (out.height - src.height * r) / 2, src.width * r, src.height * r);
     return out;
+  }
+  /** กราฟเป็นรูป 3840x2160: วาดใหม่ในกรอบ 16:9 กราฟแท่งแนวนอนที่ยาวแบ่งเป็นหลายคอลัมน์ (สเกลเดียวกัน) */
+  function chartPng(id) {
+    var cfg = cfgs[id], shown = charts[id]; if (!cfg || !shown) return;
+    var card = shown.canvas.closest('.op-card') || shown.canvas.closest('.card'), head = card.querySelector('h4, h3');
+    var title = (head.firstChild || head).textContent.trim();
+    var W = 1280, H = 720, BOX = 520, n = cfg.labels.length;
+    var rowH = cfg.stacked ? 22 : 14 * cfg.datasets.length + 8;
+    var parts = cfg.horizontal ? Math.min(4, Math.max(1, Math.ceil(n * rowH / (BOX - 60)))) : 1, per = Math.ceil(n / parts) || 1;
+    var max = 0;
+    if (parts > 1 && !cfg.pctStack) cfg.labels.forEach(function (_, i) {
+      var v = cfg.datasets.map(function (d) { return d.data[i] || 0; });
+      max = Math.max(max, cfg.stacked ? v.reduce(function (a, b) { return a + b; }, 0) : Math.max.apply(null, v));
+    });
+    if (max) { var step = Math.pow(10, Math.floor(Math.log10(max))) / 2; max = Math.ceil(max * 1.12 / step) * step; }
+    var wrap = function (l) { var k = parts > 1 && typeof l === 'string' && l.length > 24 ? l.lastIndexOf(' ') : -1; return k > 0 ? [l.slice(0, k), l.slice(k + 1)] : l; }; // ชื่อยาวขึ้นบรรทัดใหม่ ไม่ให้ถูกตัด
+    var out = document.createElement('canvas'); out.width = W * 3; out.height = H * 3;
+    var g = out.getContext('2d'); g.scale(3, 3); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
+    // หัวรูปแบบเดียวกับรูปตาราง (table-png.js)
+    var shade = g.createLinearGradient(16, 16, W - 16, 112);
+    shade.addColorStop(0, '#1E3A8A'); shade.addColorStop(0.45, '#2563EB'); shade.addColorStop(1, '#0F766E');
+    g.fillStyle = shade; g.fillRect(16, 16, W - 32, 96);
+    g.fillStyle = '#fff'; g.font = '700 22px "Noto Sans Thai", sans-serif'; g.fillText(title, 34, 48);
+    g.font = '14px "Noto Sans Thai", sans-serif'; g.fillText(window.SITE.title, 34, 74); g.fillText(window.TablePNG.stamp(), 34, 98);
+    g.textAlign = 'center'; g.fillStyle = '#475569'; g.font = '12px "Noto Sans Thai", sans-serif';
+    SOURCES.concat(['หน่วย: ' + (cfg.unit || 'คน') + ' · ' + rangeText() + ' · ' + measureText(), window.SITE.credit]).forEach(function (t, i) { g.fillText(t, W / 2, H - 58 + i * 16); });
+    var cw = (W - 40) / parts, dpr = window.Chart.defaults.devicePixelRatio;
+    window.Chart.defaults.devicePixelRatio = 3;
+    try {
+      for (var p = 0; p < parts; p++) {
+        var box = document.createElement('div'); box.style.cssText = 'position:absolute;left:-10000px;top:0;width:' + cw + 'px;height:' + BOX + 'px';
+        box.innerHTML = '<canvas id="xpng"></canvas>'; document.body.appendChild(box);
+        var cut = function (a) { return a.slice(p * per, (p + 1) * per); };
+        drawChart('xpng', Object.assign({}, cfg, { labels: cut(cfg.labels).map(wrap), onClick: null, xmax: max, allTicks: cfg.horizontal,
+          datasets: cfg.datasets.map(function (d) { return Object.assign({}, d, { data: cut(d.data), colors: d.colors && cut(d.colors) }); }) }));
+        g.drawImage(charts.xpng.canvas, 20 + p * cw, 122, cw, BOX);
+        charts.xpng.destroy(); delete charts.xpng; delete cfgs.xpng; box.remove();
+      }
+    } finally { window.Chart.defaults.devicePixelRatio = dpr; }
+    save(out.toDataURL('image/png'), 'health-checkup-2570-' + id + '.png');
   }
   function exportOnepage(kind) {
     var el = $('onepage');
@@ -960,12 +1004,13 @@
   }
 
   // ------------------------------------------------------------ ส่งออก
+  var SOURCES = ['แหล่งข้อมูลผลงาน: Doctor Assist กระทรวงสาธารณสุข', 'แหล่งข้อมูลประชากรเป้าหมาย: Person HDC. สสจ.มส. พ.ย.2569'];
   function save(href, name) { var a = document.createElement('a'); a.href = href; a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
   function saveText(text, type, name) { save(URL.createObjectURL(new Blob([text], { type: type })), name); }
   function meta(range, measure) {
     return [['Dashboard Monitor HEALTH CHECKUP 2570 จังหวัดแม่ฮ่องสอน'], ['ช่วงวันที่', range || rangeText()], ['ตัวชี้วัด', measure || measureText()], ['ฐานเปรียบเทียบ', base().name],
       ['อำเภอ', S.districts.join(', ') || 'ทั้งหมด'], ['หน่วยบริการ', S.units.join(', ') || 'ทั้งหมด'], ['ประเภท', S.type || 'ทั้งหมด'],
-      ['แหล่งข้อมูล', C.SOURCE_URL], ['ดึงข้อมูลเมื่อ', C.thaiDateTime(DS.fetched_at)], ['พัฒนาโดย กลุ่มงานดิจิทัล สสจ.แม่ฮ่องสอน และกลุ่มงานประกันสุขภาพยุทธศาสตร์ โรงพยาบาลแม่สะเรียง'], []];
+      ['พัฒนาโดย กลุ่มงานดิจิทัล สสจ.แม่ฮ่องสอน และกลุ่มงานประกันสุขภาพยุทธศาสตร์ โรงพยาบาลแม่สะเรียง'], []];
   }
   function matrix(t) {
     return [t.cols.map(function (c) { return c.t; })].concat(t.rows.map(function (r) {
@@ -978,7 +1023,7 @@
     if (!window.XLSX) { alert('โหลดส่วนส่งออก Excel ไม่ได้'); return; }
     var wb = window.XLSX.utils.book_new();
     sheets.forEach(function (s) {
-      var ws = window.XLSX.utils.aoa_to_sheet(meta(s.range, s.measure).concat(s.rows));
+      var ws = window.XLSX.utils.aoa_to_sheet(window.TablePNG.withStamp(meta(s.range, s.measure).concat(s.rows)));
       ws['!cols'] = (s.rows[0] || []).map(function (h, i) { return { wch: i === 1 || i === 0 ? 34 : 16 }; });
       window.XLSX.utils.book_append_sheet(wb, ws, s.name.replace(/[\\\/\?\*\[\]:]/g, ' ').slice(0, 31));
     });
@@ -1002,9 +1047,9 @@
     }
     var rows = matrix(t), name = 'health-checkup-2570-' + id;
     if (kind === 'xlsx') writeBook([{ name: t.title, rows: rows, range: t.range, measure: t.measure }], name + '.xlsx');
-    else if (kind === 'csv') saveText(csv(meta(t.range, t.measure).concat(rows)), 'text/csv;charset=utf-8', name + '.csv');
-    else if (kind === 'json') saveText(JSON.stringify({ title: t.title, filter: meta(t.range, t.measure).slice(1, -1), columns: rows[0], rows: rows.slice(1) }, null, 1), 'application/json', name + '.json');
-    else if (navigator.clipboard) navigator.clipboard.writeText(rows.map(function (r) { return r.join('\t'); }).join('\n')).then(function () { $('dataState').textContent = 'คัดลอกตารางแล้ว'; });
+    else if (kind === 'csv') saveText(csv(window.TablePNG.withStamp(meta(t.range, t.measure).concat(rows))), 'text/csv;charset=utf-8', name + '.csv');
+    else if (kind === 'json') saveText(JSON.stringify({ updated: window.TablePNG.stamp(), sources: SOURCES, title: t.title, filter: meta(t.range, t.measure).slice(1, -1), columns: rows[0], rows: rows.slice(1) }, null, 1), 'application/json', name + '.json');
+    else if (navigator.clipboard) navigator.clipboard.writeText(window.TablePNG.withStamp(rows).map(function (r) { return r.join('\t'); }).join('\n')).then(function () { $('dataState').textContent = 'คัดลอกตารางแล้ว'; });
   }
 
   // ------------------------------------------------------------ render
@@ -1053,7 +1098,7 @@
       sex: { male: male, female: female, other: cum === null || male === null || female === null ? 0 : cum - male - female },
       ages: C.AGES.map(function (a, i) { return { label: i === C.AGES.length - 1 ? '60 ปีขึ้นไป' : a + ' ปี', value: p.age && p.age_c ? p.age[i] - p.age_c[i] : null }; }),
       table: { title: 'ข้อมูลแยกตามอำเภอ', nameColumn: 'อำเภอ', columns: cols, rows: rows, total: total },
-      refs: ['ข้อมูลกลุ่มเป้าหมาย แหล่งข้อมูล: ฐานข้อมูล HDC. สสจ.มส. พ.ย.2569', 'ข้อมูลผลการดำเนินงาน จาก แหล่งข้อมูล: Doctor Assist กระทรวงสาธารณสุข'],
+      refs: SOURCES,
       foot: foot
     });
     return '<div class="main-grid ig-grid"><article class="card col-12 ig-card"><div class="tools no-print"><button type="button" class="source-btn" id="igSave"><i class="fa-solid fa-image"></i> บันทึกเป็นรูป</button></div>' + html +
@@ -1114,7 +1159,9 @@
     $('footBatch').textContent = DS.batch_id || '–';
   }
   function start(ds, cached) {
-    DS = ds; E = C.entities(ds); S = defaults();
+    DS = ds; window.DATA = { updatedAt: C.thaiDateTime(ds.fetched_at) };
+    window.SITE = { title: 'Dashboard Monitor HEALTH CHECKUP 2570 จังหวัดแม่ฮ่องสอน', credit: 'พัฒนาโดย กลุ่มงานดิจิทัล สสจ.แม่ฮ่องสอน และกลุ่มงานประกันสุขภาพยุทธศาสตร์ โรงพยาบาลแม่สะเรียง' };
+    E = C.entities(ds); S = defaults();
     $('dataState').textContent = cached ? 'แสดงข้อมูลชุดที่เก็บไว้ในเครื่อง' : 'โหลดข้อมูลสำเร็จ';
     var b = [];
     if (cached) b.push('โหลดข้อมูลล่าสุดไม่ได้ จึงแสดงชุดที่เคยโหลดสำเร็จ');
@@ -1179,12 +1226,12 @@
       else if (d.sort) { var s = d.sort.split(':'), cur = sortState[s[0]]; sortState[s[0]] = { c: Number(s[1]), d: cur && cur.c === Number(s[1]) ? -cur.d : 1 }; view.pages[s[0]] = 1; render(); }
       else if (d.drill) drill(d.drill);
       else if (d.unit) { view.drill = d.unit; render(); }
-      else if (d.png) { var c = charts[d.png]; if (c) save(wide(c.canvas, Math.ceil(Math.max(c.canvas.width, c.canvas.height * 16 / 9) / 16) * 16, '#fff').toDataURL('image/png'), 'health-checkup-2570-' + d.png + '.png'); }
+      else if (d.png) chartPng(d.png);
       else if (d.full) { var el = $(d.full).closest('.card'); if (el && el.requestFullscreen) el.requestFullscreen(); }
       else if (d.op) exportOnepage(d.op);
       else if (d.page) { var g2 = d.page.split(':'), id = g2[0]; view.pages[id] = g2[1] === 'first' ? 1 : g2[1] === 'last' ? Infinity : (view.pages[id] || 1) + Number(g2[1]); paginate(id); }
       else if (d.allbook) fullBook();
-      else if (d.alljson) saveText(JSON.stringify(DS), 'application/json', 'health-checkup-2570-data.json');
+      else if (d.alljson) saveText(JSON.stringify(Object.assign({ updated: window.TablePNG.stamp(), sources: SOURCES }, DS)), 'application/json', 'health-checkup-2570-data.json');
     });
     content.addEventListener('toggle', function (ev) { var id = ev.target.dataset && ev.target.dataset.box; if (id) view.open[id] = ev.target.open; }, true);
     var timer = null;
