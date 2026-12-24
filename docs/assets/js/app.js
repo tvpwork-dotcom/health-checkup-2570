@@ -51,6 +51,8 @@
     if (S.gender) t += ' · เพศ' + { male: 'ชาย', female: 'หญิง', unknown: 'ไม่ระบุ' }[S.gender];
     return t;
   }
+  /** เวลาของข้อมูลชุดที่แสดง (เวลาไทย) ใช้กับวันล่าสุดที่ข้อมูลยังเพิ่มได้ */
+  function atTime() { var m = C.thaiDateTime(DS.fetched_at).match(/\d\d:\d\d น\.$/); return m ? 'ณ เวลา ' + m[0] : ''; }
   function rangeText() { return C.thaiDate(DS.dates[S.i0]) + ' – ' + C.thaiDate(DS.dates[S.i1]); }
   function isFull() { return S.i0 === 0 && S.i1 === DS.dates.length - 1; }
   /** หน่วยบริการตามตัวกรองอำเภอ ประเภท และรายการที่เลือก */
@@ -448,7 +450,7 @@
     var h = title('01', 'ภาพรวมจังหวัดแม่ฮ่องสอน' + (scoped() ? ' (ขอบเขตที่เลือก)' : '')) + '<div class="kpi-grid">' +
       kpi('ลงทะเบียนสะสม (ถึง ' + C.thaiDate(DS.dates[S.i1], true) + ')', n0(m.cumulative), 'คน · ก่อนหักยกเลิก', 'fa-layer-group') +
       kpi('ในช่วงวันที่เลือก', n0(m.value), 'คน · ' + measureText(), 'fa-calendar-days') +
-      kpi('วันสิ้นสุดที่เลือก' + (DS.partial_date && S.i1 === last ? ' (ยังไม่จบวัน)' : ''), n0(S.age < 0 && !S.gender ? today : null), 'คน · ' + C.thaiDate(DS.dates[S.i1]), 'fa-calendar-check') +
+      kpi('วันสิ้นสุดที่เลือก', n0(S.age < 0 && !S.gender ? today : null), 'คน · ' + C.thaiDate(DS.dates[S.i1]) + (DS.partial_date && S.i1 === last ? ' ' + atTime() : ''), 'fa-calendar-check') +
       kpi('ลงทะเบียนจริง', n0(m.active), 'คน ในช่วงที่เลือก', 'fa-user-check') +
       kpi('ยกเลิก', n0(m.cancelled), 'คน · ' + p1(m.cancelRate), 'fa-user-xmark') +
       kpi('เฉลี่ยต่อวัน', n1(m.avg), 'คน/วัน (' + m.days + ' วัน)', 'fa-chart-line') +
@@ -467,7 +469,7 @@
     var top = rUnit.slice(0, 10);
     h += card('blue', 'col-6', 'หน่วยบริการ 10 อันดับแรก', '', chart('cTop', { horizontal: true, labels: top.map(function (r) { return r.e.name; }), datasets: [{ label: measureText(), data: top.map(function (r) { return r.v; }), colors: top.map(function (r) { return colorOf(r.e); }) }] }));
     var sr = C.series(sc, DS, flt(), 'daily');
-    h += card('teal', 'col-6', 'แนวโน้มรายวัน' + (DS.partial_date ? ' (วันสุดท้ายยังไม่จบวัน)' : ''), '', chart('cTrend', { type: 'line', labels: sr.map(function (x) { return x.label; }), datasets: [{ label: sc.name, data: sr.map(function (x) { return x.v; }), color: COLORS.province }], fill: true }));
+    h += card('teal', 'col-6', 'แนวโน้มรายวัน' + (DS.partial_date ? ' (วันสุดท้าย ' + atTime() + ')' : ''), '', chart('cTrend', { type: 'line', labels: sr.map(function (x) { return x.label; }), datasets: [{ label: sc.name, data: sr.map(function (x) { return x.v; }), color: COLORS.province }], fill: true }));
     if (isFull() && sc.age) {
       h += card('orange', 'col-6', 'ช่วงอายุ', '', chart('cAge', { labels: C.AGES, datasets: [{ label: 'คน', data: ageValues(sc), colors: AGE_COLORS }] }));
       h += card('pink', 'col-6', 'เพศ', '', chart('cSex', { type: 'doughnut', labels: ['ชาย', 'หญิง', 'ไม่ระบุ'], datasets: [{ label: 'เพศ', data: genderValues(sc), colors: ['#3B82F6', '#EC4899', '#94A3B8'] }] }));
@@ -575,7 +577,7 @@
     var tools = '<div class="tools no-print"><b style="margin-right:auto"><label>เดือน <select id="vMonth">' + months.map(function (m) { return opt(m, monthName(m), m === month); }).join('') + '</select></label></b>' +
       '<button class="source-btn btn-xlsx" data-x="xlsx:tCal">Excel</button><button class="source-btn" data-x="csv:tCal">CSV</button><button class="source-btn" data-x="json:tCal">JSON</button><button class="source-btn" data-x="copy:tCal">คัดลอก</button></div>';
     return card('purple', 'col-12', title2, sub, tools + legend + '<div class="heat-wrap"><table class="heat"><thead>' + head + '</thead><tbody>' + body + '</tbody><tfoot>' + foot + '</tfoot></table></div>' +
-      '<p class="method">หัวตารางสีอ่อน = เสาร์–อาทิตย์' + (partial ? ' · * วันที่ยังไม่จบวัน' : '') + ' · คอลัมน์รวมและแถวรวมนับเฉพาะเดือนที่เลือก</p>');
+      '<p class="method">หัวตารางสีอ่อน = เสาร์–อาทิตย์' + (partial ? ' · * ข้อมูล ' + atTime() : '') + ' · คอลัมน์รวมและแถวรวมนับเฉพาะเดือนที่เลือก</p>');
   }
 
   /** ข้อมูลแยกรายวันรายอำเภอ มีช่วงวันที่ของตัวเอง (ไม่ผูกกับเดือนของปฏิทิน) */
@@ -742,7 +744,7 @@
     var labels = series.length ? series[0].map(function (x) { return x.label; }) : [];
     var modes = [['daily', 'รายวัน'], ['weekly', 'รายสัปดาห์'], ['monthly', 'รายเดือน'], ['cumulative', 'ยอดสะสม (นับจากวันเริ่มที่เลือก)'], ['ma7', 'ค่าเฉลี่ยเคลื่อนที่ 7 วัน']];
     h += '<div class="tools no-print"><label>มุมมอง <select id="vTrend">' + modes.map(function (m) { return opt(m[0], m[1], mode === m[0]); }).join('') + '</select></label><label>ชนิดกราฟ <select id="vChartType">' + [['line', 'เส้น'], ['area', 'พื้นที่'], ['bar', 'แท่ง']].map(function (m) { return opt(m[0], m[1], view.chartType === m[0]); }).join('') + '</select></label></div><div class="main-grid">';
-    h += card('teal', 'col-12', modes.filter(function (m) { return m[0] === mode; })[0][1], 'เลือกหน่วยงานเปรียบเทียบได้ที่ตัวกรองกลาง · ' + rangeText() + (DS.partial_date && S.i1 === DS.dates.length - 1 ? ' · วันสุดท้ายเป็น Partial Day' : ''),
+    h += card('teal', 'col-12', modes.filter(function (m) { return m[0] === mode; })[0][1], 'เลือกหน่วยงานเปรียบเทียบได้ที่ตัวกรองกลาง · ' + rangeText() + (DS.partial_date && S.i1 === DS.dates.length - 1 ? ' · วันสุดท้ายเป็นข้อมูล ' + atTime() : ''),
       chart('cTr', { type: view.chartType === 'bar' ? 'bar' : 'line', fill: view.chartType === 'area', decimals: mode === 'ma7', height: 380, labels: labels, datasets: ents.map(function (e, i) { return { label: e.name + (e.id === S.base ? ' (Baseline)' : ''), data: series[i].map(function (x) { return x.v; }), color: e.id === S.base ? COLORS.base : PALETTE[i % PALETTE.length] }; }) }) +
       table('tTrend', 'ข้อมูลแนวโน้ม', [T('ช่วงเวลา')].concat(ents.map(function (e) { return N(e.name, mode === 'ma7' ? n1 : n0); })), labels.map(function (l, j) { return [l].concat(series.map(function (s) { return s[j].v; })); })));
     // สถิติ
@@ -869,7 +871,7 @@
     var txt = [pTotal(sc), pUnits(units), pAge(sc), pTrend(sc)].filter(Boolean);
     opText = txt; opKpis = [['ช่วงที่เลือก', n0(m.value), 'คน'], ['ลงทะเบียนจริง', n0(m.active), 'คน'], ['ยกเลิก', n0(m.cancelled), p1(m.cancelRate)], ['เฉลี่ยต่อวัน', n1(m.avg), 'คน/วัน'], ['เทียบฐาน', p1(cmp.pctOfBase), b.name + ' ' + n0(V(b)) + ' คน']];
     h += '<div class="op-stage"><div class="onepage ' + (view.layout === 'p169' ? '' : view.layout) + '" id="onepage">' +
-      '<div class="op-h"><div><b>Dashboard Monitor HEALTH CHECKUP 2570 จังหวัดแม่ฮ่องสอน</b><br>' + esc(sc.name) + ' · ' + esc(measureText()) + '</div><div>ข้อมูล ' + esc(rangeText()) + '<br>อัปเดต ' + esc(C.thaiDateTime(DS.fetched_at)) + (DS.partial_date && S.i1 === DS.dates.length - 1 ? '<br>วันสุดท้ายยังไม่จบวัน' : '') + '</div></div>' +
+      '<div class="op-h"><div><b>Dashboard Monitor HEALTH CHECKUP 2570 จังหวัดแม่ฮ่องสอน</b><br>' + esc(sc.name) + ' · ' + esc(measureText()) + '</div><div>ข้อมูล ' + esc(rangeText()) + '<br>อัปเดต ' + esc(C.thaiDateTime(DS.fetched_at)) + (DS.partial_date && S.i1 === DS.dates.length - 1 ? '<br>วันสุดท้าย ' + atTime() : '') + '</div></div>' +
       '<div class="op-kpis">' + k('ช่วงที่เลือก', n0(m.value), 'คน') + k('ลงทะเบียนจริง', n0(m.active), 'คน') + k('ยกเลิก', n0(m.cancelled), p1(m.cancelRate)) + k('เฉลี่ยต่อวัน', n1(m.avg), 'คน/วัน') + k('เทียบฐาน', p1(cmp.pctOfBase), b.name + ' ' + n0(V(b)) + ' คน') + '</div>' +
       '<div class="op-tt">' + totalsList().slice(0, 1).map(function (x) { return '<span><b>' + esc(x.name) + '</b> ก่อนหักยกเลิก ' + n0(x.m.total) + ' · จริง <em class="tt-a">' + n0(x.m.active) + '</em> · ยกเลิก <em class="tt-c">' + n0(x.m.cancelled) + '</em> คน</span>'; }).join('') + '</div>' +
       '<div class="op-grid">' +
@@ -1043,7 +1045,7 @@
       network: 'เครือข่ายบริการสุขภาพจังหวัดแม่ฮ่องสอน', title: 'รายงานความก้าวหน้า', subtitle: 'ลงทะเบียนตรวจสุขภาพ', highlight: 'ของขวัญปีใหม่',
       asOf: window.HCInfographic.asOf(DS.fetched_at),
       cum: { label: 'ยอดสะสมทั้งหมด', value: cum },
-      day: { label: isToday ? 'ยอดวันนี้' : 'ยอดวันล่าสุดของข้อมูล', value: day(p), note: C.thaiDate(DS.dates[last]) + (DS.partial_date === DS.dates[last] ? ' (ยังไม่จบวัน)' : '') },
+      day: { label: isToday ? 'ยอดวันนี้' : 'ยอดวันล่าสุดของข้อมูล', value: day(p), note: C.thaiDate(DS.dates[last]) + (DS.partial_date === DS.dates[last] ? ' ' + atTime() : '') },
       sex: { male: male, female: female, other: cum === null || male === null || female === null ? 0 : cum - male - female },
       ages: C.AGES.map(function (a, i) { return { label: i === C.AGES.length - 1 ? '60 ปีขึ้นไป' : a + ' ปี', value: p.age && p.age_c ? p.age[i] - p.age_c[i] : null }; }),
       table: { title: 'ข้อมูลแยกตามอำเภอ', nameColumn: 'อำเภอ', columns: cols, rows: rows, total: total },
@@ -1103,7 +1105,7 @@
   }
   function header() {
     var v = C.validate(DS), src = E.units.filter(function (u) { return u.in_source; }).length;
-    var rows = [['ข้อมูล ณ วันที่', C.thaiDate(DS.end) + (DS.partial_date ? ' (ระหว่างวัน)' : '')], ['อัปเดตล่าสุด', C.thaiDateTime(DS.published_at || DS.fetched_at)], ['ช่วงวันที่ที่เลือก', C.thaiDate(DS.dates[S.i0], true) + ' – ' + C.thaiDate(DS.dates[S.i1], true)], ['ฐานเปรียบเทียบ', base().name], ['ความสมบูรณ์ข้อมูล', (v.ok ? 'ผ่านการตรวจ' : 'พบข้อผิดพลาด') + ' · ' + src + '/' + E.units.length + ' หน่วย']];
+    var rows = [['ข้อมูล ณ วันที่', C.thaiDate(DS.end) + (DS.partial_date ? ' ' + atTime() : '')], ['อัปเดตล่าสุด', C.thaiDateTime(DS.published_at || DS.fetched_at)], ['ช่วงวันที่ที่เลือก', C.thaiDate(DS.dates[S.i0], true) + ' – ' + C.thaiDate(DS.dates[S.i1], true)], ['ฐานเปรียบเทียบ', base().name], ['ความสมบูรณ์ข้อมูล', (v.ok ? 'ผ่านการตรวจ' : 'พบข้อผิดพลาด') + ' · ' + src + '/' + E.units.length + ' หน่วย']];
     $('metaBox').innerHTML = rows.map(function (r) { return '<div><span>' + esc(r[0]) + '</span><b>' + esc(r[1]) + '</b></div>'; }).join('');
     $('footBatch').textContent = DS.batch_id || '–';
   }
@@ -1112,7 +1114,7 @@
     $('dataState').textContent = cached ? 'แสดงข้อมูลชุดที่เก็บไว้ในเครื่อง' : 'โหลดข้อมูลสำเร็จ';
     var b = [];
     if (cached) b.push('โหลดข้อมูลล่าสุดไม่ได้ จึงแสดงชุดที่เคยโหลดสำเร็จ');
-    if (ds.partial_date) b.push('ข้อมูลวันที่ ' + C.thaiDate(ds.partial_date) + ' เป็นข้อมูลระหว่างวัน (Partial Day)');
+    if (ds.partial_date) b.push('ข้อมูลวันที่ ' + C.thaiDate(ds.partial_date) + ' ' + atTime());
     $('banners').innerHTML = b.map(function (t) { return '<div class="banner warn"><i class="fa-solid fa-clock"></i><div>' + esc(t) + '</div></div>'; }).join('');
     syncForm(); render();
   }
