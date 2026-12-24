@@ -213,6 +213,8 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
       await gate.fill('#au input[name=email]', 'a@test.local'); await gate.fill('#au input[name=password]', 'x'); await gate.click('#au .au-go');
       await gate.waitForSelector('#au .au-qr img');
       check(await gate.evaluate(() => document.querySelector('#au .au-qr img').src.startsWith('data:image/') && !!document.querySelector('#au input[name=code]')), 'ล็อกอิน 2 ชั้นแสดง QR และช่องกรอกรหัส');
+      check(await gate.locator('#au .au-apps a[href*="play.google.com"], #au .au-apps a[href*="apps.apple.com"]').count() === 2, 'การ์ดล็อกอินมีลิงก์ดาวน์โหลด Google Authenticator');
+      check(await gate.locator('#au-2fa').count() === 0, 'ไม่มีปุ่มยืนยันตัวตน 2 ชั้นในแถบเครื่องมือ');
       await gate.unroute('https://script.google.com/**');
     }
   }
