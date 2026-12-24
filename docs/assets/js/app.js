@@ -885,7 +885,7 @@
       (isFull() && sc.age ? mini('กลุ่มอายุ', 'oA', { labels: C.AGES, datasets: [{ label: 'คน', data: ageValues(sc), colors: AGE_COLORS }] }) : '<div class="op-card"><h4>กลุ่มอายุ</h4>ไม่มีข้อมูลแยกตามช่วงวันที่บางส่วน</div>') +
       mini('จริงเทียบยกเลิก', 'oS', { labels: ['จริง', 'ยกเลิก'], datasets: [{ label: 'คน', data: [m.active, m.cancelled], colors: ['#10B981', '#EF4444'] }] }) +
       '<div class="op-card"><h4>ประเด็นสำคัญ</h4><ul>' + txt.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></div></div>' +
-      '<div class="op-f"><span><b>พัฒนาโดย กลุ่มงานดิจิทัล สสจ.แม่ฮ่องสอน และกลุ่มงานประกันสุขภาพยุทธศาสตร์ โรงพยาบาลแม่สะเรียง</b></span><span>' + SOURCES.map(esc).join('<br>') + '</span></div></div></div>';
+      '<div class="op-f"><span><b>พัฒนาโดย กลุ่มงานประกันสุขภาพยุทธศาสตร์ โรงพยาบาลแม่สะเรียง</b></span><span>' + SOURCES.map(esc).join('<br>') + '</span></div></div></div>';
     return h;
   }
   var opText = [], opKpis = [];
@@ -1010,7 +1010,7 @@
   function meta(range, measure) {
     return [['Dashboard Monitor HEALTH CHECKUP 2570 จังหวัดแม่ฮ่องสอน'], ['ช่วงวันที่', range || rangeText()], ['ตัวชี้วัด', measure || measureText()], ['ฐานเปรียบเทียบ', base().name],
       ['อำเภอ', S.districts.join(', ') || 'ทั้งหมด'], ['หน่วยบริการ', S.units.join(', ') || 'ทั้งหมด'], ['ประเภท', S.type || 'ทั้งหมด'],
-      ['พัฒนาโดย กลุ่มงานดิจิทัล สสจ.แม่ฮ่องสอน และกลุ่มงานประกันสุขภาพยุทธศาสตร์ โรงพยาบาลแม่สะเรียง'], []];
+      ['พัฒนาโดย กลุ่มงานประกันสุขภาพยุทธศาสตร์ โรงพยาบาลแม่สะเรียง'], []];
   }
   function matrix(t) {
     return [t.cols.map(function (c) { return c.t; })].concat(t.rows.map(function (r) {
@@ -1160,7 +1160,7 @@
   }
   function start(ds, cached) {
     DS = ds; window.DATA = { updatedAt: C.thaiDateTime(ds.fetched_at) };
-    window.SITE = { title: 'Dashboard Monitor HEALTH CHECKUP 2570 จังหวัดแม่ฮ่องสอน', credit: 'พัฒนาโดย กลุ่มงานดิจิทัล สสจ.แม่ฮ่องสอน และกลุ่มงานประกันสุขภาพยุทธศาสตร์ โรงพยาบาลแม่สะเรียง' };
+    window.SITE = { title: 'Dashboard Monitor HEALTH CHECKUP 2570 จังหวัดแม่ฮ่องสอน', credit: 'พัฒนาโดย กลุ่มงานประกันสุขภาพยุทธศาสตร์ โรงพยาบาลแม่สะเรียง' };
     E = C.entities(ds); S = defaults();
     $('dataState').textContent = cached ? 'แสดงข้อมูลชุดที่เก็บไว้ในเครื่อง' : 'โหลดข้อมูลสำเร็จ';
     var b = [];
