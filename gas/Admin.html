@@ -46,7 +46,7 @@ var TM=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย
 // วันที่แสดงเป็น วัน เดือน ปี พ.ศ. (ค่าที่มีเวลาแปลงเป็นเวลาไทย)
 function th(v){var s=String(v==null?'':v),time='';if(/^\d{4}-\d\d-\d\dT/.test(s)){var t=new Date(s).getTime();if(isFinite(t)){s=new Date(t+25200000).toISOString();time=' '+s.slice(11,16)+' น.'}}var m=s.match(/^(\d{4})-(\d\d)-(\d\d)/);return m?Number(m[3])+' '+TM[m[2]-1]+' '+(Number(m[1])+543)+time:s}
 function put(id,node){$(id).textContent='';$(id).appendChild(node)}
-var SITE_NAMES={province:'หน้าจังหวัดแม่ฮ่องสอน',maesariang:'หน้าอำเภอแม่สะเรียง'};
+var SITE_NAMES={province:'หน้าจังหวัดแม่ฮ่องสอน',maesariang:'หน้าอำเภอแม่สะเรียง','maesariang-v2':'หน้าอำเภอแม่สะเรียง Version2'};
 function sites(all){var box=$('sites');box.textContent='';Object.keys(SITE_NAMES).forEach(function(k){
   var s=all[k],card=el('div'),h=el('h3',SITE_NAMES[k]),badge=el('span',s.open?'เปิดอยู่':'ปิดปรับปรุง'),msg=el('textarea'),btn=el('button',s.open?'ปิดปรับปรุง':'เปิดเว็บไซต์');
   card.className='site';card.dataset.site=k;badge.className=s.open?'badge':'badge off';h.appendChild(badge);

@@ -132,6 +132,10 @@ test('เปิด/ปิดเว็บ: ต้องมีสิทธิ์ �
   const file = JSON.parse(state.github);
   assert.strictEqual(file.open, false); assert.strictEqual(file.message.length, 300); assert.match(file.updated_at, /\+07:00$/);
   assert.strictEqual(all.province.open, true);
+  ctx.apiSetSite('maesariang-v2', false, '');
+  assert.match(state.githubUrl, /site-status-maesariang-v2\.json$/);
+  assert.strictEqual(ctx.apiSiteStatus()['maesariang-v2'].open, false);
+  assert.throws(() => ctx.apiSetSite('toString', false, ''), /ชื่อเว็บไซต์/);
   assert.strictEqual(ctx.apiSiteStatus().maesariang.open, false);
 });
 test('เปิด/ปิดเว็บ: GitHub ล้มเหลวหรือยังไม่ตั้งค่า สถานะไม่เปลี่ยน', () => {

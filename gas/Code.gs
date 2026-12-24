@@ -20,8 +20,8 @@ function apiStatus() {
     collector: HtmlService.createHtmlOutputFromFile('Collector').getContent()
   };
 }
-/** สถานะเปิด/ปิดการเผยแพร่ของสองเว็บ ไฟล์สถานะอยู่ใน repo จังหวัดทั้งคู่ */
-var SITES = { province: 'docs/data/site-status-province.json', maesariang: 'docs/data/site-status-maesariang.json' };
+/** สถานะเปิด/ปิดการเผยแพร่ของแต่ละเว็บ ไฟล์สถานะอยู่ใน repo จังหวัดทั้งหมด */
+var SITES = { province: 'docs/data/site-status-province.json', maesariang: 'docs/data/site-status-maesariang.json', 'maesariang-v2': 'docs/data/site-status-maesariang-v2.json' };
 function siteStatus_() {
   var saved = JSON.parse(prop_('SITE_STATUS') || '{}'), out = {};
   Object.keys(SITES).forEach(function (k) { out[k] = saved[k] || { open: true, message: '', updated_at: '' }; });
@@ -30,7 +30,7 @@ function siteStatus_() {
 function apiSiteStatus() { requireAdmin_(); return siteStatus_(); }
 function apiSetSite(site, open, message) {
   var user = requireAdmin_();
-  if (site !== 'province' && site !== 'maesariang') throw new Error('ชื่อเว็บไซต์ไม่ถูกต้อง');
+  if (!Object.prototype.hasOwnProperty.call(SITES, site)) throw new Error('ชื่อเว็บไซต์ไม่ถูกต้อง');
   if (typeof open !== 'boolean') throw new Error('สถานะต้องเป็น true หรือ false');
   if (!prop_('GITHUB_TOKEN') || !prop_('GITHUB_REPO')) throw new Error('ยังไม่ตั้งค่า GitHub จึงเปลี่ยนสถานะเว็บไม่ได้');
   var lock = LockService.getScriptLock();
