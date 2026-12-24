@@ -180,6 +180,14 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
     await gate.unroute('https://script.google.com/**');
   }
   await gate.evaluate(() => localStorage.removeItem('ms-v2-session'));
+  // บังคับล็อกอิน: login_required = true แสดงหน้าล็อกอิน; false หรือไม่มีฟิลด์เข้าได้สาธารณะ
+  for (const need of [true, false]) {
+    await gate.unroute('**/data/site-status-province.json*');
+    await gate.route('**/data/site-status-province.json*', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ open: true, login_required: need }) }));
+    await gate.goto(base); await gate.waitForSelector('table.heat', { state: 'attached' }); await gate.waitForTimeout(800);
+    check(await gate.evaluate(n => !!document.querySelector('#au input[name=password]') === n, need), need ? 'บังคับล็อกอินแล้วแสดงหน้าล็อกอิน' : 'ไม่บังคับล็อกอิน เข้าดูได้สาธารณะ');
+    if (need) await gate.screenshot({ path: path.join(shots, 'login-required.png') });
+  }
   await gate.unroute('**/data/site-status-province.json*');
   await gate.goto(base); await gate.waitForSelector('table.heat');
   check(await gate.evaluate(() => !document.getElementById('sg')), 'เปิดเว็บแล้วแสดง Dashboard ตามปกติ');

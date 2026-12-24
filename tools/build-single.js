@@ -6,6 +6,7 @@ let html = d('index.html')
   .replace('<link rel="stylesheet" href="assets/css/style.css">', () => '<style>' + d('assets/css/style.css') + '</style>')
   .replace('<link rel="stylesheet" href="assets/css/infographic.css">', () => '<style>' + d('assets/css/infographic.css') + '</style>')
   .replace(/<script src="(config\.js|assets\/js\/[a-z]+\.js)" defer><\/script>\n/g, '')
+  .replace(/<script src="assets\/js\/auth\.js[\s\S]*?<\/script>\n/, '') // ไฟล์ออฟไลน์ไม่มีล็อกอิน
   .replace(/<!-- ปิดปรับปรุงเว็บ[^\n]*\n<script src="assets\/js\/site-gate\.js[\s\S]*?<\/script>\n/, '') // ไฟล์ออฟไลน์ไม่มีประตูปิดปรับปรุง
   .replace('</body>', () => '<script type="application/json" id="embedded-data">' + d('data/public-summary.json').replace(/</g, '\\u003c') + '</script>\n' +
     '<script>addEventListener("DOMContentLoaded",function(){});</script>\n</body>');
