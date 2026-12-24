@@ -30,6 +30,14 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
   check(await page.isHidden('#fStart-none, .fb-main') && await page.evaluate(() => document.querySelector('table.heat').getBoundingClientRect().top < window.innerHeight * 0.75), 'หน้า Monitor ย่อตัวกรองและเห็นปฏิทินทันที');
   await page.click('#filterToggle'); check(await page.isVisible('.fb-main'), 'กดแสดงตัวกรองได้'); await page.click('#filterToggle');
   await page.evaluate(() => { location.hash = 'exec'; }); await page.waitForSelector('.kpi-value');
+  check(await page.evaluate(() => { const ds = document.querySelector('#sec-exec'), ig = document.getElementById('igShot'), n = s => Number(s.replace(/,/g, '')); const rows = ig.querySelectorAll('.ig-table tbody tr'); const sum = [...rows].reduce((t, r) => t + n(r.cells[2].textContent), 0); return ds.firstElementChild.contains(ig) && ig.querySelectorAll('.ig-age').length === 7 && rows.length === 7 && sum === n(ig.querySelector('.ig-table tfoot td').textContent); }), 'อินโฟกราฟิกอยู่บนสุดของภาพรวม มี 7 กลุ่มอายุ 7 อำเภอ ยอดรวมตรง');
+  await (await page.$('#igShot')).screenshot({ path: path.join(shots, 'infographic.png') });
+  { const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#igSave')]); check(dl.suggestedFilename().endsWith('.png'), 'บันทึกอินโฟกราฟิกเป็นรูปได้');
+    await dl.saveAs(path.join(shots, 'infographic-export.png')); }
+  await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(400);
+  check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector('.ig-scroll').scrollWidth <= document.querySelector('.ig-scroll').clientWidth + 1), 'อินโฟกราฟิกบนมือถือไม่ล้นจอ');
+  await (await page.$('#igShot')).screenshot({ path: path.join(shots, 'infographic-mobile.png') });
+  await page.setViewportSize({ width: 1440, height: 1000 }); await page.waitForTimeout(300);
   const tabs = ['monitor', 'exec', 'region', 'district', 'facility', 'ranking', 'type', 'trend', 'age', 'gender', 'status', 'cross', 'onepage', 'data', 'quality'];
   for (const t of tabs) {
     await page.evaluate(t => { location.hash = t; }, t); await page.waitForSelector('#sec-' + t);
@@ -88,7 +96,7 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
   check(await page.getAttribute('#districtLink', 'href') === 'https://health-checkup-mrh70.datamindsets.net/' && await page.isVisible('#districtLink'), 'มีปุ่มลิงก์ Dashboard แม่สะเรียง');
   await page.evaluate(() => { location.hash = 'monitor'; }); await page.waitForSelector('#sec-monitor table.heat');
   const cal = await page.evaluate(() => ({ rows: [...document.querySelectorAll('table.heat tbody tr')].length, foot: [...document.querySelector('table.heat tfoot tr').children].map(c => c.textContent) }));
-  check(cal.rows === 7 && cal.foot[0] === 'รวมทั้งจังหวัด' && cal.foot[1] === (ds.province.total - ds.province.cancelled).toLocaleString('en-US'), 'ปฏิทินรายวันมี 7 อำเภอและยอดรวมตรงกับยอดจริงของจังหวัด');
+  check(cal.rows === 7 && cal.foot[0] === 'รวมทั้งจังหวัด' && cal.foot[1] === ds.units.filter(u => u.in_source).reduce((s, u) => s + u.total - u.cancelled, 0).toLocaleString('en-US'), 'ปฏิทินรายวันมี 7 อำเภอและยอดรวมตรงกับผลรวมยอดจริงของหน่วยบริการ');
   const calDl = page.waitForEvent('download'); await page.click('#sec-monitor [data-x="csv:tCal"]');
   check(fs.readFileSync(await (await calDl).path(), 'utf8').includes('รวมทั้งจังหวัด'), 'ส่งออกปฏิทินรายวันได้');
   await page.evaluate(() => { location.hash = 'monitor'; }); await page.waitForSelector('#vMonth');

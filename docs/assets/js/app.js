@@ -1024,12 +1024,42 @@
         list.map(function (x) { return [x.name, x.m.total, x.m.active, x.m.cancelled, x.m.cancelRate]; })) + '</section>';
   }
 
+  // ------------------------------------------------------------ อินโฟกราฟิกสรุป: ยอดจริง (หักยกเลิก) สะสมทั้งจังหวัด ไม่ขึ้นกับตัวกรอง
+  function infoCard() {
+    var last = DS.dates.length - 1, p = E.province;
+    var net = function (a, c) { return a === null || a === undefined || c === null || c === undefined ? null : a - c; };
+    var day = function (e) { return e.d && e.dc ? net(e.d[last], e.dc[last]) : null; };
+    var isToday = DS.dates[last] === new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
+    var dayShort = isToday ? 'วันนี้' : 'วันล่าสุด';
+    var rows = E.districts.map(function (e) {
+      return { name: 'อำเภอ' + e.district, cells: [net(e.total, e.cancelled), day(e), net(e.male, e.male_c), net(e.female, e.female_c)] };
+    }).sort(function (a, b) { return (b.cells[0] === null ? -1 : b.cells[0]) - (a.cells[0] === null ? -1 : a.cells[0]); });
+    var total = [0, 1, 2, 3].map(function (i) { return rows.every(function (r) { return r.cells[i] === null; }) ? null : rows.reduce(function (s, r) { return s + (r.cells[i] || 0); }, 0); });
+    var cum = net(p.total, p.cancelled), male = net(p.male, p.male_c), female = net(p.female, p.female_c);
+    var foot = ['ยอดลงทะเบียนจริง (หักยกเลิกแล้ว) ' + C.thaiDate(DS.dates[0]) + ' – ' + C.thaiDate(DS.dates[last]) + ' ไม่ขึ้นกับตัวกรอง', 'ที่มา: ' + C.SOURCE_URL];
+    if (total[0] !== cum) foot.unshift('ผลรวมรายอำเภอ ' + n0(total[0]) + ' คน ต่างจากยอดจังหวัดของต้นทาง ' + n0(cum) + ' คน');
+    var cols = ['สะสม (คน)', dayShort + ' (คน)', 'ชาย (คน)', 'หญิง (คน)'];
+    var html = window.HCInfographic.render({
+      network: 'เครือข่ายบริการสุขภาพจังหวัดแม่ฮ่องสอน', title: 'รายงานความก้าวหน้า', subtitle: 'ลงทะเบียนตรวจสุขภาพ', highlight: 'ของขวัญปีใหม่',
+      asOf: window.HCInfographic.asOf(DS.fetched_at),
+      cum: { label: 'ยอดสะสมทั้งหมด', value: cum },
+      day: { label: isToday ? 'ยอดวันนี้' : 'ยอดวันล่าสุดของข้อมูล', value: day(p), note: C.thaiDate(DS.dates[last]) + (DS.partial_date === DS.dates[last] ? ' (ยังไม่จบวัน)' : '') },
+      sex: { male: male, female: female, other: cum === null || male === null || female === null ? 0 : cum - male - female },
+      ages: C.AGES.map(function (a, i) { return { label: i === C.AGES.length - 1 ? '60 ปีขึ้นไป' : a + ' ปี', value: p.age && p.age_c ? p.age[i] - p.age_c[i] : null }; }),
+      table: { title: 'ข้อมูลแยกตามอำเภอ', nameColumn: 'อำเภอ', columns: cols, rows: rows, total: total },
+      foot: foot
+    });
+    return '<div class="main-grid ig-grid"><article class="card col-12 ig-card"><div class="tools no-print"><button type="button" class="source-btn" id="igSave"><i class="fa-solid fa-image"></i> บันทึกเป็นรูป</button></div>' + html +
+      dataBox('ig_district', 'สรุปลงทะเบียนจริงรายอำเภอ', [T('อำเภอ')].concat(cols.map(function (c) { return N(c); })), rows.map(function (r) { return [r.name].concat(r.cells); })) + '</article></div>';
+  }
+
   /** สร้าง HTML ของหนึ่งแท็บ พร้อมลงทะเบียนตารางทั้งหมดไว้สำหรับส่งออก */
   function build(tab) {
     buildTab = tab; analysisNo = 0; kpiRows = [];
     var html = RENDER[tab]();
     if (kpiRows.length) html = html.replace('<div class="main-grid">', function (m) { return dataBox('k_' + tab, 'ตัวชี้วัดสรุป ' + tabName(tab), [T('ตัวชี้วัด'), T('ค่า'), T('หน่วย / รายละเอียด')], kpiRows) + m; });
-    return tab === 'monitor' ? html : html.replace('</h2>', function (m) { return m + totalsPanel(tab); });
+    if (tab !== 'monitor') html = html.replace('</h2>', function (m) { return m + totalsPanel(tab); });
+    return tab === 'exec' ? infoCard() + html : html; // อินโฟกราฟิกอยู่บนสุดของแท็บภาพรวม
   }
   /** ตารางของทุกแท็บตามตัวกรองปัจจุบัน (สำหรับปุ่มส่งออกทั้งหมด) */
   function allTables() {
@@ -1052,6 +1082,8 @@
     Array.prototype.forEach.call($('content').querySelectorAll('[data-pager]'), function (b) { paginate(b.dataset.pager); });
     Array.prototype.forEach.call($('content').querySelectorAll('select[data-period],select[data-daily]'), window.thaiDatePicker);
     queue.forEach(function (q) { drawChart(q.id, q.cfg); });
+    var save = $('igSave');
+    if (save) save.onclick = function () { window.HCInfographic.savePng('igShot', 'health-checkup-2570-summary.png'); };
     document.body.setAttribute('data-tab', tab);
     navRender(tab);
     header();

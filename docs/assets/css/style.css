@@ -349,3 +349,6 @@ table.heat thead th.we{background:#FFE4E6;color:#BE123C}
 table.heat thead th:nth-child(2){background:#C2410C;color:#fff}
 table.heat tbody td.sumcol{background:linear-gradient(135deg,#FDBA74,#FB923C);color:#431407;font-size:1.05rem}
 table.heat tfoot td.sumcol{background:#134E4A}
+
+/* อินโฟกราฟิก: ไม่ให้ช่วงอายุตัดบรรทัด */
+.ig-age p>span{white-space:nowrap}
