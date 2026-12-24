@@ -34,7 +34,7 @@
   async function get(path, params) {
     var url = BASE + path + (params ? '?' + new URLSearchParams(params) : '');
     for (var i = 0; ; i++) {
-      var r = await fetch(url, { credentials: 'include' });
+      var r = await fetch(url, { credentials: 'include', cache: 'no-store' });
       if (r.ok) { var j = await r.json(); if (j.result) return j.result; }
       if (r.status === 401) throw new Error('ยังไม่ได้ล็อกอินหรือหมดเวลา กรุณาล็อกอินใหม่');
       if (i >= 2) throw new Error('ดึงข้อมูลไม่สำเร็จ (HTTP ' + r.status + ')');
@@ -42,6 +42,16 @@
     }
   }
   function slim(res) { return { as_of: res.as_of, registered: res.registered, gender: res.gender, age_groups: res.age_groups, days: res.trend.days }; }
+  // เงื่อนไขเดียวกับการตรวจของหลังบ้าน (shared/core.js) ใช้เลือกรายการที่ต้องดึงซ้ำเท่านั้น ไม่แก้ตัวเลข
+  function mismatch(e) {
+    var r = e.registered || {}, g = e.gender || {};
+    var total = Number(r.total);
+    function add(list) { return list.reduce(function (s, x) { return s + Number(x.count); }, 0); }
+    if (e.level === 'unit' && Number(r.cancelled) > total) return true;
+    if (Number((g.male || {}).count) + Number((g.female || {}).count) > total) return true;
+    if (e.age_groups && e.age_groups.length && add(e.age_groups) !== total) return true;
+    return !!e.days && add(e.days) !== total;
+  }
   try {
     box.textContent = 'กำลังอ่านรายชื่อหน่วยบริการ…';
     var areas = await get('/areas'), hospitals = await get('/hospitals');
@@ -51,15 +61,27 @@
     areas.provinces.filter(function (p) { return p.area === AREA; }).forEach(function (p) { jobs.push({ level: 'province', name: p.name, p: { province: p.name } }); });
     mine.forEach(function (h) { jobs.push({ level: 'unit', name: h.name, code: h.code, category: h.category, p: { hospital_code: h.code } }); });
     var out = [], next = 0, done = 0;
+    async function pull(job) {
+      var res = await get('', Object.assign({}, range, job.p));
+      return Object.assign({ level: job.level, name: job.name, code: job.code || '', category: job.category || '' }, slim(res));
+    }
     async function worker() {
       while (next < jobs.length) {
         var i = next++, job = jobs[i];
-        var res = await get('', Object.assign({}, range, job.p));
-        out[i] = Object.assign({ level: job.level, name: job.name, code: job.code || '', category: job.category || '' }, slim(res));
+        out[i] = await pull(job);
         box.textContent = progress = 'ดึงข้อมูล ' + (++done) + ' / ' + jobs.length;
       }
     }
     await Promise.all([worker(), worker(), worker()]);
+    // ยอดของหน่วยใดไม่ตรงกันเอง ให้ดึงเฉพาะหน่วยนั้นใหม่ ไม่เกิน 3 รอบ ถ้ายังไม่ตรงส่งตามจริงให้หลังบ้านตรวจ
+    for (var round = 1; round <= 3; round++) {
+      var again = [];
+      out.forEach(function (e, i) { if (e.level !== 'region' && mismatch(e)) again.push(i); });
+      if (!again.length) break;
+      box.textContent = progress = 'ยอดไม่ตรง ' + again.length + ' หน่วย กำลังดึงซ้ำ รอบที่ ' + round + ' / 3';
+      await new Promise(function (ok) { setTimeout(ok, 3000 * round); });
+      for (var m = 0; m < again.length; m++) out[again[m]] = await pull(jobs[again[m]]);
+    }
     var raw = { format: 'hc2570-raw', version: 1, fetched_at: new Date().toISOString(), start: start, end: end, province: PROVINCE, area: AREA, entities: out };
     window.HC_RAW = raw;
     if (admin) {
