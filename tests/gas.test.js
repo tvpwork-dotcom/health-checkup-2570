@@ -147,3 +147,23 @@ test('เปิด/ปิดเว็บ: GitHub ล้มเหลวหรื�
   assert.strictEqual(ctx.apiSiteStatus().province.open, true);
   assert.strictEqual(state.props.SITE_STATUS, undefined);
 });
+
+test('บังคับล็อกอิน: ค่าเริ่มต้นปิด ต้องมีสิทธิ์ และไม่ทับสถานะเปิดปิด', () => {
+  const { ctx, state } = env();
+  Object.assign(state.props, { GITHUB_TOKEN: 't', GITHUB_REPO: 'a/b' });
+  assert.strictEqual(Object.values(ctx.apiSiteStatus()).every(s => s.login_required === false), true);
+  state.user = 'x@test.local';
+  assert.throws(() => ctx.apiSetLogin('province', true));
+  state.user = 'owner@test.local';
+  assert.throws(() => ctx.apiSetLogin('province', 'true'), /true หรือ false/);
+  assert.throws(() => ctx.apiSetLogin('other', true), /ชื่อเว็บไซต์/);
+  ctx.apiSetSite('province', false, 'ปรับปรุง');
+  ctx.apiSetLogin('province', true);
+  let file = JSON.parse(state.github);
+  assert.deepStrictEqual([file.open, file.message, file.login_required], [false, 'ปรับปรุง', true]);
+  ctx.apiSetSite('province', true, '');
+  assert.strictEqual(JSON.parse(state.github).login_required, true);
+  state.githubFail = true;
+  assert.throws(() => ctx.apiSetLogin('province', false), /ไม่สำเร็จ/);
+  assert.strictEqual(ctx.apiSiteStatus().province.login_required, true);
+});

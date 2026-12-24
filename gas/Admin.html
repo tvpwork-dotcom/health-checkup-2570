@@ -12,12 +12,13 @@ th,td{border-bottom:1px solid #EEF2F7;padding:5px 8px;text-align:left}.scroll{ma
 #bar{height:8px;border-radius:4px;background:#E2E8F0;margin-top:8px}#bar i{display:block;height:100%;width:0;border-radius:4px;background:#10B981;transition:width .3s}
 #sites{display:flex;flex-wrap:wrap;gap:12px}.site{flex:1 1 320px;border:1px solid #E2E8F0;border-radius:12px;padding:12px}.site h3{margin:0 0 8px;font-size:.98rem}
 .badge{display:inline-block;margin-left:8px;padding:1px 10px;border-radius:99px;font-size:.8rem;background:#DCFCE7;color:#166534}.badge.off{background:#FFEDD5;color:#9A3412}
+.login{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding-top:10px;border-top:1px dashed #E2E8F0}.login .badge{margin:0}.site button.lg{background:#475569}
 .site textarea{width:100%;box-sizing:border-box;resize:vertical;margin-bottom:8px}.site button.close{background:#EA580C}.note{margin:8px 0 0;font-size:.82rem;color:#64748B}
 </style></head><body><main>
 <header><h1>ระบบผู้ดูแล HEALTH CHECKUP 2570</h1><div id="who">กำลังโหลด…</div></header>
 <div id="msg"></div>
 <section id="siteBox"><h2>เปิด/ปิดการเผยแพร่เว็บไซต์</h2><div id="sites">กำลังโหลด…</div>
-<p class="note">ปิดปรับปรุงเป็นการซ่อนหน้าจอ ไฟล์ข้อมูลสรุปที่เผยแพร่แล้วยังเปิดอ่านได้</p></section>
+<p class="note">ปิดปรับปรุงและบังคับล็อกอินเป็นการกั้นที่หน้าจอ ไฟล์ข้อมูลสรุปที่เผยแพร่แล้วยังเปิดอ่านได้ ก่อนบังคับล็อกอินควรลองลงทะเบียนและเข้าสู่ระบบให้ผ่านก่อน</p></section>
 <section><h2>1. อัปเดตข้อมูลจาก Doctor Assist</h2>
 <ol><li>ติดตั้งครั้งเดียว: เปิด <a href="https://health-checkup-mhs70.datamindsets.net/install.html" target="_blank">หน้าติดตั้งปุ่ม "ดึง HC2570"</a> แล้วลากปุ่มไปวางบนแถบบุ๊กมาร์ก</li>
 <li>เปิด <a href="https://doctor-assist.moph.go.th/dashboard/health-check" target="_blank">Doctor Assist</a> ล็อกอิน แล้วกดปุ่ม "ดึง HC2570"</li>
@@ -58,6 +59,13 @@ function sites(all){var box=$('sites');box.textContent='';Object.keys(SITE_NAMES
     var r=google.script.run.withSuccessHandler(function(a){sites(a);say('บันทึกแล้ว: '+SITE_NAMES[k]+(open?' เปิดเว็บไซต์':' ปิดปรับปรุง')+' หน้าเว็บจะเปลี่ยนภายในประมาณ 1-2 นาที')}).withFailureHandler(function(e){btn.disabled=false;say('ไม่สำเร็จ: '+e.message)});
     r.apiSetSite(k,open,open?'':msg.value)};
   card.appendChild(h);card.appendChild(msg);if(!s.open&&s.message)card.appendChild(el('p','ข้อความที่แสดง: '+s.message));card.appendChild(btn);
+  var lg=el('div'),lb=el('span',s.login_required?'ต้องล็อกอิน':'เข้าได้สาธารณะ'),lbtn=el('button',s.login_required?'เลิกบังคับล็อกอิน':'บังคับล็อกอิน');
+  lg.className='login';lb.className=s.login_required?'badge off':'badge';lbtn.className='lg';
+  lbtn.onclick=function(){var need=!s.login_required;
+    if(!confirm((need?'บังคับล็อกอินก่อนดู':'เลิกบังคับล็อกอิน ')+SITE_NAMES[k]+' ใช่ไหม'+(need?'\n\nผู้ที่ยังไม่ได้รับอนุมัติเป็นสมาชิกจะดูเว็บไม่ได้ ควรลองลงทะเบียนและเข้าสู่ระบบให้ผ่านก่อน':'')))return;
+    lbtn.disabled=true;
+    google.script.run.withSuccessHandler(function(a){sites(a);say('บันทึกแล้ว: '+SITE_NAMES[k]+(need?' บังคับล็อกอิน':' เข้าได้สาธารณะ')+' หน้าเว็บจะเปลี่ยนภายในประมาณ 1-2 นาที')}).withFailureHandler(function(e){lbtn.disabled=false;say('ไม่สำเร็จ: '+e.message)}).apiSetLogin(k,need)};
+  lg.appendChild(lb);lg.appendChild(lbtn);card.appendChild(lg);
   if(s.updated_at)card.appendChild(el('p','เปลี่ยนล่าสุด '+th(s.updated_at))).className='note';
   box.appendChild(card)})}
 function load(){run('apiStatus',function(s){

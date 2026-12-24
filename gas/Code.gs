@@ -24,25 +24,43 @@ function apiStatus() {
 var SITES = { province: 'docs/data/site-status-province.json', maesariang: 'docs/data/site-status-maesariang.json', 'maesariang-v2': 'docs/data/site-status-maesariang-v2.json' };
 function siteStatus_() {
   var saved = JSON.parse(prop_('SITE_STATUS') || '{}'), out = {};
-  Object.keys(SITES).forEach(function (k) { out[k] = saved[k] || { open: true, message: '', updated_at: '' }; });
+  Object.keys(SITES).forEach(function (k) {
+    var s = saved[k] || { open: true, message: '', updated_at: '' };
+    s.login_required = s.login_required === true; // ค่าเริ่มต้น: เข้าได้สาธารณะ
+    out[k] = s;
+  });
   return out;
 }
 function apiSiteStatus() { requireAdmin_(); return siteStatus_(); }
 function apiSetSite(site, open, message) {
   var user = requireAdmin_();
-  if (!Object.prototype.hasOwnProperty.call(SITES, site)) throw new Error('ชื่อเว็บไซต์ไม่ถูกต้อง');
   if (typeof open !== 'boolean') throw new Error('สถานะต้องเป็น true หรือ false');
+  return saveSite_(user, site, function (state) {
+    state.open = open;
+    state.message = String(message || '').trim().slice(0, 300);
+  }, (open ? 'เปิดเว็บไซต์ ' : 'ปิดปรับปรุง ') + site, open ? 'OPEN' : 'CLOSED');
+}
+/** บังคับล็อกอินก่อนดูเว็บ (หน้าเว็บอ่านฟิลด์ login_required จากไฟล์สถานะ) */
+function apiSetLogin(site, required) {
+  var user = requireAdmin_();
+  if (typeof required !== 'boolean') throw new Error('สถานะต้องเป็น true หรือ false');
+  return saveSite_(user, site, function (state) { state.login_required = required; },
+    (required ? 'บังคับล็อกอิน ' : 'เลิกบังคับล็อกอิน ') + site, required ? 'LOGIN_ON' : 'LOGIN_OFF');
+}
+/** เขียนไฟล์ขึ้น GitHub ให้สำเร็จก่อนจึงบันทึกสถานะ; อ่านสถานะเดิมภายใต้ lock เพื่อไม่ให้สองคำสั่งทับกัน */
+function saveSite_(user, site, change, note, action) {
+  if (!Object.prototype.hasOwnProperty.call(SITES, site)) throw new Error('ชื่อเว็บไซต์ไม่ถูกต้อง');
   if (!prop_('GITHUB_TOKEN') || !prop_('GITHUB_REPO')) throw new Error('ยังไม่ตั้งค่า GitHub จึงเปลี่ยนสถานะเว็บไม่ได้');
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(30000)) throw new Error('ระบบกำลังทำงานอื่นอยู่ กรุณาลองใหม่');
   try {
-    var state = { open: open, message: String(message || '').trim().slice(0, 300), updated_at: Utilities.formatDate(new Date(), 'Asia/Bangkok', "yyyy-MM-dd'T'HH:mm:ss") + '+07:00' };
-    var res = githubPut_(JSON.stringify(state), '[site] ' + (open ? 'เปิดเว็บไซต์ ' : 'ปิดปรับปรุง ') + site, SITES[site]);
+    var all = siteStatus_(), state = all[site];
+    change(state);
+    state.updated_at = Utilities.formatDate(new Date(), 'Asia/Bangkok', "yyyy-MM-dd'T'HH:mm:ss") + '+07:00';
+    var res = githubPut_(JSON.stringify(state), '[site] ' + note, SITES[site]);
     if (!res.ok) throw new Error('เขียนสถานะขึ้น GitHub ไม่สำเร็จ (' + res.message + ') สถานะเว็บไม่เปลี่ยน');
-    var all = siteStatus_();
-    all[site] = state;
     PropertiesService.getScriptProperties().setProperty('SITE_STATUS', JSON.stringify(all));
-    log_('', user, 'SITE', open ? 'OPEN' : 'CLOSED', site);
+    log_('', user, 'SITE', action, site);
     return all;
   } finally { lock.releaseLock(); }
 }
