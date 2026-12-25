@@ -883,7 +883,7 @@
     var txt = [pTotal(sc), pUnits(units), pAge(sc), pTrend(sc)].filter(Boolean);
     opText = txt; opKpis = [['ช่วงที่เลือก', n0(m.value), 'คน'], ['ลงทะเบียนจริง', n0(m.active), 'คน'], ['ยกเลิก', n0(m.cancelled), p1(m.cancelRate)], ['เฉลี่ยต่อวัน', n1(m.avg), 'คน/วัน'], ['เทียบฐาน', p1(cmp.pctOfBase), b.name + ' ' + n0(V(b)) + ' คน']];
     h += '<div class="op-stage"><div class="onepage ' + (view.layout === 'p169' ? '' : view.layout) + '" id="onepage">' +
-      '<div class="op-h"><div><b>Dashboard Monitor HEALTH CHECKUP 2570 จังหวัดแม่ฮ่องสอน</b><br>' + esc(sc.name) + ' · ' + esc(measureText()) + '</div><div>ข้อมูล ' + esc(rangeText()) + '<br>อัปเดตล่าสุด ' + esc(C.thaiDateTime(DS.fetched_at)) + (DS.partial_date && S.i1 === DS.dates.length - 1 ? '<br>วันสุดท้าย ' + atTime() : '') + '</div></div>' +
+      '<div class="op-h"><div><b>Dashboard Monitor HEALTH CHECKUP 2570 จังหวัดแม่ฮ่องสอน</b><br>' + esc(sc.name) + ' · ' + esc(measureText()) + '</div><div>ข้อมูล ' + esc(rangeText()) + '<br>อัปเดตล่าสุด ' + esc(updatedAt()) + (DS.partial_date && S.i1 === DS.dates.length - 1 ? '<br>วันสุดท้าย ' + atTime() : '') + '</div></div>' +
       '<div class="op-kpis">' + k('ช่วงที่เลือก', n0(m.value), 'คน') + k('ลงทะเบียนจริง', n0(m.active), 'คน') + k('ยกเลิก', n0(m.cancelled), p1(m.cancelRate)) + k('เฉลี่ยต่อวัน', n1(m.avg), 'คน/วัน') + k('เทียบฐาน', p1(cmp.pctOfBase), b.name + ' ' + n0(V(b)) + ' คน') + '</div>' +
       '<div class="op-tt">' + totalsList().slice(0, 1).map(function (x) { return '<span><b>' + esc(x.name) + '</b> ก่อนหักยกเลิก ' + n0(x.m.total) + ' · จริง <em class="tt-a">' + n0(x.m.active) + '</em> · ยกเลิก <em class="tt-c">' + n0(x.m.cancelled) + '</em> คน</span>'; }).join('') + '</div>' +
       '<div class="op-grid">' +
@@ -1167,14 +1167,16 @@
   function header() {
     var v = C.validate(DS), src = E.units.filter(function (u) { return u.in_source; }).length;
     if (hiddenInfo && hiddenInfo.preview.length && !$('tabNote')) $('banners').insertAdjacentHTML('beforeend', '<div class="banner warn" id="tabNote"><i class="fa-solid fa-eye-slash"></i><div>ผู้ดูแล: แท็บที่ปิดไม่ให้คนทั่วไปเห็น ' + esc(TABS_ALL.reduce(function (a, g) { return a.concat(g.tabs); }, []).filter(function (t) { return hiddenInfo.preview.indexOf(t[0]) >= 0; }).map(function (t) { return t[1]; }).join(', ')) + '</div></div>');
-    var rows = [['ข้อมูล ณ วันที่', C.thaiDate(DS.end) + (DS.partial_date ? ' ' + atTime() : '')], ['อัปเดตล่าสุด', C.thaiDateTime(DS.published_at || DS.fetched_at)], ['ช่วงวันที่ที่เลือก', C.thaiDate(DS.dates[S.i0], true) + ' – ' + C.thaiDate(DS.dates[S.i1], true)], ['ฐานเปรียบเทียบ', base().name], ['ความสมบูรณ์ข้อมูล', (v.ok ? 'ผ่านการตรวจ' : 'พบข้อผิดพลาด') + ' · ' + src + '/' + E.units.length + ' หน่วย']];
+    var rows = [['ข้อมูล ณ วันที่', C.thaiDate(DS.end) + (DS.partial_date ? ' ' + atTime() : '')], ['อัปเดตล่าสุด', updatedAt()], ['ช่วงวันที่ที่เลือก', C.thaiDate(DS.dates[S.i0], true) + ' – ' + C.thaiDate(DS.dates[S.i1], true)], ['ฐานเปรียบเทียบ', base().name], ['ความสมบูรณ์ข้อมูล', (v.ok ? 'ผ่านการตรวจ' : 'พบข้อผิดพลาด') + ' · ' + src + '/' + E.units.length + ' หน่วย']];
     $('metaBox').innerHTML = rows.map(function (r) { return '<div><span>' + esc(r[0]) + '</span><b>' + esc(r[1]) + '</b></div>'; }).join('');
     $('footBatch').textContent = DS.batch_id || '–';
   }
-  function start(ds, cached) {
-    DS = ds; window.DATA = { updatedAt: C.thaiDateTime(ds.fetched_at) };
+  /* "อัปเดตล่าสุด" = เวลาที่เผยแพร่ชุดข้อมูลในฐานกลาง ใช้ค่าเดียวกันทั้งหัวเว็บและไฟล์ส่งออก ("ณ เวลา" = เวลาที่ดึงจากต้นทาง) */
+  function updatedAt() { return C.thaiDateTime(DS.published_at || DS.fetched_at); }
+  function start(ds, cached, keep) {
+    DS = ds; window.DATA = { updatedAt: updatedAt() };
     window.SITE = { title: 'Dashboard Monitor HEALTH CHECKUP 2570 จังหวัดแม่ฮ่องสอน', credit: 'พัฒนาโดย กลุ่มงานประกันสุขภาพยุทธศาสตร์ โรงพยาบาลแม่สะเรียง' };
-    E = C.entities(ds); S = defaults();
+    E = C.entities(ds); S = keep || defaults();
     $('dataState').textContent = cached ? 'แสดงข้อมูลชุดที่เก็บไว้ในเครื่อง' : 'โหลดข้อมูลสำเร็จ';
     var b = [];
     if (cached) b.push('โหลดข้อมูลล่าสุดไม่ได้ จึงแสดงชุดที่เคยโหลดสำเร็จ');
@@ -1201,7 +1203,25 @@
       });
   }
 
+  /** ฐานข้อมูลกลางเผยแพร่ชุดใหม่ขณะเปิดหน้าอยู่: เปลี่ยนข้อมูลและเวลาเอง โดยคงตัวกรองเดิม */
+  function watch() {
+    if (document.hidden || !DS || document.getElementById('embedded-data')) return;
+    fetch((CFG.dataUrl || 'data/public-summary.json') + '?t=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (ds) {
+        if ((ds.batch_id === DS.batch_id && ds.published_at === DS.published_at) || !C.validate(ds).ok) return;
+        try { localStorage.setItem('hc2570-last-good', JSON.stringify(ds)); } catch (e) { /* ปิด storage */ }
+        var last = ds.dates.length - 1, toEnd = S.i1 === DS.dates.length - 1;
+        var i0 = ds.dates.indexOf(DS.dates[S.i0]), i1 = toEnd ? last : ds.dates.indexOf(DS.dates[S.i1]);
+        if (i1 < 0) i1 = last;
+        start(ds, false, Object.assign({}, S, { i0: i0 < 0 || i0 > i1 ? 0 : i0, i1: i1 }));
+      })
+      .catch(function () { /* อ่านไม่ได้: คงชุดเดิมไว้ รอบหน้าลองใหม่ */ });
+  }
+
   function init() {
+    setInterval(watch, 60000);
+    document.addEventListener('visibilitychange', watch);
     if (window.Chart) {
       if (window.ChartDataLabels) window.Chart.register(window.ChartDataLabels);
       window.Chart.defaults.font.family = '"Noto Sans Thai","Segoe UI",Tahoma,sans-serif';
