@@ -100,7 +100,7 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
   const avg = await page.locator('#sec-exec2 [data-pager="tAvg"]').evaluate(el => [...el.previousElementSibling.querySelectorAll('tbody tr')].map(r => [...r.children].map(c => c.textContent)));
   const one = n => Number.isInteger(n) ? n.toLocaleString('en-US') : n.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   check(avg.length === 9 && avg[0][1] === one(ds.region.total / 103) && avg[1][1] === one(ds.province.total / 7), 'ค่าเฉลี่ยต่ออำเภอของเขตและจังหวัดถูกต้อง');
-  check(await page.getAttribute('#districtLink', 'href') === 'https://health-checkup-mrh70.datamindsets.net/' && await page.isVisible('#districtLink'), 'มีปุ่มลิงก์ Dashboard แม่สะเรียง');
+  check(await page.locator('#districtLink').count() === 0, 'ไม่มีปุ่มลิงก์ Dashboard แม่สะเรียง');
   await page.evaluate(() => { location.hash = 'monitor'; }); await page.waitForSelector('#sec-monitor table.heat');
   const cal = await page.evaluate(() => ({ rows: [...document.querySelectorAll('table.heat tbody tr')].length, foot: [...document.querySelector('table.heat tfoot tr').children].map(c => c.textContent) }));
   check(cal.rows === 7 && cal.foot[0] === 'รวมทั้งจังหวัด' && cal.foot[1] === ds.units.filter(u => u.in_source).reduce((s, u) => s + u.total - u.cancelled, 0).toLocaleString('en-US'), 'ปฏิทินรายวันมี 7 อำเภอและยอดรวมตรงกับผลรวมยอดจริงของหน่วยบริการ');
