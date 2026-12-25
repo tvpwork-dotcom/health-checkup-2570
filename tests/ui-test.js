@@ -32,6 +32,7 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
   await page.evaluate(() => { location.hash = 'exec'; }); await page.waitForSelector('#igShot');
   check(await page.evaluate(() => { const ds = document.querySelector('#sec-exec'), ig = document.getElementById('igShot'), n = s => Number(s.replace(/,/g, '')); const rows = ig.querySelectorAll('.ig-table tbody tr'); const sum = [...rows].reduce((t, r) => t + n(r.cells[2].textContent), 0); return ds.firstElementChild.contains(ig) && ig.querySelectorAll('.ig-age').length === 7 && rows.length === 7 && sum === n(ig.querySelector('.ig-table tfoot td').textContent); }), 'อินโฟกราฟิกอยู่บนสุดของภาพรวม มี 7 กลุ่มอายุ 7 อำเภอ ยอดรวมตรง');
   check(await page.evaluate(() => { const links = [...document.querySelectorAll('#subRow a')].map(a => a.hash).join(); return links === '#exec,#age,#trend' && !document.querySelector('#sec-exec .totals'); }), 'หมวดภาพรวม: ภาพรวมจังหวัด ช่วงอายุ แนวโน้ม');
+  check(await page.getAttribute('#popLink', 'href') === 'https://person-hdc-mhs1.datamindsets.net/' && await page.getAttribute('#popLink', 'target') === '_blank', 'มีแท็บหลัก Dashboard ข้อมูลประชากร');
   await page.evaluate(() => { location.hash = 'exec2'; }); await page.waitForSelector('#sec-exec2 .kpi-value');
   check(await page.evaluate(() => [...document.querySelectorAll('#subRow a')].map(a => a.hash).join() === '#onepage,#data,#quality,#exec2,#region' && !document.getElementById('igShot') && !!document.querySelector('#sec-exec2 .totals')), 'หมวดรายงานมีภาพรวมแม่ฮ่องสอน_v2 และเปรียบเทียบระดับเขต');
   await page.evaluate(() => { location.hash = 'exec'; }); await page.waitForSelector('#igShot');
@@ -237,7 +238,7 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
     return gate.evaluate(() => ({ hash: location.hash, tab: document.body.getAttribute('data-tab'), cats: document.querySelectorAll('#catRow a').length, links: [...document.querySelectorAll('#nav a')].map(a => a.hash), text: document.getElementById('content').textContent, nav: !document.getElementById('nav').hidden }));
   };
   let t = await withHidden(['monitor', 'trend'], '#trend');
-  check(t.tab === 'exec' && t.hash === '#exec' && t.cats === 4 && !t.links.includes('#monitor') && !t.links.includes('#trend'), 'แท็บที่ปิดถูกซ่อน ลิงก์ตรงย้ายไปแท็บแรกที่เปิด');
+  check(t.tab === 'exec' && t.hash === '#exec' && t.cats === 5 && !t.links.includes('#monitor') && !t.links.includes('#trend'), 'แท็บที่ปิดถูกซ่อน ลิงก์ตรงย้ายไปแท็บแรกที่เปิด');
   t = await withHidden(pages, '#data');
   check(!t.nav && t.text.includes('ยังไม่มีแท็บที่เปิดให้ดู'), 'ปิดครบทุกแท็บแสดงข้อความแจ้ง');
   await gate.unroute('**/data/site-status-province.json*');

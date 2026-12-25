@@ -16,6 +16,7 @@
     { id: 'report', name: 'รายงานและข้อมูล', icon: 'fa-file-lines', tabs: [['onepage', 'รายงานผู้บริหาร', 'fa-file-image'], ['data', 'ฐานข้อมูลและส่งออก', 'fa-database'], ['quality', 'คุณภาพข้อมูลและประวัติ', 'fa-shield-halved'], ['exec2', 'ภาพรวมแม่ฮ่องสอน_v2', 'fa-gauge-high'], ['region', 'เปรียบเทียบระดับเขต', 'fa-earth-asia']] }
   ];
   var lastTab = {};
+  var POPULATION_URL = 'https://person-hdc-mhs1.datamindsets.net/';
   /* แท็บที่ผู้ดูแลปิด (hidden_tabs จาก site-gate.js); ผู้ดูแลเห็นครบ */
   var TABS_ALL = TABS, hiddenInfo = null;
   function applyTabs(t) {
@@ -1158,7 +1159,7 @@
     var cat = catOf(tab); lastTab[cat.id] = tab;
     $('catRow').innerHTML = TABS.map(function (g) {
       return '<a class="cat-btn' + (g === cat ? ' active' : '') + '" href="#' + (lastTab[g.id] || g.tabs[0][0]) + '"' + (g === cat ? ' aria-current="true"' : '') + '><i class="fa-solid ' + g.icon + '"></i><span><b>' + esc(g.name) + '</b><small>' + (g.note || g.tabs.length + ' หน้า') + '</small></span></a>';
-    }).join('');
+    }).join('') + (hiddenInfo && hiddenInfo.has('population') ? '' : '<a class="cat-btn" id="popLink" href="' + POPULATION_URL + '" target="_blank" rel="noopener"><i class="fa-solid fa-users"></i><span><b>Dashboard ข้อมูลประชากร</b><small>เปิดแท็บใหม่ <i class="fa-solid fa-arrow-up-right-from-square"></i></small></span></a>');
     $('subRow').hidden = cat.tabs.length < 2;
     $('subRow').innerHTML = cat.tabs.map(function (t) {
       return '<a class="nav-btn' + (t[0] === tab ? ' active' : '') + '" href="#' + t[0] + '"' + (t[0] === tab ? ' aria-current="page"' : '') + '><i class="fa-solid ' + t[2] + '"></i> ' + esc(t[1]) + '</a>';
@@ -1167,7 +1168,7 @@
   }
   function header() {
     var v = C.validate(DS), src = E.units.filter(function (u) { return u.in_source; }).length;
-    if (hiddenInfo && hiddenInfo.preview.length && !$('tabNote')) $('banners').insertAdjacentHTML('beforeend', '<div class="banner warn" id="tabNote"><i class="fa-solid fa-eye-slash"></i><div>ผู้ดูแล: แท็บที่ปิดไม่ให้คนทั่วไปเห็น ' + esc(TABS_ALL.reduce(function (a, g) { return a.concat(g.tabs); }, []).filter(function (t) { return hiddenInfo.preview.indexOf(t[0]) >= 0; }).map(function (t) { return t[1]; }).join(', ')) + '</div></div>');
+    if (hiddenInfo && hiddenInfo.preview.length && !$('tabNote')) $('banners').insertAdjacentHTML('beforeend', '<div class="banner warn" id="tabNote"><i class="fa-solid fa-eye-slash"></i><div>ผู้ดูแล: แท็บที่ปิดไม่ให้คนทั่วไปเห็น ' + esc(TABS_ALL.reduce(function (a, g) { return a.concat(g.tabs); }, []).filter(function (t) { return hiddenInfo.preview.indexOf(t[0]) >= 0; }).map(function (t) { return t[1]; }).concat(hiddenInfo.preview.indexOf('population') >= 0 ? ['Dashboard ข้อมูลประชากร'] : []).join(', ')) + '</div></div>');
     var rows = [['ข้อมูล ณ วันที่', C.thaiDate(DS.end) + (DS.partial_date ? ' ' + atTime() : '')], ['อัปเดตล่าสุด', updatedAt()], ['ช่วงวันที่ที่เลือก', C.thaiDate(DS.dates[S.i0], true) + ' – ' + C.thaiDate(DS.dates[S.i1], true)], ['ฐานเปรียบเทียบ', base().name], ['ความสมบูรณ์ข้อมูล', (v.ok ? 'ผ่านการตรวจ' : 'พบข้อผิดพลาด') + ' · ' + src + '/' + E.units.length + ' หน่วย']];
     $('metaBox').innerHTML = rows.map(function (r) { return '<div><span>' + esc(r[0]) + '</span><b>' + esc(r[1]) + '</b></div>'; }).join('');
     $('footBatch').textContent = DS.batch_id || '–';

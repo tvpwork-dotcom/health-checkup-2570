@@ -3,7 +3,7 @@ const fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..'), d = p => fs.readFileSync(path.join(root, 'docs', p), 'utf8');
 const js = p => '<script>' + d(p).replace(/<\/script/gi, '<\\/script') + '</script>';
 let html = d('index.html')
-  .replace('<link rel="stylesheet" href="assets/css/style.css">', () => '<style>' + d('assets/css/style.css') + '</style>')
+  .replace(/<link rel="stylesheet" href="assets\/css\/style\.css[^"]*">/, () => '<style>' + d('assets/css/style.css') + '</style>')
   .replace(/<link rel="stylesheet" href="assets\/css\/infographic\.css[^"]*">/, () => '<style>' + d('assets/css/infographic.css') + '</style>')
   .replace(/<script src="(config\.js|assets\/js\/([a-z]+|table-png)\.js)(\?v=[\d.]+)?" defer><\/script>\n/g, '')
   .replace(/<script src="assets\/js\/auth\.js[\s\S]*?<\/script>\n/, '') // ไฟล์ออฟไลน์ไม่มีล็อกอิน

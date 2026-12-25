@@ -161,7 +161,7 @@ a{color:var(--blue)}
 .metabox div{display:flex;justify-content:space-between;gap:14px}.metabox b{color:var(--text-dark);text-align:right}
 /* เมนูสองชั้น: หมวด -> หน้า (ติดด้านบนเมื่อเลื่อน) */
 .tabbar{position:sticky;top:0;z-index:30;margin:14px 0 12px;background:#fff;border:1px solid var(--border);border-radius:var(--radius);box-shadow:0 6px 18px rgba(30,41,59,.08)}
-.cat-row{display:grid;grid-template-columns:1.25fr repeat(4,minmax(0,1fr));gap:8px;padding:8px}
+.cat-row{display:grid;grid-template-columns:1.25fr repeat(5,minmax(0,1fr));gap:8px;padding:8px}
 .sub-row[hidden]{display:none}
 a.cat-btn{display:flex;align-items:center;gap:11px;padding:9px 13px;border-radius:10px;border:1px solid var(--border);color:var(--text-dark);text-decoration:none;line-height:1.3;min-width:0}
 a.cat-btn i{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:9px;background:#EFF6FF;color:var(--primary)}
@@ -357,3 +357,4 @@ table.heat tfoot td.sumcol{background:#134E4A}
 .tp-sheet tr.off-page{display:table-row!important}
 .op-png{float:right;font-weight:400}
 @media print{.op-png{display:none}}
+a.cat-btn small i{display:inline;width:auto;height:auto;background:none;color:inherit}
