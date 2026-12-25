@@ -1186,7 +1186,7 @@
     $('footBatch').textContent = DS.batch_id || '–';
   }
   /* "อัปเดตล่าสุด" = เวลาที่เผยแพร่ชุดข้อมูลในฐานกลาง ใช้ค่าเดียวกันทั้งหัวเว็บและไฟล์ส่งออก ("ณ เวลา" = เวลาที่ดึงจากต้นทาง) */
-  function updatedAt() { return C.thaiDateTime(DS.published_at || DS.fetched_at); }
+  function updatedAt() { return C.thaiDateTime(DS.fetched_at || DS.published_at); }
   function start(ds, cached, keep) {
     DS = ds; window.DATA = { updatedAt: updatedAt() };
     window.SITE = { title: 'Dashboard Monitor HEALTH CHECKUP 2570 จังหวัดแม่ฮ่องสอน', credit: 'พัฒนาโดย กลุ่มงานประกันสุขภาพยุทธศาสตร์ โรงพยาบาลแม่สะเรียง' };

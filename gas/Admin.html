@@ -94,7 +94,7 @@ function sites(all){var box=$('sites');box.textContent='';var tabs=$('tabSites')
   box.appendChild(card)})}
 /* หัวหน้า: เวลาของชุดข้อมูลที่เผยแพร่ในฐานกลาง ตรวจซ้ำทุกนาทีเมื่อเปิดหน้าอยู่ */
 function who(s){var p=s.batches.filter(function(b){return b.batch_id===s.published})[0];
-  $('who').textContent=s.user+' · อัปเดตล่าสุด: '+(p&&p.published_at?th(p.published_at):'N/A')+' · ชุดที่เผยแพร่: '+(s.published||'ยังไม่มี')+' · GitHub: '+(s.github?'พร้อม':'ยังไม่ตั้งค่า')}
+  $('who').textContent=s.user+' · อัปเดตล่าสุด: '+(p&&p.fetched_at?th(p.fetched_at):'N/A')+' · ชุดที่เผยแพร่: '+(s.published||'ยังไม่มี')+' · GitHub: '+(s.github?'พร้อม':'ยังไม่ตั้งค่า')}
 setInterval(function(){if(!document.hidden)run('apiStatus',who)},60000);
 function load(){run('apiStatus',function(s){
   who(s);

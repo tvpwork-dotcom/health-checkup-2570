@@ -182,11 +182,11 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
   const a4 = fs.readFileSync(await dl('[data-op="hd"]', 'One Page แนวตั้งเป็น PNG'));
   check(a4.readUInt32BE(16) === 1920 && a4.readUInt32BE(20) === 1080, 'รูปจากรูปแบบ A4 ก็เป็น 16:9');
   await page.selectOption('#vLayout', 'p169');
-  { const ds = JSON.parse(fs.readFileSync(path.join(root, 'docs/data/public-summary.json'), 'utf8')); ds.published_at = '2026-12-30T09:15:00+07:00';
+  { const ds = JSON.parse(fs.readFileSync(path.join(root, 'docs/data/public-summary.json'), 'utf8')); ds.published_at = '2026-12-30T09:20:00+07:00'; ds.fetched_at = '2026-12-30T09:15:00+07:00';
     await page.evaluate(() => { location.hash = 'facility'; }); await page.waitForTimeout(300);
     await page.route('**/data/public-summary.json*', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify(ds) }));
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await page.waitForTimeout(800);
-    check(await page.evaluate(() => document.getElementById('metaBox').textContent.includes('30 ธันวาคม 2569 09:15') && window.TablePNG.stamp().includes('30 ธันวาคม 2569 09:15') && location.hash === '#facility'), 'ข้อมูลชุดใหม่เปลี่ยนเวลาอัปเดตเองทั้งหัวเว็บและไฟล์ส่งออก');
+    check(await page.evaluate(() => document.getElementById('metaBox').textContent.includes('30 ธันวาคม 2569 09:15') && window.TablePNG.stamp().includes('30 ธันวาคม 2569 09:15') && location.hash === '#facility'), 'ข้อมูลชุดใหม่เปลี่ยนเวลาอัปเดต (เวลาดึงข้อมูล) เองทั้งหัวเว็บและไฟล์ส่งออก');
     await page.unroute('**/data/public-summary.json*'); }
   await page.setViewportSize({ width: 390, height: 800 }); await page.evaluate(() => { location.hash = 'exec'; }); await page.waitForTimeout(500);
   check(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 2), 'หน้าจอมือถือไม่ล้นแนวนอน');
