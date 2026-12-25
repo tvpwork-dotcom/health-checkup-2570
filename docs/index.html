@@ -21,7 +21,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-<link rel="stylesheet" href="assets/css/style.css?v=1.33.0">
+<link rel="stylesheet" href="assets/css/style.css?v=1.34.0">
 <link rel="stylesheet" href="assets/css/infographic.css?v=1.27.1">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js" defer></script>
@@ -51,7 +51,18 @@
           <div class="tagline">ระบบติดตาม วิเคราะห์ และเปรียบเทียบผลการลงทะเบียนตรวจสุขภาพ · หน่วย: คน · เขตเวลา Asia/Bangkok</div>
         </div>
       </div>
-      <div class="metabox" id="metaBox"></div>
+      <div class="header-side">
+        <div class="metabox" id="metaBox"></div>
+        <div class="metabox condbox" aria-label="เงื่อนไข">
+          <strong>เงื่อนไข</strong>
+          <ul>
+            <li>อัปเดตข้อมูลอย่างน้อยวันละ 1 ครั้ง เวลาประมาณ 11.30 น.</li>
+            <li>ยืนยันตัวตนแบบ 2 ขั้นตอน (2FA) OTP โดย Google Authenticator</li>
+            <li>แหล่งข้อมูลผลงาน: Doctor Assist กระทรวงสาธารณสุข</li>
+            <li>แหล่งข้อมูล Person: HDC · Type 1, 3 · Nation = 099 · ตัดข้อมูลคนตายออก · วันที่ข้อมูล 11 ธ.ค. 2569</li>
+          </ul>
+        </div>
+      </div>
     </div>
     <div class="toolbar">
       <span class="pill" id="dataState" role="status">กำลังโหลดข้อมูล…</span>
