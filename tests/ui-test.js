@@ -29,8 +29,12 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
   check(await page.evaluate(() => document.querySelector('.cat-btn').textContent.includes('Monitor') && document.querySelector('.cat-btn').classList.contains('active') && !document.querySelector('#content .totals') && document.querySelectorAll('#content article').length === 2), 'แท็บแรกคือ Monitor ผลการดำเนินงาน มีปฏิทินเต็มแท็บ');
   check(await page.isHidden('#fStart-none, .fb-main') && await page.evaluate(() => document.querySelector('table.heat').getBoundingClientRect().top < window.innerHeight * 0.75), 'หน้า Monitor ย่อตัวกรองและเห็นปฏิทินทันที');
   await page.click('#filterToggle'); check(await page.isVisible('.fb-main'), 'กดแสดงตัวกรองได้'); await page.click('#filterToggle');
-  await page.evaluate(() => { location.hash = 'exec'; }); await page.waitForSelector('.kpi-value');
+  await page.evaluate(() => { location.hash = 'exec'; }); await page.waitForSelector('#igShot');
   check(await page.evaluate(() => { const ds = document.querySelector('#sec-exec'), ig = document.getElementById('igShot'), n = s => Number(s.replace(/,/g, '')); const rows = ig.querySelectorAll('.ig-table tbody tr'); const sum = [...rows].reduce((t, r) => t + n(r.cells[2].textContent), 0); return ds.firstElementChild.contains(ig) && ig.querySelectorAll('.ig-age').length === 7 && rows.length === 7 && sum === n(ig.querySelector('.ig-table tfoot td').textContent); }), 'อินโฟกราฟิกอยู่บนสุดของภาพรวม มี 7 กลุ่มอายุ 7 อำเภอ ยอดรวมตรง');
+  check(await page.evaluate(() => { const links = [...document.querySelectorAll('#subRow a')].map(a => a.hash).join(); return links === '#exec,#age,#trend' && !document.querySelector('#sec-exec .totals'); }), 'หมวดภาพรวม: ภาพรวมจังหวัด ช่วงอายุ แนวโน้ม');
+  await page.evaluate(() => { location.hash = 'exec2'; }); await page.waitForSelector('#sec-exec2 .kpi-value');
+  check(await page.evaluate(() => [...document.querySelectorAll('#subRow a')].map(a => a.hash).join() === '#onepage,#data,#quality,#exec2,#region' && !document.getElementById('igShot') && !!document.querySelector('#sec-exec2 .totals')), 'หมวดรายงานมีภาพรวมแม่ฮ่องสอน_v2 และเปรียบเทียบระดับเขต');
+  await page.evaluate(() => { location.hash = 'exec'; }); await page.waitForSelector('#igShot');
   { const r = await page.textContent('#igShot .ig-refs'); check(r.includes('แหล่งข้อมูลผลงาน: Doctor Assist กระทรวงสาธารณสุข') && r.includes('แหล่งข้อมูลประชากรเป้าหมาย: Person HDC. สสจ.มส. พ.ย.2569'), 'ท้ายอินโฟกราฟิกมีแหล่งข้อมูล 2 บรรทัด'); }
   { const t = await page.evaluate(() => document.body.innerText); check(!/ยังไม่จบวัน|ระหว่างวัน|Partial/.test(t) && /ณ เวลา \d\d:\d\d น\./.test(t), 'วันล่าสุดแสดง "ณ เวลา" ของข้อมูล'); }
   await (await page.$('#igShot')).screenshot({ path: path.join(shots, 'infographic.png') });
@@ -41,7 +45,7 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
   check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector('.ig-scroll').scrollWidth <= document.querySelector('.ig-scroll').clientWidth + 1), 'อินโฟกราฟิกบนมือถือไม่ล้นจอ');
   await (await page.$('#igShot')).screenshot({ path: path.join(shots, 'infographic-mobile.png') });
   await page.setViewportSize({ width: 1440, height: 1000 }); await page.waitForTimeout(300);
-  const tabs = ['monitor', 'exec', 'region', 'district', 'facility', 'ranking', 'type', 'trend', 'age', 'gender', 'status', 'cross', 'onepage', 'data', 'quality'];
+  const tabs = ['monitor', 'exec', 'exec2', 'region', 'district', 'facility', 'ranking', 'type', 'trend', 'age', 'gender', 'status', 'cross', 'onepage', 'data', 'quality'];
   for (const t of tabs) {
     await page.evaluate(t => { location.hash = t; }, t); await page.waitForSelector('#sec-' + t);
     await page.waitForTimeout(250);
@@ -52,7 +56,7 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
   // ตัวเลขหลักตรงกับข้อมูล
   const ds = JSON.parse(fs.readFileSync(path.join(root, 'docs/data/public-summary.json')));
   const kpi = async label => (await page.locator('.kpi', { hasText: label }).first().locator('.kpi-value').textContent()).trim();
-  await page.evaluate(() => { location.hash = 'exec'; }); await page.waitForSelector('#sec-exec');
+  await page.evaluate(() => { location.hash = 'exec2'; }); await page.waitForSelector('#sec-exec2');
   check(await kpi('ในช่วงวันที่เลือก') === ds.province.total.toLocaleString('en-US'), 'ยอดจังหวัดตรงกับไฟล์ข้อมูล ' + ds.province.total);
   await page.click('.range .dp >> nth=0'); await page.click('.dp-panel:visible [data-day="' + ds.dates[15] + '"]');
   await page.click('.range .dp >> nth=1'); await page.click('.dp-panel:visible [data-day="' + ds.dates[21] + '"]');
@@ -81,7 +85,7 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
   await page.click('.cat-btn:has-text("ภาพรวม")'); await page.click('.cat-btn:has-text("วิเคราะห์เชิงลึก")'); await page.waitForSelector('#sec-gender');
   check(true, 'เมนูหมวดจำหน้าล่าสุด');
   const missing = [];
-  for (const tab of ['exec', 'region', 'district', 'facility', 'ranking', 'type', 'trend', 'age', 'gender', 'status', 'cross', 'onepage', 'quality']) {
+  for (const tab of ['exec2', 'region', 'district', 'facility', 'ranking', 'type', 'trend', 'age', 'gender', 'status', 'cross', 'onepage', 'quality']) {
     await page.evaluate(x => { location.hash = x; }, tab); await page.waitForSelector('#sec-' + tab);
     const r = await page.evaluate(() => ({ charts: [...document.querySelectorAll('#content canvas')].filter(c => !document.querySelector('[data-box="c_' + c.id + '"]')).length, an: [...document.querySelectorAll('#content .chart-analysis')].filter(a => !a.querySelector('[data-box]')).length }));
     if (r.charts || r.an) missing.push(tab);
@@ -90,10 +94,10 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
   const nf = n => n.toLocaleString('en-US');
   const tt = await page.evaluate(() => [...document.querySelectorAll('.tt-row')].map(r => [r.querySelector('h4').textContent, ...[...r.querySelectorAll('.tt-num b')].map(b => b.textContent)]));
   check(tt.length === 1 && tt[0][1] === nf(ds.province.total) && tt[0][2] === nf(ds.province.total - ds.province.cancelled) && tt[0][3] === nf(ds.province.cancelled), 'แผงสรุป 3 ยอดมีเฉพาะจังหวัดและถูกต้อง');
-  await page.evaluate(() => { location.hash = 'exec'; }); await page.waitForSelector('#sec-exec');
-  const points = await page.locator('#sec-exec .insight-list li').allTextContents();
+  await page.evaluate(() => { location.hash = 'exec2'; }); await page.waitForSelector('#sec-exec2');
+  const points = await page.locator('#sec-exec2 .insight-list li').allTextContents();
   check(points.length === 5 && ['ผลงานรวม', 'เทียบค่าเฉลี่ย', 'หน่วยบริการ', 'กลุ่มอายุ', 'แนวโน้ม'].every((k, i) => points[i].startsWith(k + ':')), 'ภาพรวมมี 5 ประเด็นสำคัญ');
-  const avg = await page.locator('#sec-exec [data-pager="tAvg"]').evaluate(el => [...el.previousElementSibling.querySelectorAll('tbody tr')].map(r => [...r.children].map(c => c.textContent)));
+  const avg = await page.locator('#sec-exec2 [data-pager="tAvg"]').evaluate(el => [...el.previousElementSibling.querySelectorAll('tbody tr')].map(r => [...r.children].map(c => c.textContent)));
   const one = n => Number.isInteger(n) ? n.toLocaleString('en-US') : n.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   check(avg.length === 9 && avg[0][1] === one(ds.region.total / 103) && avg[1][1] === one(ds.province.total / 7), 'ค่าเฉลี่ยต่ออำเภอของเขตและจังหวัดถูกต้อง');
   check(await page.getAttribute('#districtLink', 'href') === 'https://health-checkup-mrh70.datamindsets.net/' && await page.isVisible('#districtLink'), 'มีปุ่มลิงก์ Dashboard แม่สะเรียง');
@@ -119,7 +123,7 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
   check(await exported('page') === 10 && await exported('range') === 14 && await exported('all') === ds.dates.length * 7, 'ส่งออกได้ทั้งเฉพาะหน้า ทุกหน้าในช่วง และทั้งหมด');
   await page.selectOption('#vScope', 'range'); await page.selectOption('[data-pager="tDaily"] [data-size]', '25');
   check(!missing.length, 'ทุกกราฟและบทวิเคราะห์มีตาราง ' + missing.join(','));
-  await page.evaluate(() => { location.hash = 'exec'; }); await page.waitForSelector('#sec-exec');
+  await page.evaluate(() => { location.hash = 'exec2'; }); await page.waitForSelector('#sec-exec2');
   await page.click('[data-box="c_cDist"] > summary');
   const boxDl = page.waitForEvent('download'); await page.click('[data-box="c_cDist"] [data-x="csv:c_cDist"]');
   check(fs.readFileSync(await (await boxDl).path(), 'utf8').includes('แม่สะเรียง'), 'ส่งออกตารางใต้กราฟได้');
@@ -225,7 +229,7 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
     }
   }
   // ปิดทีละแท็บ: hidden_tabs ซ่อนเมนู ลิงก์ตรงย้ายไปแท็บแรกที่เปิด; ปิดครบแสดงข้อความ
-  const pages = ['monitor', 'exec', 'region', 'district', 'facility', 'ranking', 'type', 'trend', 'age', 'gender', 'status', 'cross', 'onepage', 'data', 'quality'];
+  const pages = ['monitor', 'exec', 'exec2', 'region', 'district', 'facility', 'ranking', 'type', 'trend', 'age', 'gender', 'status', 'cross', 'onepage', 'data', 'quality'];
   const withHidden = async (list, hash) => {
     await gate.unroute('**/data/site-status-province.json*');
     await gate.route('**/data/site-status-province.json*', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ open: true, hidden_tabs: list }) }));

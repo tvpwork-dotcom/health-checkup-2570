@@ -10,10 +10,10 @@
   var LEVELS = { region: 'เขตสุขภาพ', otherProvince: 'จังหวัดในเขต', province: 'จังหวัด', district: 'อำเภอ', type: 'ประเภท', unit: 'หน่วยบริการ' };
   var TABS = [
     { id: 'monitor', name: 'Monitor ผลการดำเนินงาน', icon: 'fa-display', note: 'ปฏิทินรายวัน', tabs: [['monitor', 'Monitor ผลการดำเนินงาน', 'fa-calendar-days']] },
-    { id: 'overview', name: 'ภาพรวม', icon: 'fa-gauge-high', tabs: [['exec', 'ภาพรวมจังหวัด', 'fa-chart-pie'], ['region', 'เปรียบเทียบระดับเขต', 'fa-earth-asia']] },
+    { id: 'overview', name: 'ภาพรวม', icon: 'fa-gauge-high', tabs: [['exec', 'ภาพรวมจังหวัด', 'fa-chart-pie'], ['age', 'ช่วงอายุ', 'fa-children'], ['trend', 'แนวโน้ม', 'fa-arrow-trend-up']] },
     { id: 'area', name: 'พื้นที่และหน่วยบริการ', icon: 'fa-map-location-dot', tabs: [['district', '7 อำเภอ', 'fa-map'], ['facility', 'หน่วยบริการในอำเภอ', 'fa-hospital'], ['ranking', 'จัดอันดับทั้งจังหวัด', 'fa-ranking-star'], ['type', 'ประเภทหน่วยบริการ', 'fa-shapes']] },
-    { id: 'analysis', name: 'วิเคราะห์เชิงลึก', icon: 'fa-chart-line', tabs: [['trend', 'แนวโน้ม', 'fa-arrow-trend-up'], ['age', 'ช่วงอายุ', 'fa-children'], ['gender', 'เพศ', 'fa-venus-mars'], ['status', 'สถานะลงทะเบียน', 'fa-circle-check'], ['cross', 'หลายมิติ', 'fa-table-cells']] },
-    { id: 'report', name: 'รายงานและข้อมูล', icon: 'fa-file-lines', tabs: [['onepage', 'รายงานผู้บริหาร', 'fa-file-image'], ['data', 'ฐานข้อมูลและส่งออก', 'fa-database'], ['quality', 'คุณภาพข้อมูลและประวัติ', 'fa-shield-halved']] }
+    { id: 'analysis', name: 'วิเคราะห์เชิงลึก', icon: 'fa-chart-line', tabs: [['gender', 'เพศ', 'fa-venus-mars'], ['status', 'สถานะลงทะเบียน', 'fa-circle-check'], ['cross', 'หลายมิติ', 'fa-table-cells']] },
+    { id: 'report', name: 'รายงานและข้อมูล', icon: 'fa-file-lines', tabs: [['onepage', 'รายงานผู้บริหาร', 'fa-file-image'], ['data', 'ฐานข้อมูลและส่งออก', 'fa-database'], ['quality', 'คุณภาพข้อมูลและประวัติ', 'fa-shield-halved'], ['exec2', 'ภาพรวมแม่ฮ่องสอน_v2', 'fa-gauge-high'], ['region', 'เปรียบเทียบระดับเขต', 'fa-earth-asia']] }
   ];
   var lastTab = {};
   /* แท็บที่ผู้ดูแลปิด (hidden_tabs จาก site-gate.js); ผู้ดูแลเห็นครบ */
@@ -1061,7 +1061,7 @@
   }
 
   // ------------------------------------------------------------ render
-  var RENDER = { monitor: renderMonitor, exec: renderExec, region: renderRegion, district: renderDistrict, facility: renderFacility, ranking: renderRanking, type: renderType, trend: renderTrend, age: renderAge, gender: renderGender, status: renderStatus, cross: renderCross, onepage: renderOnepage, data: renderData, quality: renderQuality };
+  var RENDER = { monitor: renderMonitor, exec: function () { return ''; }, exec2: renderExec, region: renderRegion, district: renderDistrict, facility: renderFacility, ranking: renderRanking, type: renderType, trend: renderTrend, age: renderAge, gender: renderGender, status: renderStatus, cross: renderCross, onepage: renderOnepage, data: renderData, quality: renderQuality };
   function tabId() { var t = location.hash.replace('#', ''); return RENDER[t] && shownTab(t) ? t : TABS.length ? TABS[0].tabs[0][0] : 'monitor'; }
   // ------------------------------------------------------------ สรุป 3 ยอดของจังหวัด (อำเภอแม่สะเรียงสรุปในเว็บของอำเภอ)
   function totalsList() {
@@ -1118,8 +1118,9 @@
     buildTab = tab; analysisNo = 0; kpiRows = [];
     var html = RENDER[tab]();
     if (kpiRows.length) html = html.replace('<div class="main-grid">', function (m) { return dataBox('k_' + tab, 'ตัวชี้วัดสรุป ' + tabName(tab), [T('ตัวชี้วัด'), T('ค่า'), T('หน่วย / รายละเอียด')], kpiRows) + m; });
+    if (tab === 'exec') return infoCard(); // ภาพรวมจังหวัด = อินโฟกราฟิกสรุป (รายงานภาพรวมอยู่แท็บ exec2)
     if (tab !== 'monitor') html = html.replace('</h2>', function (m) { return m + totalsPanel(tab); });
-    return tab === 'exec' ? infoCard() + html : html; // อินโฟกราฟิกอยู่บนสุดของแท็บภาพรวม
+    return html;
   }
   /** ตารางของทุกแท็บตามตัวกรองปัจจุบัน (สำหรับปุ่มส่งออกทั้งหมด) */
   function allTables() {
