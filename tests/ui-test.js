@@ -242,6 +242,15 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
   check(t.tab === 'exec' && t.hash === '#exec' && t.cats === 5 && !t.links.includes('#monitor') && !t.links.includes('#trend'), 'แท็บที่ปิดถูกซ่อน ลิงก์ตรงย้ายไปแท็บแรกที่เปิด');
   t = await withHidden(pages, '#data');
   check(!t.nav && t.text.includes('ยังไม่มีแท็บที่เปิดให้ดู'), 'ปิดครบทุกแท็บแสดงข้อความแจ้ง');
+  // ผู้ดูแลยังเห็นแท็บที่ปิด (ติดป้าย) และกดดูแบบคนทั่วไปได้
+  await gate.route('https://script.google.com/**', r => r.fulfill({ contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ ok: true, admin: true }) }));
+  await gate.evaluate(() => localStorage.setItem('ms-v2-session', 't'));
+  await withHidden(['exec2', 'region'], '#exec2');
+  check(await gate.locator('#subRow .off-mark').count() === 2 && await gate.isVisible('#viewAs'), 'ผู้ดูแลเห็นแท็บที่ปิดพร้อมป้าย "ปิด"');
+  await gate.click('#viewAs');
+  check(await gate.locator('#subRow a[href="#exec2"], #subRow a[href="#region"]').count() === 0, 'ดูแบบคนทั่วไปแล้วแท็บที่ปิดหายไป');
+  await gate.unroute('https://script.google.com/**');
+  await gate.evaluate(() => { localStorage.removeItem('ms-v2-session'); sessionStorage.clear(); });
   await gate.unroute('**/data/site-status-province.json*');
   await gate.goto('about:blank'); await gate.goto(base); await gate.waitForSelector('table.heat');
   check(await gate.evaluate(() => !document.getElementById('sg')), 'เปิดเว็บแล้วแสดง Dashboard ตามปกติ');

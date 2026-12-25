@@ -362,3 +362,4 @@ a.cat-btn small i{display:inline;width:auto;height:auto;background:none;color:in
 .header-side{display:flex;flex-direction:column;gap:6px;flex:0 1 480px}
 .metabox.condbox{line-height:1.45;font-size:.74rem;padding:4px 14px}.condbox strong{color:var(--text-dark)}.condbox ul{margin:2px 0 0;padding-left:16px}
 @media(max-width:760px){.header-side{flex:none;width:100%}}
+.off-mark{font-style:normal;font-size:.68rem;font-weight:700;background:#FFEDD5;color:#9A3412;border-radius:99px;padding:0 7px;margin-left:4px}
