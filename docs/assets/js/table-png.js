@@ -61,7 +61,7 @@
     return {
       title: text(card && card.querySelector('h3')) || document.title,
       site: site.title || document.title,
-      info: [text(content.querySelector('.range-note'))].concat(picked, subs.map(function (s) { return text(s).replace(/ · กด.*$/, ''); })).filter(Boolean).join(' · ').replace(/ · ลงทะเบียนจริง \(หักยกเลิกแล้ว\)/g, ''), // ข้อความนี้อยู่หัวรูปแล้ว
+      info: [text(content.querySelector('.range-note'))].concat(picked, subs.map(function (s) { return /^หน่วย:/.test(text(s)) ? '' : text(s).replace(/ · กด.*$/, ''); })).filter(Boolean).join(' · ').replace(/(^| · )ลงทะเบียนจริง( \(หักยกเลิกแล้ว\))?(?= · |$)/g, ''), // ข้อความนี้อยู่หัวรูปแล้ว
       legend: card && table.classList.contains('heat') ? card.querySelector('.heat-legend') : null
     };
   }

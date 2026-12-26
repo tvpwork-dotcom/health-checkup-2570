@@ -70,6 +70,8 @@
     if (S.gender) t += ' · เพศ' + { male: 'ชาย', female: 'หญิง', unknown: 'ไม่ระบุ' }[S.gender];
     return t;
   }
+  /** ข้อความตัวกรองสำหรับหัวรายงาน: ไม่เขียน "ลงทะเบียนจริง" ซ้ำ เพราะมีบรรทัดยอดลงทะเบียนจริงอยู่แล้ว */
+  function measureExtra() { return measureText().replace(/^ลงทะเบียนจริง(?: · )?/, ''); }
   /** เวลาของข้อมูลชุดที่แสดง (เวลาไทย) ใช้กับวันล่าสุดที่ข้อมูลยังเพิ่มได้ */
   function atTime() { var m = C.thaiDateTime(DS.fetched_at).match(/\d\d:\d\d น\.$/); return m ? 'ณ เวลา ' + m[0] : ''; }
   function rangeText() { return C.thaiDate(DS.dates[S.i0]) + ' – ' + C.thaiDate(DS.dates[S.i1]); }
@@ -367,7 +369,7 @@
     kpiRows.push([title, val, unit || '']);
     return '<div class="kpi"><i class="fa-solid ' + icon + ' kpi-ico"></i><div class="kpi-title">' + esc(title) + '</div><div class="kpi-value">' + esc(val) + '</div><div class="kpi-unit">' + esc(unit || '') + '</div>' + (extra || '') + '</div>';
   }
-  function title(no, t) { var tab = tabId(), x = catOf(tab).tabs.filter(function (i) { return i[0] === tab; })[0]; return '<h2 class="section-title"><span class="title-ico"><i class="fa-solid ' + (x ? x[2] : 'fa-chart-pie') + '"></i></span>' + esc(t) + '<small>' + esc(rangeText() + ' · ' + measureText() + ' · ฐาน: ' + base().name) + '</small></h2>'; }
+  function title(no, t) { var tab = tabId(), x = catOf(tab).tabs.filter(function (i) { return i[0] === tab; })[0]; return '<h2 class="section-title"><span class="title-ico"><i class="fa-solid ' + (x ? x[2] : 'fa-chart-pie') + '"></i></span>' + esc(t) + '<small>' + esc([rangeText(), measureExtra(), 'ฐาน: ' + base().name].filter(Boolean).join(' · ')) + '</small></h2>'; }
   function baseTag(e) { return e.id === S.base ? '<span class="tag-base">Baseline</span>' : ''; }
   function colorOf(e) { return e.id === S.base ? COLORS.base : COLORS[e.level]; }
   function valid(list) { return list.filter(function (e) { return V(e) !== null; }); }
@@ -571,7 +573,7 @@
     var mf = flt(); mf.i0 = days[0]; mf.i1 = days[days.length - 1];
     mf.status = 'active'; // ปฏิทินแสดงยอดลงทะเบียนจริง (ไม่รวมยกเลิก) เสมอ
     var measure = C.STATUS_LABEL.active + ' (หักยกเลิกแล้ว)';
-    var sub = 'เดือน' + monthName(month) + ' · ' + measure;
+    var sub = 'เดือน' + monthName(month);
     var data = list.map(function (d) {
       var sr = C.series(d, DS, mf, 'daily');
       return { name: d.district, v: days.map(function (_, k) { return sr.length ? sr[k].v : null; }) };
@@ -603,7 +605,7 @@
       var v = total[from + k];
       return '<td title="' + esc(totalName + ' · ' + C.thaiDate(DS.dates[j]) + (v === null ? ' · ไม่มีข้อมูล' : ' · ' + n0(v) + ' คน')) + '">' + (v === null ? '–' : n0(v)) + '</td>';
     }).join('') + '</tr>';
-    var legend = '<div class="heat-legend"><span class="lg-title">ลงทะเบียนจริง คนต่อวัน</span><span><i class="l0"></i>0</span>' + HEAT_BINS.map(function (x, i) { return '<span><i class="l' + (i + 1) + '"></i>' + x[1] + '</span>'; }).join('') + '<span><i class="na">–</i>ไม่มีข้อมูล</span></div>';
+    var legend = '<div class="heat-legend"><span class="lg-title">คนต่อวัน</span><span><i class="l0"></i>0</span>' + HEAT_BINS.map(function (x, i) { return '<span><i class="l' + (i + 1) + '"></i>' + x[1] + '</span>'; }).join('') + '<span><i class="na">–</i>ไม่มีข้อมูล</span></div>';
     var partial = shown.some(function (j) { return DS.dates[j] === DS.partial_date; });
     var tools = '<div class="tools no-print">' +
       '<button class="source-btn btn-xlsx" data-x="xlsx:' + cal + '">Excel</button><button class="source-btn" data-x="csv:' + cal + '">CSV</button><button class="source-btn" data-x="json:' + cal + '">JSON</button><button class="source-btn" data-x="copy:' + cal + '">คัดลอก</button></div>';
@@ -1035,7 +1037,7 @@
     var txt = [pTotal(sc), pUnits(units), pAge(sc), pTrend(sc)].filter(Boolean);
     opText = txt; opKpis = [['ช่วงที่เลือก', n0(m.value), 'คน'], ['ลงทะเบียนจริง', n0(m.active), 'คน'], ['ยกเลิก', n0(m.cancelled), p1(m.cancelRate)], ['เฉลี่ยต่อวัน', n1(m.avg), 'คน/วัน'], ['เทียบฐาน', p1(cmp.pctOfBase), b.name + ' ' + n0(V(b)) + ' คน']];
     h += '<div class="op-stage"><div class="onepage ' + (view.layout === 'p169' ? '' : view.layout) + '" id="onepage">' +
-      '<div class="op-h"><div><b>Dashboard Monitor HEALTH CHECKUP 2570 จังหวัดแม่ฮ่องสอน</b><br>' + esc(sc.name) + ' · ' + esc(measureText()) + headLines().map(function (x) { return '<br>' + esc(x); }).join('') + '</div><div>ข้อมูล ' + esc(rangeText()) + '<br>' + esc(window.TablePNG.stamp()) + (DS.partial_date && S.i1 === DS.dates.length - 1 ? '<br>วันสุดท้าย ' + atTime() : '') + '</div></div>' +
+      '<div class="op-h"><div><b>Dashboard Monitor HEALTH CHECKUP 2570 จังหวัดแม่ฮ่องสอน</b><br>' + esc([sc.name, measureExtra()].filter(Boolean).join(' · ')) + headLines().map(function (x) { return '<br>' + esc(x); }).join('') + '</div><div>ข้อมูล ' + esc(rangeText()) + '<br>' + esc(window.TablePNG.stamp()) + '</div></div>' +
       '<div class="op-kpis">' + k('ช่วงที่เลือก', n0(m.value), 'คน') + k('ลงทะเบียนจริง', n0(m.active), 'คน') + k('ยกเลิก', n0(m.cancelled), p1(m.cancelRate)) + k('เฉลี่ยต่อวัน', n1(m.avg), 'คน/วัน') + k('เทียบฐาน', p1(cmp.pctOfBase), b.name + ' ' + n0(V(b)) + ' คน') + '</div>' +
       '<div class="op-tt">' + totalsList().slice(0, 1).map(function (x) { return '<span><b>' + esc(x.name) + '</b> ก่อนหักยกเลิก ' + n0(x.m.total) + ' · จริง <em class="tt-a">' + n0(x.m.active) + '</em> · ยกเลิก <em class="tt-c">' + n0(x.m.cancelled) + '</em> คน</span>'; }).join('') + '</div>' +
       '<div class="op-grid">' +
@@ -1086,7 +1088,7 @@
     shade.addColorStop(0, '#1E3A8A'); shade.addColorStop(0.45, '#2563EB'); shade.addColorStop(1, '#0F766E');
     g.fillStyle = shade; g.fillRect(16, 16, W - 32, 136);
     g.fillStyle = '#fff'; g.font = '700 22px "Noto Sans Thai", sans-serif'; g.fillText(title, 34, 48);
-    g.font = '14px "Noto Sans Thai", sans-serif'; g.fillText(window.SITE.title, 34, 74); headLines().forEach(function (t, i) { g.fillText(t, 34, 96 + i * 20); }); g.fillText(window.TablePNG.stamp() + ' · หน่วย: ' + (cfg.unit || 'คน') + ' · ' + rangeText() + ' · ' + measureText(), 34, 140);
+    g.font = '14px "Noto Sans Thai", sans-serif'; g.fillText(window.SITE.title, 34, 74); headLines().forEach(function (t, i) { g.fillText(t, 34, 96 + i * 20); }); g.fillText([window.TablePNG.stamp(), 'หน่วย: ' + (cfg.unit || 'คน'), rangeText(), measureExtra()].filter(Boolean).join(' · '), 34, 140);
     g.textAlign = 'center'; g.fillStyle = '#475569'; g.font = '12px "Noto Sans Thai", sans-serif';
     footLines().forEach(function (t, i) { g.fillText(t, W / 2, H - 34 + i * 16); });
     var cw = (W - 40) / parts, dpr = window.Chart.defaults.devicePixelRatio;
@@ -1428,7 +1430,6 @@
     $('dataState').hidden = !cached; // โหลดปกติไม่ต้องแสดงข้อความ (แบบแม่สะเรียง v2)
     var b = [];
     if (cached) b.push('โหลดข้อมูลล่าสุดไม่ได้ จึงแสดงชุดที่เคยโหลดสำเร็จ');
-    if (ds.partial_date) b.push('ข้อมูลวันที่ ' + C.thaiDate(ds.partial_date) + ' ' + atTime());
     $('banners').innerHTML = b.map(function (t) { return '<div class="banner warn"><i class="fa-solid fa-clock"></i><div>' + esc(t) + '</div></div>'; }).join('');
     syncForm();
     (window.MSTabs || Promise.resolve(null)).then(function (t) { applyTabs(t); render(); });
