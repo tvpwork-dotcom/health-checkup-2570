@@ -370,3 +370,4 @@ a.cat-btn small i{display:inline;width:auto;height:auto;background:none;color:in
 /* แท็บหลักมากกว่า 8 ปุ่ม (ผู้ดูแลเห็นครบ): ซ่อนไอคอนบนจอไม่กว้างมาก ให้ชื่อไม่ขึ้นหลายบรรทัด */
 @media(min-width:1100px) and (max-width:1700px){.cat-row:has(>:nth-child(9)){gap:5px}.cat-row:has(>:nth-child(9)) a.cat-btn{padding:6px 7px;justify-content:center;text-align:center}.cat-row:has(>:nth-child(9)) a.cat-btn>i{display:none}.cat-row:has(>:nth-child(9)) a.cat-btn b{font-size:.78rem}.cat-row:has(>:nth-child(9)) a.cat-btn small{font-size:.66rem}}
 table.t tfoot.sum-rows td{font-weight:700;background:#FEF3C7;border-top:2px solid #F59E0B}
+.head-basis{font-weight:700;color:var(--text-dark);line-height:1.6;margin:2px 0 6px}

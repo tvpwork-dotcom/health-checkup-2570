@@ -25,7 +25,8 @@
   }
   var SOURCES = ['แหล่งข้อมูลผลงาน: Doctor Assist กระทรวงสาธารณสุข', 'แหล่งข้อมูลประชากรเป้าหมาย: Person HDC. สสจ.มส. พ.ย.2569'];
   function sources() { return window.EXPORT_SOURCES || SOURCES; }
-  function withStamp(aoa) { return aoa.concat([[], [stamp()]], sources().map(function (s) { return [s]; })); }
+  function head() { return window.EXPORT_HEAD || []; }
+  function withStamp(aoa) { return head().map(function (s) { return [s]; }).concat(aoa).concat([[], [stamp()]], sources().map(function (s) { return [s]; })); }
 
   var CSS = '.tp-print{display:none}@media print{.tp-print{display:block;text-align:right;font-weight:700;margin:0 0 8px}}' +
     '.tp-sheet table th,.tp-sheet table td{position:static!important}' +
@@ -60,7 +61,7 @@
     return {
       title: text(card && card.querySelector('h3')) || document.title,
       site: site.title || document.title,
-      info: [text(content.querySelector('.range-note'))].concat(picked, subs.map(function (s) { return text(s).replace(/ · กด.*$/, ''); })).filter(Boolean).join(' · '),
+      info: [text(content.querySelector('.range-note'))].concat(picked, subs.map(function (s) { return text(s).replace(/ · กด.*$/, ''); })).filter(Boolean).join(' · ').replace(/ · ลงทะเบียนจริง \(หักยกเลิกแล้ว\)/g, ''), // ข้อความนี้อยู่หัวรูปแล้ว
       legend: card && table.classList.contains('heat') ? card.querySelector('.heat-legend') : null
     };
   }
@@ -70,6 +71,7 @@
     var el = make('div', 'tp-sheet'), head = make('div', 'tp-head');
     head.appendChild(make('h2', '', info.title + (pages > 1 ? ' (' + page + '/' + pages + ')' : '')));
     head.appendChild(make('p', '', info.site));
+    (window.EXPORT_HEAD || []).forEach(function (t) { head.appendChild(make('p', '', t)); });
     if (info.info) head.appendChild(make('p', '', info.info));
     head.appendChild(make('p', 'tp-stamp', stamp()));
     el.appendChild(head);

@@ -887,7 +887,7 @@
     var txt = [pTotal(sc), pUnits(units), pAge(sc), pTrend(sc)].filter(Boolean);
     opText = txt; opKpis = [['ช่วงที่เลือก', n0(m.value), 'คน'], ['ลงทะเบียนจริง', n0(m.active), 'คน'], ['ยกเลิก', n0(m.cancelled), p1(m.cancelRate)], ['เฉลี่ยต่อวัน', n1(m.avg), 'คน/วัน'], ['เทียบฐาน', p1(cmp.pctOfBase), b.name + ' ' + n0(V(b)) + ' คน']];
     h += '<div class="op-stage"><div class="onepage ' + (view.layout === 'p169' ? '' : view.layout) + '" id="onepage">' +
-      '<div class="op-h"><div><b>Dashboard Monitor HEALTH CHECKUP 2570 จังหวัดแม่ฮ่องสอน</b><br>' + esc(sc.name) + ' · ' + esc(measureText()) + '</div><div>ข้อมูล ' + esc(rangeText()) + '<br>' + esc(window.TablePNG.stamp()) + (DS.partial_date && S.i1 === DS.dates.length - 1 ? '<br>วันสุดท้าย ' + atTime() : '') + '</div></div>' +
+      '<div class="op-h"><div><b>Dashboard Monitor HEALTH CHECKUP 2570 จังหวัดแม่ฮ่องสอน</b><br>' + esc(sc.name) + ' · ' + esc(measureText()) + headLines().map(function (x) { return '<br>' + esc(x); }).join('') + '</div><div>ข้อมูล ' + esc(rangeText()) + '<br>' + esc(window.TablePNG.stamp()) + (DS.partial_date && S.i1 === DS.dates.length - 1 ? '<br>วันสุดท้าย ' + atTime() : '') + '</div></div>' +
       '<div class="op-kpis">' + k('ช่วงที่เลือก', n0(m.value), 'คน') + k('ลงทะเบียนจริง', n0(m.active), 'คน') + k('ยกเลิก', n0(m.cancelled), p1(m.cancelRate)) + k('เฉลี่ยต่อวัน', n1(m.avg), 'คน/วัน') + k('เทียบฐาน', p1(cmp.pctOfBase), b.name + ' ' + n0(V(b)) + ' คน') + '</div>' +
       '<div class="op-tt">' + totalsList().slice(0, 1).map(function (x) { return '<span><b>' + esc(x.name) + '</b> ก่อนหักยกเลิก ' + n0(x.m.total) + ' · จริง <em class="tt-a">' + n0(x.m.active) + '</em> · ยกเลิก <em class="tt-c">' + n0(x.m.cancelled) + '</em> คน</span>'; }).join('') + '</div>' +
       '<div class="op-grid">' +
@@ -921,7 +921,7 @@
     var cfg = cfgs[id], shown = charts[id]; if (!cfg || !shown) return;
     var card = shown.canvas.closest('.op-card') || shown.canvas.closest('.card'), head = card.querySelector('h4, h3');
     var title = (head.firstChild || head).textContent.trim();
-    var W = 1280, H = 720, BOX = 520, n = cfg.labels.length;
+    var W = 1280, H = 720, BOX = 480, n = cfg.labels.length;
     var rowH = cfg.stacked ? 22 : 14 * cfg.datasets.length + 8;
     var parts = cfg.horizontal ? Math.min(4, Math.max(1, Math.ceil(n * rowH / (BOX - 60)))) : 1, per = Math.ceil(n / parts) || 1;
     var max = 0;
@@ -934,13 +934,13 @@
     var out = document.createElement('canvas'); out.width = W * 3; out.height = H * 3;
     var g = out.getContext('2d'); g.scale(3, 3); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
     // หัวรูปแบบเดียวกับรูปตาราง (table-png.js)
-    var shade = g.createLinearGradient(16, 16, W - 16, 112);
+    var shade = g.createLinearGradient(16, 16, W - 16, 152);
     shade.addColorStop(0, '#1E3A8A'); shade.addColorStop(0.45, '#2563EB'); shade.addColorStop(1, '#0F766E');
-    g.fillStyle = shade; g.fillRect(16, 16, W - 32, 96);
+    g.fillStyle = shade; g.fillRect(16, 16, W - 32, 136);
     g.fillStyle = '#fff'; g.font = '700 22px "Noto Sans Thai", sans-serif'; g.fillText(title, 34, 48);
-    g.font = '14px "Noto Sans Thai", sans-serif'; g.fillText(window.SITE.title, 34, 74); g.fillText(window.TablePNG.stamp() + ' · หน่วย: ' + (cfg.unit || 'คน') + ' · ' + rangeText() + ' · ' + measureText(), 34, 98);
+    g.font = '14px "Noto Sans Thai", sans-serif'; g.fillText(window.SITE.title, 34, 74); headLines().forEach(function (t, i) { g.fillText(t, 34, 96 + i * 20); }); g.fillText(window.TablePNG.stamp() + ' · หน่วย: ' + (cfg.unit || 'คน') + ' · ' + rangeText() + ' · ' + measureText(), 34, 140);
     g.textAlign = 'center'; g.fillStyle = '#475569'; g.font = '12px "Noto Sans Thai", sans-serif';
-    footLines().forEach(function (t, i) { g.fillText(t, W / 2, H - 58 + i * 16); });
+    footLines().forEach(function (t, i) { g.fillText(t, W / 2, H - 34 + i * 16); });
     var cw = (W - 40) / parts, dpr = window.Chart.defaults.devicePixelRatio;
     window.Chart.defaults.devicePixelRatio = 3;
     try {
@@ -950,7 +950,7 @@
         var cut = function (a) { return a.slice(p * per, (p + 1) * per); };
         drawChart('xpng', Object.assign({}, cfg, { labels: cut(cfg.labels).map(wrap), onClick: null, xmax: max, allTicks: cfg.horizontal,
           datasets: cfg.datasets.map(function (d) { return Object.assign({}, d, { data: cut(d.data), colors: d.colors && cut(d.colors) }); }) }));
-        g.drawImage(charts.xpng.canvas, 20 + p * cw, 122, cw, BOX);
+        g.drawImage(charts.xpng.canvas, 20 + p * cw, 162, cw, BOX);
         charts.xpng.destroy(); delete charts.xpng; delete cfgs.xpng; box.remove();
       }
     } finally { window.Chart.defaults.devicePixelRatio = dpr; }
@@ -1016,12 +1016,11 @@
   }
 
   // ------------------------------------------------------------ ส่งออก
-  /* ข้อความท้ายหน้าเว็บและทุกไฟล์ส่งออก 4 บรรทัด ข้อความคงที่ตามที่ผู้ใช้กำหนด ไม่เปลี่ยนตามตัวกรอง */
-  function footLines() {
-    return ['แหล่งข้อมูลผลงาน: Doctor Assist กระทรวงสาธารณสุข', 'ยอดลงทะเบียนจริง (หักยกเลิกแล้ว)',
-      'แหล่งข้อมูลประชากรเป้าหมาย: Person HDC. สสจ.มส. ณ พ.ย.2569', 'พัฒนาโดย กลุ่มงานประกันสุขภาพยุทธศาสตร์ โรงพยาบาลแม่สะเรียง'];
-  }
-  Object.defineProperty(window, 'EXPORT_SOURCES', { get: function () { return footLines(); } }); // table-png.js ใช้ข้อความเดียวกัน
+  /* ข้อความคงที่ตามที่ผู้ใช้กำหนด: สองบรรทัดบนอยู่ใต้หัวรายงาน สองบรรทัดล่างอยู่ท้าย ไม่ซ้ำกัน */
+  function headLines() { return ['ยอดลงทะเบียนจริง (หักยกเลิกแล้ว)', 'แหล่งข้อมูลผลงาน: Doctor Assist กระทรวงสาธารณสุข']; }
+  function footLines() { return ['แหล่งข้อมูลประชากรเป้าหมาย: Person HDC. สสจ.มส. ณ พ.ย.2569', 'พัฒนาโดย กลุ่มงานประกันสุขภาพยุทธศาสตร์ โรงพยาบาลแม่สะเรียง']; }
+  Object.defineProperty(window, 'EXPORT_HEAD', { get: headLines }); // table-png.js ใช้ข้อความเดียวกัน
+  Object.defineProperty(window, 'EXPORT_SOURCES', { get: footLines });
   function save(href, name) { var a = document.createElement('a'); a.href = href; a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
   function saveText(text, type, name) { save(URL.createObjectURL(new Blob([text], { type: type })), name); }
   function siteTitle() { return 'Dashboard Monitor HEALTH CHECKUP 2570 ' + (REGION_TABS[buildTab] ? 'เขตสุขภาพที่ 1' : 'จังหวัดแม่ฮ่องสอน'); }
@@ -1066,7 +1065,7 @@
     var rows = matrix(t), name = 'health-checkup-2570-' + id;
     if (kind === 'xlsx') writeBook([{ name: t.title, rows: rows, range: t.range, measure: t.measure }], name + '.xlsx');
     else if (kind === 'csv') saveText(csv(window.TablePNG.withStamp(meta(t.range, t.measure).concat(rows))), 'text/csv;charset=utf-8', name + '.csv');
-    else if (kind === 'json') saveText(JSON.stringify({ updated: window.TablePNG.stamp(), sources: footLines(), title: t.title, filter: meta(t.range, t.measure).slice(1, -1), columns: rows[0], rows: rows.slice(1) }, null, 1), 'application/json', name + '.json');
+    else if (kind === 'json') saveText(JSON.stringify({ updated: window.TablePNG.stamp(), sources: headLines().concat(footLines()), title: t.title, filter: meta(t.range, t.measure).slice(1, -1), columns: rows[0], rows: rows.slice(1) }, null, 1), 'application/json', name + '.json');
     else if (navigator.clipboard) navigator.clipboard.writeText(window.TablePNG.withStamp(rows).map(function (r) { return r.join('\t'); }).join('\n')).then(function () { $('dataState').textContent = 'คัดลอกตารางแล้ว'; });
   }
 
@@ -1115,9 +1114,9 @@
       sex: { male: male, female: female, other: cum === null || male === null || female === null ? 0 : cum - male - female },
       ages: C.AGES.map(function (a, i) { return { label: i === C.AGES.length - 1 ? '60 ปีขึ้นไป' : a + ' ปี', value: p.age && p.age_c ? p.age[i] - p.age_c[i] : null }; }),
       table: { title: 'ข้อมูลแยกตาม' + area, nameColumn: area, columns: cols, rows: rows, total: total },
-      lead: footLines().slice(0, 2).reverse(),
-      refs: footLines().slice(2, 3), // สองบรรทัดใน lead อยู่หัวภาพแล้ว ไม่ให้ซ้ำ
-      foot: footLines().slice(3)
+      lead: headLines(),
+      refs: footLines().slice(0, 1),
+      foot: footLines().slice(1)
     });
     return '<div class="main-grid ig-grid"><article class="card col-12 ig-card"><div class="tools no-print"><button type="button" class="source-btn" id="igSave"><i class="fa-solid fa-image"></i> บันทึกเป็นรูป</button></div>' + html + '</article></div>' +
       '<div class="main-grid">' + areaTable(region, dayShort, day) + '</div>';
@@ -1307,7 +1306,7 @@
       else if (d.op) exportOnepage(d.op);
       else if (d.page) { var g2 = d.page.split(':'), id = g2[0]; view.pages[id] = g2[1] === 'first' ? 1 : g2[1] === 'last' ? Infinity : (view.pages[id] || 1) + Number(g2[1]); paginate(id); }
       else if (d.allbook) fullBook();
-      else if (d.alljson) saveText(JSON.stringify(Object.assign({ updated: window.TablePNG.stamp(), sources: footLines() }, DS)), 'application/json', 'health-checkup-2570-data.json');
+      else if (d.alljson) saveText(JSON.stringify(Object.assign({ updated: window.TablePNG.stamp(), sources: headLines().concat(footLines()) }, DS)), 'application/json', 'health-checkup-2570-data.json');
     });
     content.addEventListener('toggle', function (ev) { var id = ev.target.dataset && ev.target.dataset.box; if (id) view.open[id] = ev.target.open; }, true);
     var timer = null;
