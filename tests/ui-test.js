@@ -28,9 +28,8 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
   await page.goto(base); await page.waitForSelector('#igShot');
   check(await page.evaluate(() => document.querySelector('.cat-btn').textContent.includes('ภาพรวมจังหวัด') && document.querySelector('.cat-btn').classList.contains('active')), 'แท็บแรกคือ ภาพรวมจังหวัด');
   await page.evaluate(() => { location.hash = 'monitor'; }); await page.waitForSelector('#sec-monitor table.heat');
-  check(await page.evaluate(() => document.querySelector('.cat-btn.active').textContent.includes('Monitor') && !document.querySelector('#content .totals') && document.querySelectorAll('#content article').length === 2), 'แท็บ Monitor ผลการดำเนินงาน มีปฏิทินเต็มแท็บ');
-  check(await page.isHidden('#fStart-none, .fb-main') && await page.evaluate(() => document.querySelector('table.heat').getBoundingClientRect().top < window.innerHeight * 0.75), 'หน้า Monitor ย่อตัวกรองและเห็นปฏิทินทันที');
-  await page.click('#filterToggle'); check(await page.isVisible('.fb-main'), 'กดแสดงตัวกรองได้'); await page.click('#filterToggle');
+  check(await page.evaluate(() => document.querySelector('.cat-btn.active').textContent.includes('Monitor') && !document.querySelector('#content .totals') && document.querySelectorAll('#content article').length === 2), 'แท็บ Monitor ผลการดำเนินงานจังหวัด มีปฏิทินเต็มแท็บ');
+  check(await page.evaluate(() => ['.fb-main', '.f-range'].every(s => document.querySelector(s).offsetParent) && !document.getElementById('filterToggle')), 'ตัวกรองหน้า Monitor จังหวัดแสดงเต็มเหมือนของเขต');
   check(await page.evaluate(() => document.getElementById('fStatus').value) === 'active', 'ตัวกรองเริ่มต้นเป็นลงทะเบียนจริง');
   await page.evaluate(() => { location.hash = 'exec'; }); await page.waitForSelector('#igShot');
   check(await page.evaluate(() => { const ds = document.querySelector('#sec-exec'), ig = document.getElementById('igShot'), n = s => Number(s.replace(/,/g, '')); const rows = ig.querySelectorAll('.ig-table tbody tr'); const sum = [...rows].reduce((t, r) => t + n(r.cells[2].textContent), 0); return ds.firstElementChild.contains(ig) && ig.querySelectorAll('.ig-age').length === 7 && rows.length === 7 && sum === n(ig.querySelector('.ig-table tfoot td').textContent); }), 'อินโฟกราฟิกอยู่บนสุดของภาพรวม มี 7 กลุ่มอายุ 7 อำเภอ ยอดรวมตรง');

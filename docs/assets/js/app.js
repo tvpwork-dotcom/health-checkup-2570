@@ -11,7 +11,7 @@
   var TABS = [
     { id: 'province', name: 'ภาพรวมจังหวัด', icon: 'fa-chart-pie', note: 'สรุปเป็นภาพ', tabs: [['exec', 'ภาพรวมจังหวัด', 'fa-chart-pie']] },
     { id: 'rexec', name: 'ภาพรวมเขต1', icon: 'fa-earth-asia', note: 'สรุปเป็นภาพ', tabs: [['rexec', 'ภาพรวมเขต1', 'fa-earth-asia']] },
-    { id: 'monitor', name: 'Monitor ผลการดำเนินงาน', icon: 'fa-display', note: 'ปฏิทินรายวัน', tabs: [['monitor', 'Monitor ผลการดำเนินงาน', 'fa-calendar-days']] },
+    { id: 'monitor', name: 'Monitor ผลการดำเนินงานจังหวัด', icon: 'fa-display', note: 'ปฏิทินรายวัน', tabs: [['monitor', 'Monitor ผลการดำเนินงานจังหวัด', 'fa-calendar-days']] },
     { id: 'rmonitor', name: 'Monitor ผลการดำเนินงานเขต1', icon: 'fa-display', note: 'ปฏิทินรายจังหวัด', tabs: [['rmonitor', 'Monitor ผลการดำเนินงานเขต1', 'fa-display']] },
     { id: 'trend', name: 'แนวโน้ม', icon: 'fa-arrow-trend-up', note: 'ตามช่วงเวลา', tabs: [['trend', 'แนวโน้ม', 'fa-arrow-trend-up']] },
     { id: 'overview', name: 'ภาพรวม', icon: 'fa-gauge-high', note: 'ช่วงอายุ', tabs: [['age', 'ช่วงอายุ', 'fa-children']] },
@@ -645,7 +645,7 @@
     var month = view.month || DS.dates[DS.dates.length - 1].slice(0, 7);
     var sum = function (d) { return d.d && d.dc ? C.sum(d.d.map(function (v, j) { return v - d.dc[j]; }).filter(function (_, j) { return DS.dates[j].slice(0, 7) === month; })) : -1; };
     list = list.slice().sort(function (a, b) { return sum(b) - sum(a); });
-    return title('', 'Monitor ผลการดำเนินงาน') + '<div class="main-grid">' + calendarCard(list) + dailyCard(list) + '</div>';
+    return title('', 'Monitor ผลการดำเนินงานจังหวัด') + '<div class="main-grid">' + calendarCard(list) + dailyCard(list) + '</div>';
   }
 
   /* ---- เขตสุขภาพที่ 1: รูปแบบเดียวกับของจังหวัด แยกรายจังหวัด ---- */
@@ -1272,10 +1272,6 @@
     if (CFG.adminUrl && /^https:\/\//.test(CFG.adminUrl)) { $('adminLink').href = CFG.adminUrl; $('adminLink').hidden = false; }
     window.addEventListener('hashchange', function () { if (DS) render(false); });
     $('resetBtn').addEventListener('click', function () { S = defaults(); view.district = ''; view.drill = ''; view.search = ''; syncForm(); render(); });
-    $('filterToggle').addEventListener('click', function () {
-      var open = $('filters').classList.toggle('open');
-      this.setAttribute('aria-expanded', String(open)); this.querySelector('span').textContent = open ? 'ซ่อนตัวกรอง' : 'แสดงตัวกรอง';
-    });
     $('activeChips').addEventListener('click', function (ev) { var b = ev.target.closest('[data-clear]'); if (b) clearFilter(b.dataset.clear); });
     document.querySelector('.quick').addEventListener('click', function (ev) {
       var b = ev.target.closest('[data-range]'); if (!b || !DS) return;
