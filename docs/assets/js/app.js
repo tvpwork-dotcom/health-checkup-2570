@@ -220,9 +220,15 @@
     $('filters').classList.toggle('filtered', list.length > 0);
     $('activeChips').innerHTML = list.length ? list.join('') : '<span class="chips-empty">ทั้งจังหวัด · ทั้งช่วงข้อมูล</span>';
     Array.prototype.forEach.call(document.querySelectorAll('[data-range]'), function (b) {
-      var n = b.dataset.range, last = DS.dates.length - 1, on = S.i1 === last && S.i0 === (n === 'all' ? 0 : Math.max(0, last - Number(n) + 1));
+      var on = S.i1 === DS.dates.length - 1 && S.i0 === quickStart(b.dataset.range);
       b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
     });
+  }
+  function quickStart(n) {
+    var last = DS.dates.length - 1;
+    if (n === 'all') return 0;
+    if (n === 'month') { var m = DS.dates[last].slice(0, 7); return DS.dates.map(function (d) { return d.slice(0, 7); }).indexOf(m); }
+    return Math.max(0, last - Number(n) + 1);
   }
   function clearFilter(key) {
     var d = defaults();
@@ -599,7 +605,7 @@
     }).join('') + '</tr>';
     var legend = '<div class="heat-legend"><span class="lg-title">ลงทะเบียนจริง คนต่อวัน</span><span><i class="l0"></i>0</span>' + HEAT_BINS.map(function (x, i) { return '<span><i class="l' + (i + 1) + '"></i>' + x[1] + '</span>'; }).join('') + '<span><i class="na">–</i>ไม่มีข้อมูล</span></div>';
     var partial = shown.some(function (j) { return DS.dates[j] === DS.partial_date; });
-    var tools = '<div class="tools no-print"><b style="margin-right:auto"><label>เดือน <select id="vMonth">' + months.map(function (m) { return opt(m, monthName(m), m === month); }).join('') + '</select></label></b>' +
+    var tools = '<div class="tools no-print">' +
       '<button class="source-btn btn-xlsx" data-x="xlsx:' + cal + '">Excel</button><button class="source-btn" data-x="csv:' + cal + '">CSV</button><button class="source-btn" data-x="json:' + cal + '">JSON</button><button class="source-btn" data-x="copy:' + cal + '">คัดลอก</button></div>';
     return card('purple', 'col-12', title2, sub, tools + legend + '<div class="heat-wrap"><table class="heat"><thead>' + head + '</thead><tbody>' + body + '</tbody><tfoot>' + foot + '</tfoot></table></div>' +
       '<p class="method">หัวตารางสีอ่อน = เสาร์–อาทิตย์' + (partial ? ' · * ข้อมูล ' + atTime() : '') + ' · คอลัมน์รวมและแถวรวมนับเฉพาะเดือนที่เลือก</p>');
@@ -1122,15 +1128,23 @@
       '<div class="main-grid">' + areaTable(region, dayShort, day) + '</div>';
   }
 
-  /** ตารางข้อมูลใต้ภาพรวม: ยอดสะสมทั้งช่วงข้อมูลรายอำเภอ/จังหวัด (ไม่ขึ้นกับตัวกรอง เหมือนภาพสรุป) */
+  /** ตารางข้อมูลใต้ภาพรวม: ยอดรายอำเภอ/จังหวัด ตามช่วงวันที่ที่เลือก (ภาพสรุปด้านบนเป็นยอดสะสมเสมอ) */
   function areaTable(region, dayShort, day) {
     var area = region ? 'จังหวัด' : 'อำเภอ', top = region ? E.region : E.province;
     var net = function (a, c) { return a === null || a === undefined || c === null || c === undefined ? null : a - c; };
+    var full = isFull(), lastShown = S.i1 === DS.dates.length - 1;
+    var span = function (a) { return a ? C.sum(a.slice(S.i0, S.i1 + 1)) : null; };
     var cells = function (e) {
+      // ช่วงวันที่บางส่วน: รวมจากข้อมูลรายวัน ต้นทางไม่มีเพศ/อายุแยกรายวันจึงเป็น N/A
+      if (!full) {
+        var t = span(e.d), x = span(e.dc);
+        return [t, x, net(t, x), e.d && e.dc ? net(e.d[S.i1], e.dc[S.i1]) : null, null, null, null].concat(C.AGES.map(function () { return null; }));
+      }
       var c = net(e.total, e.cancelled), m = net(e.male, e.male_c), f = net(e.female, e.female_c);
       return [e.total, e.cancelled, c, day(e), m, f, c === null || m === null || f === null ? null : c - m - f]
         .concat(C.AGES.map(function (_, i) { return e.age && e.age_c ? e.age[i] - e.age_c[i] : null; }));
     };
+    var dayName = lastShown ? dayShort : C.thaiDate(DS.dates[S.i1], true);
     var list = region ? E.provinces.concat([E.province]) : E.districts;
     var rows = list.map(function (e) { return [region ? e.name : e.district].concat(cells(e)); })
       .sort(function (x, y) { return (y[3] === null ? -1 : y[3]) - (x[3] === null ? -1 : x[3]); });
@@ -1140,16 +1154,30 @@
     }));
     var src = [region ? 'ยอดเขตจากต้นทาง' : 'ยอดจังหวัดจากต้นทาง'].concat(cells(top));
     var foot = src.slice(1).join() === sum.slice(1).join() ? [sum] : [sum, src]; // ต่างกันเมื่อใด แสดงทั้งสองยอด
-    var cols = [T(area), N('ก่อนหักยกเลิก'), N('ยกเลิก'), N('ลงทะเบียนจริง'), N(dayShort + ' (จริง)'), N('ชาย'), N('หญิง'), N('ไม่ระบุเพศ')]
+    var cols = [T(area), N('ก่อนหักยกเลิก'), N('ยกเลิก'), N('ลงทะเบียนจริง'), N(dayName + ' (จริง)'), N('ชาย'), N('หญิง'), N('ไม่ระบุเพศ')]
       .concat(C.AGES.map(function (a, i) { return N(i === C.AGES.length - 1 ? '60+ ปี' : a + ' ปี'); }));
-    var range = C.thaiDate(DS.dates[0]) + ' – ' + C.thaiDate(DS.dates[DS.dates.length - 1]);
+    var range = C.thaiDate(DS.dates[S.i0]) + ' – ' + C.thaiDate(DS.dates[S.i1]);
     var id = region ? 'ig_province' : 'ig_district', html = table(id, 'ข้อมูลลงทะเบียนราย' + area, cols, rows, { foot: foot });
-    tables[id].range = range; tables[id].measure = 'สะสมทั้งช่วงข้อมูล';
-    return card('blue', 'col-12', 'ตารางข้อมูลราย' + area, range + ' · เพศและอายุเป็นยอดลงทะเบียนจริง · ไม่ขึ้นกับตัวกรอง', html);
+    tables[id].range = range; tables[id].measure = full ? 'สะสมทั้งช่วงข้อมูล' : 'สะสมช่วงวันที่ที่เลือก';
+    return card('blue', 'col-12', 'ตารางข้อมูลราย' + area, range + (full ? ' · เพศและอายุเป็นยอดลงทะเบียนจริง' : ' · ต้นทางไม่มีข้อมูลเพศและอายุแยกรายวัน'), html);
   }
 
   /** สร้าง HTML ของหนึ่งแท็บ พร้อมลงทะเบียนตารางทั้งหมดไว้สำหรับส่งออก */
   function build(tab) {
+    if (!MONTH_TABS[tab] && !RANGE_TABS[tab]) return buildHtml(tab);
+    var keep = S;
+    S = defaults(); if (RANGE_TABS[tab]) { S.i0 = keep.i0; S.i1 = keep.i1; }
+    try { return buildHtml(tab); } finally { S = keep; }
+  }
+  var MONTH_TABS = { monitor: true, rmonitor: true }, RANGE_TABS = { exec: true, rexec: true };
+  function monthBar() {
+    var months = DS.dates.map(function (d) { return d.slice(0, 7); }).filter(function (m, k, all) { return all.indexOf(m) === k; });
+    var month = months.indexOf(view.month) >= 0 ? view.month : months[months.length - 1], year = month.slice(0, 4);
+    var years = months.map(function (m) { return m.slice(0, 4); }).filter(function (y, k, all) { return all.indexOf(y) === k; });
+    $('mYear').innerHTML = years.map(function (y) { return opt(y, Number(y) + 543, y === year); }).join('');
+    $('vMonth').innerHTML = months.filter(function (m) { return m.slice(0, 4) === year; }).map(function (m) { return opt(m, C.thaiDate(m + '-01').replace(/^\d+ /, '').replace(/ \d+$/, ''), m === month); }).join('');
+  }
+  function buildHtml(tab) {
     buildTab = tab; analysisNo = 0; kpiRows = [];
     var html = RENDER[tab]();
     if (kpiRows.length) html = html.replace('<div class="main-grid">', function (m) { return dataBox('k_' + tab, 'ตัวชี้วัดสรุป ' + tabName(tab), [T('ตัวชี้วัด'), T('ค่า'), T('หน่วย / รายละเอียด')], kpiRows) + m; });
@@ -1185,6 +1213,7 @@
     var save = $('igSave');
     if (save) save.onclick = function () { window.HCInfographic.savePng('igShot', 'health-checkup-2570-summary.png'); };
     document.body.setAttribute('data-tab', tab);
+    if (MONTH_TABS[tab]) monthBar();
     navRender(tab);
     header();
     if (keepScroll !== false) window.scrollTo(0, y);
@@ -1272,11 +1301,23 @@
     if (CFG.adminUrl && /^https:\/\//.test(CFG.adminUrl)) { $('adminLink').href = CFG.adminUrl; $('adminLink').hidden = false; }
     window.addEventListener('hashchange', function () { if (DS) render(false); });
     $('resetBtn').addEventListener('click', function () { S = defaults(); view.district = ''; view.drill = ''; view.search = ''; syncForm(); render(); });
+    $('vMonth').addEventListener('change', function () { view.month = this.value; render(); });
+    $('mYear').addEventListener('change', function () {
+      var y = this.value, list = DS.dates.filter(function (d) { return d.slice(0, 4) === y; });
+      view.month = list[list.length - 1].slice(0, 7); render();
+    });
+    // หน้าหลัก: กลับแท็บแรกพร้อมคืนตัวกรองและเดือน
+    $('homeBtn').addEventListener('click', function () {
+      if (!DS) return;
+      S = defaults(); view.district = ''; view.drill = ''; view.search = ''; view.month = null;
+      history.replaceState(null, '', location.pathname + location.search);
+      syncForm(); render(); window.scrollTo(0, 0);
+    });
     $('activeChips').addEventListener('click', function (ev) { var b = ev.target.closest('[data-clear]'); if (b) clearFilter(b.dataset.clear); });
     document.querySelector('.quick').addEventListener('click', function (ev) {
       var b = ev.target.closest('[data-range]'); if (!b || !DS) return;
-      var last = DS.dates.length - 1, n = b.dataset.range;
-      $('fStart').value = DS.dates[n === 'all' ? 0 : Math.max(0, last - Number(n) + 1)]; $('fEnd').value = DS.dates[last];
+      var last = DS.dates.length - 1;
+      $('fStart').value = DS.dates[quickStart(b.dataset.range)]; $('fEnd').value = DS.dates[last];
       $('fStart').dpRefresh(); $('fEnd').dpRefresh();
       limits(); apply();
     });
@@ -1313,7 +1354,7 @@
       timer = setTimeout(function () { render(); var s = $('vSearch'); if (s) { s.focus(); s.setSelectionRange(s.value.length, s.value.length); } }, 350);
     });
     content.addEventListener('change', function (ev) {
-      var t = ev.target, map = { vScope: 'scope', vMonth: 'month', vDistrict: 'district', vDrill: 'drill', vTop: 'top', vRankType: 'rankType', vRankDistrict: 'rankDistrict', vTrend: 'trend', vChartType: 'chartType', vRow: 'row', vCol: 'col', vLayout: 'layout' };
+      var t = ev.target, map = { vScope: 'scope', vDistrict: 'district', vDrill: 'drill', vTop: 'top', vRankType: 'rankType', vRankDistrict: 'rankDistrict', vTrend: 'trend', vChartType: 'chartType', vRow: 'row', vCol: 'col', vLayout: 'layout' };
       if (t.dataset.size !== undefined) {
         view.size = Number(t.value); view.pages = {};
         try { localStorage.setItem('hc2570.pageSize', t.value); } catch (e) { /* ไม่จำค่าข้ามรอบ */ }

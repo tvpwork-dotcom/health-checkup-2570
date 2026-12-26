@@ -328,7 +328,21 @@ table.heat th small{display:block;font-size:.6rem;font-weight:600;white-space:no
 #sec-monitor table.heat td.sumcol{font-size:1.05rem}
 #sec-monitor .heat-wrap{max-height:none}
 body[data-tab=monitor] #sec-monitor>.section-title{display:none}
-#vMonth{height:38px;min-width:170px;padding:4px 10px;border:1px solid var(--primary);border-radius:8px;background:#EFF6FF;color:var(--text-dark);font-weight:700;margin-left:6px}
+/* หน้า Monitor: เลือกปี พ.ศ. แล้วเลือกเดือน / หน้าภาพรวม: ช่วงวันที่แบบแม่สะเรียง v2 */
+.month-bar{display:none;flex-wrap:wrap;gap:10px 22px;padding:12px 16px}
+.month-bar label{display:flex;align-items:center;gap:8px;font-weight:700;font-size:.9rem}
+.month-bar select{height:40px;min-width:150px;padding:4px 10px;border:1px solid var(--primary);border-radius:8px;background:#EFF6FF;color:var(--text-dark);font-weight:700}
+#vMonth{min-width:190px}
+body[data-tab=monitor] .month-bar,body[data-tab=rmonitor] .month-bar{display:flex}
+body[data-tab=monitor] #filters>:not(.month-bar),body[data-tab=rmonitor] #filters>:not(.month-bar){display:none}
+body[data-tab=exec] #filters>:not(.fb-main):not(.filter-note),body[data-tab=rexec] #filters>:not(.fb-main):not(.filter-note){display:none}
+body[data-tab=exec] .fb-main,body[data-tab=rexec] .fb-main{display:block}
+body[data-tab=exec] .fb-main>:not(.f-range),body[data-tab=rexec] .fb-main>:not(.f-range){display:none}
+body[data-tab=exec] .f-range,body[data-tab=rexec] .f-range{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
+body[data-tab=exec] .f-range>.flabel,body[data-tab=rexec] .f-range>.flabel{margin:0}
+body[data-tab=exec] .f-range .range,body[data-tab=rexec] .f-range .range{flex:0 1 460px}
+body[data-tab=exec] .f-range .quick,body[data-tab=rexec] .f-range .quick{margin:0}
+body[data-tab=rmonitor] #sec-rmonitor>.section-title{display:none}
 .daily-range{justify-content:flex-start;gap:12px}.daily-range label{display:flex;align-items:center;gap:6px;font-weight:700;font-size:.86rem}.daily-range .dp{width:200px}
 .daily-sum{margin:6px 0 8px;font-size:.9rem}.daily-sum b{font-size:1.05rem}.daily-sum .tt-a{color:#047857}.daily-sum .tt-c{color:#B91C1C}
 @media(max-width:600px){.daily-range label{width:100%}.daily-range .dp{flex:1;width:auto}}

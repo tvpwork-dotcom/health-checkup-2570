@@ -29,7 +29,7 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
   check(await page.evaluate(() => document.querySelector('.cat-btn').textContent.includes('ภาพรวมจังหวัด') && document.querySelector('.cat-btn').classList.contains('active')), 'แท็บแรกคือ ภาพรวมจังหวัด');
   await page.evaluate(() => { location.hash = 'monitor'; }); await page.waitForSelector('#sec-monitor table.heat');
   check(await page.evaluate(() => document.querySelector('.cat-btn.active').textContent.includes('Monitor') && !document.querySelector('#content .totals') && document.querySelectorAll('#content article').length === 2), 'แท็บ Monitor ผลการดำเนินงานจังหวัด มีปฏิทินเต็มแท็บ');
-  check(await page.evaluate(() => ['.fb-main', '.f-range'].every(s => document.querySelector(s).offsetParent) && !document.getElementById('filterToggle')), 'ตัวกรองหน้า Monitor จังหวัดแสดงเต็มเหมือนของเขต');
+  check(await page.isVisible('#mYear') && await page.isVisible('#vMonth') && await page.isHidden('.fb-main') && await page.isHidden('#resetBtn'), 'หน้า Monitor มีเฉพาะตัวกรองปี พ.ศ. และเดือน');
   check(await page.evaluate(() => document.getElementById('fStatus').value) === 'active', 'ตัวกรองเริ่มต้นเป็นลงทะเบียนจริง');
   await page.evaluate(() => { location.hash = 'exec'; }); await page.waitForSelector('#igShot');
   check(await page.evaluate(() => { const ds = document.querySelector('#sec-exec'), ig = document.getElementById('igShot'), n = s => Number(s.replace(/,/g, '')); const rows = ig.querySelectorAll('.ig-table tbody tr'); const sum = [...rows].reduce((t, r) => t + n(r.cells[2].textContent), 0); return ds.firstElementChild.contains(ig) && ig.querySelectorAll('.ig-age').length === 7 && rows.length === 7 && sum === n(ig.querySelector('.ig-table tfoot td').textContent); }), 'อินโฟกราฟิกอยู่บนสุดของภาพรวม มี 7 กลุ่มอายุ 7 อำเภอ ยอดรวมตรง');
@@ -92,10 +92,23 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
     const cal = await page.evaluate(() => ({ rows: document.querySelectorAll('table.heat tbody tr').length, foot: [...document.querySelectorAll('table.heat tfoot tr > *')].slice(0, 2).map(c => c.textContent), title: window.SITE.title }));
     check(cal.rows === 8 && cal.foot[0] === 'รวมทั้งเขต' && cal.foot[1] === net && cal.title.endsWith('เขตสุขภาพที่ 1'), 'Monitor เขต1: ปฏิทิน 8 จังหวัด ยอดรวมตรง');
     await page.evaluate(() => { location.hash = 'rexec'; }); await page.waitForSelector('#igShot');
+    await page.click('[data-range="all"]');
     const ig = await page.evaluate(() => ({ rows: document.querySelectorAll('#igShot .ig-table tbody tr').length, foot: document.querySelector('#igShot .ig-table tfoot td').textContent, net: document.querySelector('#igShot .ig-net').textContent }));
     check(ig.rows === 8 && ig.foot === net && ig.net === 'เขตสุขภาพที่ 1', 'ภาพรวมเขต1: อินโฟกราฟิก 8 จังหวัด ยอดรวมตรง');
     const tb = await page.evaluate(() => ({ rows: document.querySelectorAll('#content table.t tbody tr').length, sum: document.querySelector('#content table.t tfoot tr td:nth-child(4)').textContent, png: document.querySelectorAll('#content button.tp-png').length }));
     check(tb.rows === 8 && tb.sum === net && tb.png === 1, 'ภาพรวมเขต1: มีตารางข้อมูลใต้ภาพ พร้อมยอดรวมและปุ่ม PNG'); }
+  // ตัวกรองของหน้าภาพรวมเหลือแถบช่วงวันที่ และตารางใต้ภาพเปลี่ยนตามช่วง
+  await page.evaluate(() => { location.hash = 'exec'; }); await page.waitForSelector('#sec-exec');
+  check(await page.isVisible('.f-range') && await page.isHidden('#fStatus') && await page.isHidden('#resetBtn') && await page.isHidden('.month-bar') && await page.locator('.quick button').count() === 5, 'ภาพรวม: ตัวกรองมีเฉพาะช่วงวันที่และปุ่มลัด');
+  await page.click('[data-range="7"]');
+  { const want = (ds.province.d.slice(-7).reduce((a, b) => a + b, 0) - ds.province.dc.slice(-7).reduce((a, b) => a + b, 0)).toLocaleString('en-US');
+    const foot = await page.evaluate(() => [...document.querySelectorAll('#content table.t tfoot tr:last-child td')].map(c => c.textContent));
+    check(foot[3] === want && foot[5] === 'N/A', 'ภาพรวม: ตารางรวมตามช่วง 7 วัน เพศเป็น N/A'); }
+  await page.click('[data-range="all"]');
+  await page.evaluate(() => { location.hash = 'monitor'; }); await page.waitForSelector('#sec-monitor');
+  await page.click('#homeBtn'); await page.waitForSelector('#sec-exec');
+  check(await page.evaluate(() => !location.hash && document.querySelector('.toolbar button').id === 'homeBtn' && document.querySelector('.cat-btn.active').textContent.includes('ภาพรวมจังหวัด')), 'ปุ่มหน้าหลักอยู่หน้าสุดและกลับหน้าแรก');
+  await page.evaluate(() => { location.hash = 'exec2'; }); await page.waitForSelector('#sec-exec2');
   await page.click('#resetBtn');
   await page.click('.cat-btn:has-text("วิเคราะห์เชิงลึก")'); await page.waitForSelector('#sec-cross');
   await page.click('.nav-btn:has-text("เพศ")'); await page.waitForSelector('#sec-gender');
@@ -127,7 +140,7 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
   check(fs.readFileSync(await (await calDl).path(), 'utf8').includes('รวมทั้งจังหวัด'), 'ส่งออกปฏิทินรายวันได้');
   await page.evaluate(() => { location.hash = 'monitor'; }); await page.waitForSelector('#vMonth');
   const lastMonth = ds.dates[ds.dates.length - 1].slice(0, 7);
-  check(await page.inputValue('#vMonth') === lastMonth && /^[ก-๙]+ 25\d\d$/.test(await page.locator('#vMonth option:checked').textContent()) && await page.locator('table.heat thead th').count() === ds.dates.filter(d => d.startsWith(lastMonth)).length + 2, 'เลือกเดือนได้ (พ.ศ.) และแสดงวันของเดือนนั้น');
+  check(await page.inputValue('#vMonth') === lastMonth && /^[ก-๙]+$/.test(await page.locator('#vMonth option:checked').textContent()) && await page.locator('#mYear option:checked').textContent() === String(Number(lastMonth.slice(0, 4)) + 543) && await page.isHidden('.fb-main') && await page.locator('table.heat thead th').count() === ds.dates.filter(d => d.startsWith(lastMonth)).length + 2, 'เลือกเดือนได้ (พ.ศ.) และแสดงวันของเดือนนั้น');
   await page.evaluate(() => { location.hash = 'monitor'; }); await page.waitForSelector('[data-pager="tDaily"]');
   const dRows = () => page.locator('[data-pager="tDaily"] >> xpath=preceding-sibling::div[1]//tbody/tr[not(contains(@class,"off-page"))]').count();
   check(await page.locator('[data-pager="tDaily"] .pager-info').textContent() === '1–25 จาก ' + ds.dates.length * 7 + ' รายการ' && await dRows() === 25, 'ตารางรายวันมีครบทุกวันทุกอำเภอ แบ่งหน้า 25');
