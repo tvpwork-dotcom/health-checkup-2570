@@ -35,12 +35,12 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
   check(await page.evaluate(() => { const ds = document.querySelector('#sec-exec'), ig = document.getElementById('igShot'), n = s => Number(s.replace(/,/g, '')); const rows = ig.querySelectorAll('.ig-table tbody tr'); const sum = [...rows].reduce((t, r) => t + n(r.cells[2].textContent), 0); return ds.firstElementChild.contains(ig) && ig.querySelectorAll('.ig-age').length === 7 && rows.length === 7 && sum === n(ig.querySelector('.ig-table tfoot td').textContent); }), 'อินโฟกราฟิกอยู่บนสุดของภาพรวม มี 7 กลุ่มอายุ 7 อำเภอ ยอดรวมตรง');
   check(await page.evaluate(() => { const links = [...document.querySelectorAll('#subRow a')].map(a => a.hash).join(); const cats = [...document.querySelectorAll('#catRow a')].map(a => a.hash).join(); return cats.startsWith('#exec,#rexec,#monitor,#rmonitor,#trend,#age,') && !document.getElementById('subRow').hidden && links === '#exec,#agex,#agetype' && !document.querySelector('#sec-exec .totals'); }), 'ภาพรวมจังหวัดและแนวโน้มเป็นแท็บหลัก');
   check(await page.getAttribute('#popLink', 'href') === 'https://person-hdc-mhs1.datamindsets.net/' && await page.getAttribute('#popLink', 'target') === '_blank', 'มีแท็บหลัก Dashboard ข้อมูลประชากร');
-  check((await page.textContent('.condbox')).includes('เวลาประมาณ 11.30 น.') && await page.locator('.condbox li').count() === 4, 'หัวเว็บมีกล่องเงื่อนไข 4 ข้อ');
+  check((await page.textContent('.condbox')).includes('เวลาประมาณ 11.30 น.') && await page.locator('.condbox li').count() === 3 && !(await page.textContent('body')).includes('Person: HDC'), 'หัวเว็บมีกล่องเงื่อนไข 3 ข้อ ไม่อ้าง Person HDC');
   await page.evaluate(() => { location.hash = 'exec2'; }); await page.waitForSelector('#sec-exec2 .kpi-value');
   check(await page.evaluate(() => [...document.querySelectorAll('#subRow a')].map(a => a.hash).join() === '#onepage,#data,#quality,#exec2,#region' && !document.getElementById('igShot') && !!document.querySelector('#sec-exec2 .totals')), 'หมวดรายงานมีภาพรวมแม่ฮ่องสอน_v2 และเปรียบเทียบระดับเขต');
   await page.evaluate(() => { location.hash = 'exec'; }); await page.waitForSelector('#igShot');
   { const h = await page.textContent('#igShot .ig-head'), r = await page.textContent('#igShot .ig-foot');
-    check(h.includes('ยอดลงทะเบียนจริง (หักยกเลิกแล้ว)') && h.includes('แหล่งข้อมูลผลงาน: Doctor Assist กระทรวงสาธารณสุข') && !r.includes('Doctor Assist') && !r.includes('ยอดลงทะเบียนจริง') && r.includes('แหล่งข้อมูล Person: HDC · Type 1, 3 · Nation = 099 · ตัดข้อมูลคนตายออก · ข้อมูล ณ พฤศจิกายน 2569') && r.includes('พัฒนาโดย'), 'หัวภาพมียอดจริงและแหล่งข้อมูลผลงาน ท้ายภาพไม่ซ้ำ'); }
+    check(h.includes('ยอดลงทะเบียนจริง (หักยกเลิกแล้ว)') && h.includes('แหล่งข้อมูลผลงาน: Doctor Assist กระทรวงสาธารณสุข') && !r.includes('Doctor Assist') && !r.includes('ยอดลงทะเบียนจริง') && !r.includes('Person: HDC') && r.includes('พัฒนาโดย'), 'หัวภาพมียอดจริงและแหล่งข้อมูลผลงาน ท้ายภาพไม่ซ้ำ'); }
   { const t = await page.evaluate(() => document.body.innerText); check(!/ยังไม่จบวัน|ระหว่างวัน|Partial/.test(t) && /ณ เวลา \d\d:\d\d น\./.test(t), 'วันล่าสุดแสดง "ณ เวลา" ของข้อมูล'); }
   await (await page.$('#igShot')).screenshot({ path: path.join(shots, 'infographic.png') });
   { const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#igSave')]); check(dl.suggestedFilename().endsWith('.png'), 'บันทึกอินโฟกราฟิกเป็นรูปได้');
@@ -206,7 +206,7 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
   await dl('[data-x="xlsx:tFac"]', 'ส่งออก Excel ตาราง');
   const c = fs.readFileSync(await dl('[data-x="csv:tFac"]', 'ส่งออก CSV'));
   check(c[0] === 0xEF && c[1] === 0xBB && c[2] === 0xBF, 'CSV มี BOM');
-  check(/อัปเดตล่าสุด ณ วัน\S+ \d+ \S+ 25\d\d เวลา \d\d:\d\d น\./.test(c.toString()) && c.toString().includes('แหล่งข้อมูล Person: HDC · Type 1, 3 · Nation = 099 · ตัดข้อมูลคนตายออก · ข้อมูล ณ พฤศจิกายน 2569'), 'CSV มีเวลาอัปเดตล่าสุดและแหล่งข้อมูล');
+  check(/อัปเดตล่าสุด ณ วัน\S+ \d+ \S+ 25\d\d เวลา \d\d:\d\d น\./.test(c.toString()) && !c.toString().includes('Person: HDC'), 'CSV มีเวลาอัปเดตล่าสุดและแหล่งข้อมูล');
   { const box = 'div.tools:has([data-x="csv:tFac"])';
     const f = await dl(box + ' .tp-png', 'ปุ่ม PNG ของตาราง'); const t = fs.readFileSync(f);
     check(t.readUInt32BE(16) === 3840 && t.readUInt32BE(20) === 2160, 'PNG ตาราง 3840×2160'); fs.copyFileSync(f, path.join(shots, 'table-export.png')); }

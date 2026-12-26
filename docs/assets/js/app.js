@@ -1174,7 +1174,7 @@
   // ------------------------------------------------------------ ส่งออก
   /* ข้อความคงที่ตามที่ผู้ใช้กำหนด: สองบรรทัดบนอยู่ใต้หัวรายงาน สองบรรทัดล่างอยู่ท้าย ไม่ซ้ำกัน */
   function headLines() { return ['ยอดลงทะเบียนจริง (หักยกเลิกแล้ว)', 'แหล่งข้อมูลผลงาน: Doctor Assist กระทรวงสาธารณสุข']; }
-  function footLines() { return ['แหล่งข้อมูล Person: HDC · Type 1, 3 · Nation = 099 · ตัดข้อมูลคนตายออก · ข้อมูล ณ พฤศจิกายน 2569', 'พัฒนาโดย กลุ่มงานประกันสุขภาพยุทธศาสตร์ โรงพยาบาลแม่สะเรียง']; }
+  function footLines() { return ['พัฒนาโดย กลุ่มงานประกันสุขภาพยุทธศาสตร์ โรงพยาบาลแม่สะเรียง']; }
   Object.defineProperty(window, 'EXPORT_HEAD', { get: headLines }); // table-png.js ใช้ข้อความเดียวกัน
   Object.defineProperty(window, 'EXPORT_SOURCES', { get: footLines });
   function save(href, name) { var a = document.createElement('a'); a.href = href; a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
@@ -1282,8 +1282,7 @@
       ages: C.AGES.map(function (a, i) { return { label: i === C.AGES.length - 1 ? '60 ปีขึ้นไป' : a + ' ปี', value: p.age && p.age_c ? p.age[i] - p.age_c[i] : null }; }),
       table: { title: tableTitle, nameColumn: area, columns: cols, rows: rows, total: total },
       lead: headLines(),
-      refs: footLines().slice(0, 1),
-      foot: footLines().slice(1)
+      foot: footLines()
     });
     if (!region) { // ตารางในภาพ: สีแยก รพ./รพ.สต. และสรุปสัดส่วนที่หัวตาราง
       var sums = byType(), all = sums[0] + sums[1];
