@@ -1115,7 +1115,8 @@
       sex: { male: male, female: female, other: cum === null || male === null || female === null ? 0 : cum - male - female },
       ages: C.AGES.map(function (a, i) { return { label: i === C.AGES.length - 1 ? '60 ปีขึ้นไป' : a + ' ปี', value: p.age && p.age_c ? p.age[i] - p.age_c[i] : null }; }),
       table: { title: 'ข้อมูลแยกตาม' + area, nameColumn: area, columns: cols, rows: rows, total: total },
-      refs: footLines().slice(0, 3),
+      lead: footLines().slice(0, 2).reverse(),
+      refs: footLines().slice(2, 3), // สองบรรทัดใน lead อยู่หัวภาพแล้ว ไม่ให้ซ้ำ
       foot: footLines().slice(3)
     });
     return '<div class="main-grid ig-grid"><article class="card col-12 ig-card"><div class="tools no-print"><button type="button" class="source-btn" id="igSave"><i class="fa-solid fa-image"></i> บันทึกเป็นรูป</button></div>' + html + '</article></div>' +
