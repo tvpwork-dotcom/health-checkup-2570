@@ -95,6 +95,8 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
     if (r.charts || r.an) missing.push(tab);
   }
   await page.evaluate(() => { location.hash = 'trend'; }); await page.waitForSelector('#sec-trend');
+  check(await page.locator('#content .tt-row').count() === 0, 'หน้าแนวโน้มไม่มีแผงสรุปยอด');
+  await page.evaluate(() => { location.hash = 'age'; }); await page.waitForSelector('#sec-age');
   const nf = n => n.toLocaleString('en-US');
   const tt = await page.evaluate(() => [...document.querySelectorAll('.tt-row')].map(r => [r.querySelector('h4').textContent, ...[...r.querySelectorAll('.tt-num b')].map(b => b.textContent)]));
   check(tt.length === 1 && tt[0][1] === nf(ds.province.total) && tt[0][2] === nf(ds.province.total - ds.province.cancelled) && tt[0][3] === nf(ds.province.cancelled), 'แผงสรุป 3 ยอดมีเฉพาะจังหวัดและถูกต้อง');

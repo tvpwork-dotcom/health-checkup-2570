@@ -1111,7 +1111,7 @@
     var html = RENDER[tab]();
     if (kpiRows.length) html = html.replace('<div class="main-grid">', function (m) { return dataBox('k_' + tab, 'ตัวชี้วัดสรุป ' + tabName(tab), [T('ตัวชี้วัด'), T('ค่า'), T('หน่วย / รายละเอียด')], kpiRows) + m; });
     if (tab === 'exec') return infoCard(); // ภาพรวมจังหวัด = อินโฟกราฟิกสรุป (รายงานภาพรวมอยู่แท็บ exec2)
-    if (tab !== 'monitor') html = html.replace('</h2>', function (m) { return m + totalsPanel(tab); });
+    if (tab !== 'monitor' && tab !== 'trend') html = html.replace('</h2>', function (m) { return m + totalsPanel(tab); });
     return html;
   }
   /** ตารางของทุกแท็บตามตัวกรองปัจจุบัน (สำหรับปุ่มส่งออกทั้งหมด) */
