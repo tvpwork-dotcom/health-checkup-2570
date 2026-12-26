@@ -453,3 +453,9 @@ body[data-tab=agetype] #filters{display:none}
 .ig.by-type .ig-table tbody td:nth-child(8){background:#F0FDF4;color:#166534;font-weight:700}
 #sec-exec table.t thead th:nth-child(8){background:#DBEAFE;color:#1E40AF}#sec-exec table.t thead th:nth-child(9){background:#DCFCE7;color:#166534}
 #sec-exec table.t tbody td:nth-child(8){background:#EFF6FF}#sec-exec table.t tbody td:nth-child(9){background:#F0FDF4}
+/* การ์ดแยกประเภทหน่วยบริการ */
+.ig-type .ig-pair .u0{color:#1D4ED8}.ig-type .ig-pair .u1{color:#15803D}
+.ig.by-type:not(.ig-export) .ig-top{grid-template-columns:repeat(6,minmax(0,1fr))}
+.ig.by-type:not(.ig-export) .ig-top>*{grid-column:span 2}.ig.by-type:not(.ig-export) .ig-top>.ig-type{grid-column:span 3}
+@container (max-width:860px){.ig.by-type:not(.ig-export) .ig-top>*,.ig.by-type:not(.ig-export) .ig-top>.ig-type{grid-column:1 / -1}}
+.ig-export .ig-type h4{font-size:22px}.ig-export .ig-type .ig-pair{gap:26px}.ig-export .ig-type .ig-pair i{font-size:34px}.ig-export .ig-type .ig-pair b{font-size:40px}

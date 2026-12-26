@@ -1280,6 +1280,14 @@
     if (!region) { // ตารางในภาพ: สีแยก รพ./รพ.สต. และสรุปสัดส่วนที่หัวตาราง
       var sums = byType(), all = sums[0] + sums[1];
       var chips = sums.map(function (v, i) { return '<span class="chip t' + i + '"><i class="fa-solid ' + (i ? 'fa-house-medical' : 'fa-hospital') + '"></i> ' + UNIT_TYPES[i][1] + ' ' + (v === null ? 'N/A' : n0(v) + ' คน' + (all ? ' (' + (v / all * 100).toFixed(1) + '%)' : '')) + '</span>'; }).join('');
+      // การ์ดแยกประเภทหน่วยบริการ (ยอดรวม / ยอดวันนี้) รูปแบบเดียวกับ "จำแนกตามเพศ"
+      var typeCard = function (title, v) {
+        return '<div class="ig-box ig-type"><div><h4>' + title + '</h4><div class="ig-pair">' + v.map(function (x, i) {
+          return '<p class="u' + i + '"><i class="fa-solid ' + (i ? 'fa-house-medical' : 'fa-hospital') + '"></i><span>' + UNIT_TYPES[i][1] + '</span><b>' + (x === null ? 'N/A' : n0(x)) + '</b><small>คน</small></p>';
+        }).join('') + '</div></div></div>';
+      };
+      var ages = '<h3 class="ig-title">ช่วงอายุผู้ลงทะเบียนตรวจสุขภาพ</h3>';
+      html = html.replace('</div>' + ages, typeCard('ยอดรวม แยกประเภท', sums) + typeCard((isToday ? 'ยอดวันนี้' : 'ยอดวันล่าสุด') + ' แยกประเภท', byType(undefined, last)) + '</div>' + ages);
       html = html.replace('class="ig"', 'class="ig by-type"').replace('<h3 class="ig-title">' + tableTitle + '</h3>', '<h3 class="ig-title">' + tableTitle + ' ' + chips + '</h3>');
     }
     return '<div class="main-grid ig-grid"><article class="card col-12 ig-card"><div class="tools no-print"><button type="button" class="source-btn" id="igSave"><i class="fa-solid fa-image"></i> บันทึกเป็นรูป</button></div>' + html + '</article></div>' +
