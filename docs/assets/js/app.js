@@ -902,7 +902,7 @@
       (isFull() && sc.age ? mini('กลุ่มอายุ', 'oA', { labels: C.AGES, datasets: [{ label: 'คน', data: ageValues(sc), colors: AGE_COLORS }] }) : '<div class="op-card"><h4>กลุ่มอายุ</h4>ไม่มีข้อมูลแยกตามช่วงวันที่บางส่วน</div>') +
       mini('จริงเทียบยกเลิก', 'oS', { labels: ['จริง', 'ยกเลิก'], datasets: [{ label: 'คน', data: [m.active, m.cancelled], colors: ['#10B981', '#EF4444'] }] }) +
       '<div class="op-card"><h4>ประเด็นสำคัญ</h4><ul>' + txt.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></div></div>' +
-      '<div class="op-f"><span><b>พัฒนาโดย กลุ่มงานประกันสุขภาพยุทธศาสตร์ โรงพยาบาลแม่สะเรียง</b></span><span>' + SOURCES.map(esc).join('<br>') + '</span></div></div></div>';
+      '<div class="op-f">' + SOURCES.concat([rangeText() + ' · ' + measureText(), 'พัฒนาโดย กลุ่มงานประกันสุขภาพยุทธศาสตร์ โรงพยาบาลแม่สะเรียง']).map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</div></div></div>';
     return h;
   }
   var opText = [], opKpis = [];
@@ -1106,6 +1106,7 @@
     var cum = net(p.total, p.cancelled), male = net(p.male, p.male_c), female = net(p.female, p.female_c);
     var foot = ['ยอดลงทะเบียนจริง (หักยกเลิกแล้ว) ' + C.thaiDate(DS.dates[0]) + ' – ' + C.thaiDate(DS.dates[last]) + ' ไม่ขึ้นกับตัวกรอง'];
     if (total[0] !== cum) foot.unshift('ผลรวมรายอำเภอ ' + n0(total[0]) + ' คน ต่างจากยอดจังหวัดของต้นทาง ' + n0(cum) + ' คน');
+    foot.push(window.SITE.credit);
     var cols = ['สะสม (คน)', dayShort + ' (คน)', 'ชาย (คน)', 'หญิง (คน)'];
     var html = window.HCInfographic.render({
       network: 'เครือข่ายบริการสุขภาพจังหวัดแม่ฮ่องสอน', title: 'รายงานความก้าวหน้า', subtitle: 'ลงทะเบียนตรวจสุขภาพ', highlight: 'ของขวัญปีใหม่',
