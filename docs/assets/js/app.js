@@ -9,10 +9,10 @@
   var PALETTE = ['#3B82F6', '#14B8A6', '#8B5CF6', '#EC4899', '#F97316', '#10B981', '#0EA5E9', '#F59E0B'];
   var LEVELS = { region: 'เขตสุขภาพ', otherProvince: 'จังหวัดในเขต', province: 'จังหวัด', district: 'อำเภอ', type: 'ประเภท', unit: 'หน่วยบริการ' };
   var TABS = [
-    { id: 'monitor', name: 'Monitor ผลการดำเนินงาน', icon: 'fa-display', note: 'ปฏิทินรายวัน', tabs: [['monitor', 'Monitor ผลการดำเนินงาน', 'fa-calendar-days']] },
     { id: 'province', name: 'ภาพรวมจังหวัด', icon: 'fa-chart-pie', note: 'สรุปเป็นภาพ', tabs: [['exec', 'ภาพรวมจังหวัด', 'fa-chart-pie']] },
-    { id: 'rmonitor', name: 'Monitor ผลการดำเนินงานเขต1', icon: 'fa-display', note: 'ปฏิทินรายจังหวัด', tabs: [['rmonitor', 'Monitor ผลการดำเนินงานเขต1', 'fa-display']] },
+    { id: 'monitor', name: 'Monitor ผลการดำเนินงาน', icon: 'fa-display', note: 'ปฏิทินรายวัน', tabs: [['monitor', 'Monitor ผลการดำเนินงาน', 'fa-calendar-days']] },
     { id: 'rexec', name: 'ภาพรวมเขต1', icon: 'fa-earth-asia', note: 'สรุปเป็นภาพ', tabs: [['rexec', 'ภาพรวมเขต1', 'fa-earth-asia']] },
+    { id: 'rmonitor', name: 'Monitor ผลการดำเนินงานเขต1', icon: 'fa-display', note: 'ปฏิทินรายจังหวัด', tabs: [['rmonitor', 'Monitor ผลการดำเนินงานเขต1', 'fa-display']] },
     { id: 'trend', name: 'แนวโน้ม', icon: 'fa-arrow-trend-up', note: 'ตามช่วงเวลา', tabs: [['trend', 'แนวโน้ม', 'fa-arrow-trend-up']] },
     { id: 'overview', name: 'ภาพรวม', icon: 'fa-gauge-high', note: 'ช่วงอายุ', tabs: [['age', 'ช่วงอายุ', 'fa-children']] },
     { id: 'area', name: 'พื้นที่และหน่วยบริการ', icon: 'fa-map-location-dot', tabs: [['district', '7 อำเภอ', 'fa-map'], ['facility', 'หน่วยบริการในอำเภอ', 'fa-hospital'], ['ranking', 'จัดอันดับทั้งจังหวัด', 'fa-ranking-star'], ['type', 'ประเภทหน่วยบริการ', 'fa-shapes']] },

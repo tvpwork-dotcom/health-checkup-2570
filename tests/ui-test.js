@@ -25,14 +25,16 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
   const page = await ctx.newPage(); const errors = [];
   page.on('pageerror', e => errors.push(e.message)); page.on('response', r => r.status() >= 400 && console.log('HTTP', r.status(), r.url())); page.on('console', m => m.type() === 'error' && errors.push(m.text()));
   const shots = path.join(root, 'tests/shots'); fs.mkdirSync(shots, { recursive: true });
-  await page.goto(base); await page.waitForSelector('#sec-monitor table.heat');
-  check(await page.evaluate(() => document.querySelector('.cat-btn').textContent.includes('Monitor') && document.querySelector('.cat-btn').classList.contains('active') && !document.querySelector('#content .totals') && document.querySelectorAll('#content article').length === 2), 'แท็บแรกคือ Monitor ผลการดำเนินงาน มีปฏิทินเต็มแท็บ');
+  await page.goto(base); await page.waitForSelector('#igShot');
+  check(await page.evaluate(() => document.querySelector('.cat-btn').textContent.includes('ภาพรวมจังหวัด') && document.querySelector('.cat-btn').classList.contains('active')), 'แท็บแรกคือ ภาพรวมจังหวัด');
+  await page.evaluate(() => { location.hash = 'monitor'; }); await page.waitForSelector('#sec-monitor table.heat');
+  check(await page.evaluate(() => document.querySelector('.cat-btn.active').textContent.includes('Monitor') && !document.querySelector('#content .totals') && document.querySelectorAll('#content article').length === 2), 'แท็บ Monitor ผลการดำเนินงาน มีปฏิทินเต็มแท็บ');
   check(await page.isHidden('#fStart-none, .fb-main') && await page.evaluate(() => document.querySelector('table.heat').getBoundingClientRect().top < window.innerHeight * 0.75), 'หน้า Monitor ย่อตัวกรองและเห็นปฏิทินทันที');
   await page.click('#filterToggle'); check(await page.isVisible('.fb-main'), 'กดแสดงตัวกรองได้'); await page.click('#filterToggle');
   check(await page.evaluate(() => document.getElementById('fStatus').value) === 'active', 'ตัวกรองเริ่มต้นเป็นลงทะเบียนจริง');
   await page.evaluate(() => { location.hash = 'exec'; }); await page.waitForSelector('#igShot');
   check(await page.evaluate(() => { const ds = document.querySelector('#sec-exec'), ig = document.getElementById('igShot'), n = s => Number(s.replace(/,/g, '')); const rows = ig.querySelectorAll('.ig-table tbody tr'); const sum = [...rows].reduce((t, r) => t + n(r.cells[2].textContent), 0); return ds.firstElementChild.contains(ig) && ig.querySelectorAll('.ig-age').length === 7 && rows.length === 7 && sum === n(ig.querySelector('.ig-table tfoot td').textContent); }), 'อินโฟกราฟิกอยู่บนสุดของภาพรวม มี 7 กลุ่มอายุ 7 อำเภอ ยอดรวมตรง');
-  check(await page.evaluate(() => { const links = [...document.querySelectorAll('#subRow a')].map(a => a.hash).join(); const cats = [...document.querySelectorAll('#catRow a')].map(a => a.hash).join(); return cats.startsWith('#monitor,#exec,#rmonitor,#rexec,#trend,#age,') && document.getElementById('subRow').hidden && links === '#exec' && !document.querySelector('#sec-exec .totals'); }), 'ภาพรวมจังหวัดและแนวโน้มเป็นแท็บหลัก');
+  check(await page.evaluate(() => { const links = [...document.querySelectorAll('#subRow a')].map(a => a.hash).join(); const cats = [...document.querySelectorAll('#catRow a')].map(a => a.hash).join(); return cats.startsWith('#exec,#monitor,#rexec,#rmonitor,#trend,#age,') && document.getElementById('subRow').hidden && links === '#exec' && !document.querySelector('#sec-exec .totals'); }), 'ภาพรวมจังหวัดและแนวโน้มเป็นแท็บหลัก');
   check(await page.getAttribute('#popLink', 'href') === 'https://person-hdc-mhs1.datamindsets.net/' && await page.getAttribute('#popLink', 'target') === '_blank', 'มีแท็บหลัก Dashboard ข้อมูลประชากร');
   check((await page.textContent('.condbox')).includes('เวลาประมาณ 11.30 น.') && await page.locator('.condbox li').count() === 4, 'หัวเว็บมีกล่องเงื่อนไข 4 ข้อ');
   await page.evaluate(() => { location.hash = 'exec2'; }); await page.waitForSelector('#sec-exec2 .kpi-value');
@@ -208,7 +210,7 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
   check(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 2), 'หน้าจอมือถือไม่ล้นแนวนอน');
   await page.screenshot({ path: path.join(shots, 'mobile.png') });
   if (fs.existsSync(path.join(root, 'dist/Health_Checkup_2570_Dashboard.html'))) {
-    await page.goto(base + 'dist/Health_Checkup_2570_Dashboard.html'); await page.waitForSelector('table.heat');
+    await page.goto(base + 'dist/Health_Checkup_2570_Dashboard.html'); await page.waitForSelector('#igShot');
     check(true, 'ไฟล์ HTML เดียวเปิดได้');
   }
   const gate = await ctx.newPage(); gate.on('pageerror', e => errors.push(e.message));
@@ -232,7 +234,7 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
   for (const need of [true, false]) {
     await gate.unroute('**/data/site-status-province.json*');
     await gate.route('**/data/site-status-province.json*', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ open: true, login_required: need }) }));
-    await gate.goto(base); await gate.waitForSelector('table.heat', { state: 'attached' }); await gate.waitForTimeout(800);
+    await gate.goto(base); await gate.waitForSelector('#igShot', { state: 'attached' }); await gate.waitForTimeout(800);
     check(await gate.evaluate(n => !!document.querySelector('#au input[name=password]') === n, need), need ? 'บังคับล็อกอินแล้วแสดงหน้าล็อกอิน' : 'ไม่บังคับล็อกอิน เข้าดูได้สาธารณะ');
     if (need) {
       await gate.screenshot({ path: path.join(shots, 'login-required.png') });
@@ -268,7 +270,7 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
   await gate.unroute('https://script.google.com/**');
   await gate.evaluate(() => { localStorage.removeItem('ms-v2-session'); sessionStorage.clear(); });
   await gate.unroute('**/data/site-status-province.json*');
-  await gate.goto('about:blank'); await gate.goto(base); await gate.waitForSelector('table.heat');
+  await gate.goto('about:blank'); await gate.goto(base); await gate.waitForSelector('#igShot');
   check(await gate.evaluate(() => !document.getElementById('sg')), 'เปิดเว็บแล้วแสดง Dashboard ตามปกติ');
   await gate.close();
   check(errors.length === 0, 'ไม่มี error ใน console ' + errors.slice(0, 5).join(' | '));
