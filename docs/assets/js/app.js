@@ -902,7 +902,7 @@
       (isFull() && sc.age ? mini('กลุ่มอายุ', 'oA', { labels: C.AGES, datasets: [{ label: 'คน', data: ageValues(sc), colors: AGE_COLORS }] }) : '<div class="op-card"><h4>กลุ่มอายุ</h4>ไม่มีข้อมูลแยกตามช่วงวันที่บางส่วน</div>') +
       mini('จริงเทียบยกเลิก', 'oS', { labels: ['จริง', 'ยกเลิก'], datasets: [{ label: 'คน', data: [m.active, m.cancelled], colors: ['#10B981', '#EF4444'] }] }) +
       '<div class="op-card"><h4>ประเด็นสำคัญ</h4><ul>' + txt.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></div></div>' +
-      '<div class="op-f">' + footLines(S.status).map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</div></div></div>';
+      '<div class="op-f">' + footLines().map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</div></div></div>';
     return h;
   }
   var opText = [], opKpis = [];
@@ -1021,11 +1021,9 @@
   }
 
   // ------------------------------------------------------------ ส่งออก
-  /* ข้อความท้ายหน้าเว็บและทุกไฟล์ส่งออก 4 บรรทัด; บรรทัดที่ 2 ตรงกับตัวเลขที่แสดง (Monitor และภาพรวมจังหวัดเป็นยอดจริงเสมอ) */
-  var MEASURE_LINES = { active: 'ยอดลงทะเบียนจริง (หักยกเลิกแล้ว)', total: 'ยอดลงทะเบียนก่อนหักยกเลิก', cancelled: 'ยอดยกเลิกการลงทะเบียน' };
-  function shownStatus() { var t = DS ? tabId() : 'monitor'; return t === 'monitor' || t === 'exec' ? 'active' : S.status; }
-  function footLines(status) {
-    return ['แหล่งข้อมูลผลงาน: Doctor Assist กระทรวงสาธารณสุข', MEASURE_LINES[status || shownStatus()],
+  /* ข้อความท้ายหน้าเว็บและทุกไฟล์ส่งออก 4 บรรทัด ข้อความคงที่ตามที่ผู้ใช้กำหนด ไม่เปลี่ยนตามตัวกรอง */
+  function footLines() {
+    return ['แหล่งข้อมูลผลงาน: Doctor Assist กระทรวงสาธารณสุข', 'ยอดลงทะเบียนจริง (หักยกเลิกแล้ว)',
       'แหล่งข้อมูลประชากรเป้าหมาย: Person HDC. สสจ.มส. ณ พ.ย.2569', 'พัฒนาโดย กลุ่มงานประกันสุขภาพยุทธศาสตร์ โรงพยาบาลแม่สะเรียง'];
   }
   Object.defineProperty(window, 'EXPORT_SOURCES', { get: function () { return footLines(); } }); // table-png.js ใช้ข้อความเดียวกัน
@@ -1120,8 +1118,8 @@
       sex: { male: male, female: female, other: cum === null || male === null || female === null ? 0 : cum - male - female },
       ages: C.AGES.map(function (a, i) { return { label: i === C.AGES.length - 1 ? '60 ปีขึ้นไป' : a + ' ปี', value: p.age && p.age_c ? p.age[i] - p.age_c[i] : null }; }),
       table: { title: 'ข้อมูลแยกตามอำเภอ', nameColumn: 'อำเภอ', columns: cols, rows: rows, total: total },
-      refs: footLines('active').slice(0, 3),
-      foot: footLines('active').slice(3)
+      refs: footLines().slice(0, 3),
+      foot: footLines().slice(3)
     });
     return '<div class="main-grid ig-grid"><article class="card col-12 ig-card"><div class="tools no-print"><button type="button" class="source-btn" id="igSave"><i class="fa-solid fa-image"></i> บันทึกเป็นรูป</button></div>' + html +
       dataBox('ig_district', 'สรุปลงทะเบียนจริงรายอำเภอ', [T('อำเภอ')].concat(cols.map(function (c) { return N(c); })), rows.map(function (r) { return [r.name].concat(r.cells); })) + '</article></div>';
@@ -1190,7 +1188,6 @@
     }
     var rows = [['ข้อมูล ณ วันที่', C.thaiDate(DS.end) + (DS.partial_date ? ' ' + atTime() : '')], ['อัปเดตล่าสุด', updatedAt()], ['ช่วงวันที่ที่เลือก', C.thaiDate(DS.dates[S.i0], true) + ' – ' + C.thaiDate(DS.dates[S.i1], true)], ['ฐานเปรียบเทียบ', base().name], ['ความสมบูรณ์ข้อมูล', (v.ok ? 'ผ่านการตรวจ' : 'พบข้อผิดพลาด') + ' · ' + src + '/' + E.units.length + ' หน่วย']];
     $('metaBox').innerHTML = rows.map(function (r) { return '<div><span>' + esc(r[0]) + '</span><b>' + esc(r[1]) + '</b></div>'; }).join('');
-    $('footMeasure').textContent = footLines()[1];
   }
   /* "อัปเดตล่าสุด" = เวลาที่เผยแพร่ชุดข้อมูลในฐานกลาง ใช้ค่าเดียวกันทั้งหัวเว็บและไฟล์ส่งออก ("ณ เวลา" = เวลาที่ดึงจากต้นทาง) */
   function updatedAt() { return C.thaiDateTime(DS.fetched_at || DS.published_at); }
