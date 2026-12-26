@@ -459,3 +459,6 @@ body[data-tab=agetype] #filters{display:none}
 .ig.by-type:not(.ig-export) .ig-top>*{grid-column:span 2}.ig.by-type:not(.ig-export) .ig-top>.ig-type{grid-column:span 3}
 @container (max-width:860px){.ig.by-type:not(.ig-export) .ig-top>*,.ig.by-type:not(.ig-export) .ig-top>.ig-type{grid-column:1 / -1}}
 .ig-export .ig-type h4{font-size:22px}.ig-export .ig-type .ig-pair{gap:26px}.ig-export .ig-type .ig-pair i{font-size:34px}.ig-export .ig-type .ig-pair b{font-size:40px}
+/* บรรทัดท้ายซ้ายของหัวเว็บ: วันที่และเวลาของข้อมูล */
+.head-left{margin-right:auto;display:flex;flex-wrap:wrap;align-items:center;gap:8px;align-self:flex-end}
+.data-date{font-weight:700;font-size:.86rem;color:#9A3412}
