@@ -887,7 +887,7 @@
     var txt = [pTotal(sc), pUnits(units), pAge(sc), pTrend(sc)].filter(Boolean);
     opText = txt; opKpis = [['ช่วงที่เลือก', n0(m.value), 'คน'], ['ลงทะเบียนจริง', n0(m.active), 'คน'], ['ยกเลิก', n0(m.cancelled), p1(m.cancelRate)], ['เฉลี่ยต่อวัน', n1(m.avg), 'คน/วัน'], ['เทียบฐาน', p1(cmp.pctOfBase), b.name + ' ' + n0(V(b)) + ' คน']];
     h += '<div class="op-stage"><div class="onepage ' + (view.layout === 'p169' ? '' : view.layout) + '" id="onepage">' +
-      '<div class="op-h"><div><b>Dashboard Monitor HEALTH CHECKUP 2570 จังหวัดแม่ฮ่องสอน</b><br>' + esc(sc.name) + ' · ' + esc(measureText()) + '</div><div>ข้อมูล ' + esc(rangeText()) + '<br>อัปเดตล่าสุด ' + esc(updatedAt()) + (DS.partial_date && S.i1 === DS.dates.length - 1 ? '<br>วันสุดท้าย ' + atTime() : '') + '</div></div>' +
+      '<div class="op-h"><div><b>Dashboard Monitor HEALTH CHECKUP 2570 จังหวัดแม่ฮ่องสอน</b><br>' + esc(sc.name) + ' · ' + esc(measureText()) + '</div><div>ข้อมูล ' + esc(rangeText()) + '<br>' + esc(window.TablePNG.stamp()) + (DS.partial_date && S.i1 === DS.dates.length - 1 ? '<br>วันสุดท้าย ' + atTime() : '') + '</div></div>' +
       '<div class="op-kpis">' + k('ช่วงที่เลือก', n0(m.value), 'คน') + k('ลงทะเบียนจริง', n0(m.active), 'คน') + k('ยกเลิก', n0(m.cancelled), p1(m.cancelRate)) + k('เฉลี่ยต่อวัน', n1(m.avg), 'คน/วัน') + k('เทียบฐาน', p1(cmp.pctOfBase), b.name + ' ' + n0(V(b)) + ' คน') + '</div>' +
       '<div class="op-tt">' + totalsList().slice(0, 1).map(function (x) { return '<span><b>' + esc(x.name) + '</b> ก่อนหักยกเลิก ' + n0(x.m.total) + ' · จริง <em class="tt-a">' + n0(x.m.active) + '</em> · ยกเลิก <em class="tt-c">' + n0(x.m.cancelled) + '</em> คน</span>'; }).join('') + '</div>' +
       '<div class="op-grid">' +
@@ -1216,7 +1216,7 @@
   /* "อัปเดตล่าสุด" = เวลาที่เผยแพร่ชุดข้อมูลในฐานกลาง ใช้ค่าเดียวกันทั้งหัวเว็บและไฟล์ส่งออก ("ณ เวลา" = เวลาที่ดึงจากต้นทาง) */
   function updatedAt() { return C.thaiDateTime(DS.fetched_at || DS.published_at); }
   function start(ds, cached, keep) {
-    DS = ds; window.DATA = { updatedAt: updatedAt() };
+    DS = ds; window.DATA = { updatedAt: updatedAt(), updatedIso: DS.fetched_at || DS.published_at };
     window.SITE = { get title() { return siteTitle(); }, credit: 'พัฒนาโดย กลุ่มงานประกันสุขภาพยุทธศาสตร์ โรงพยาบาลแม่สะเรียง' };
     E = C.entities(ds); S = keep || defaults();
     $('dataState').textContent = cached ? 'แสดงข้อมูลชุดที่เก็บไว้ในเครื่อง' : 'โหลดข้อมูลสำเร็จ';

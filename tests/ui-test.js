@@ -168,7 +168,7 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
   await dl('[data-x="xlsx:tFac"]', 'ส่งออก Excel ตาราง');
   const c = fs.readFileSync(await dl('[data-x="csv:tFac"]', 'ส่งออก CSV'));
   check(c[0] === 0xEF && c[1] === 0xBB && c[2] === 0xBF, 'CSV มี BOM');
-  check(/อัปเดตล่าสุด \d+ \S+ 25\d\d \d\d:\d\d น\./.test(c.toString()) && c.toString().includes('สสจ.มส. ณ พ.ย.2569'), 'CSV มีเวลาอัปเดตล่าสุดและแหล่งข้อมูล');
+  check(/อัปเดตล่าสุด ณ วัน\S+ \d+ \S+ 25\d\d เวลา \d\d:\d\d น\./.test(c.toString()) && c.toString().includes('สสจ.มส. ณ พ.ย.2569'), 'CSV มีเวลาอัปเดตล่าสุดและแหล่งข้อมูล');
   { const box = 'div.tools:has([data-x="csv:tFac"])';
     const f = await dl(box + ' .tp-png', 'ปุ่ม PNG ของตาราง'); const t = fs.readFileSync(f);
     check(t.readUInt32BE(16) === 3840 && t.readUInt32BE(20) === 2160, 'PNG ตาราง 3840×2160'); fs.copyFileSync(f, path.join(shots, 'table-export.png')); }
@@ -202,7 +202,7 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
     await page.evaluate(() => { location.hash = 'facility'; }); await page.waitForTimeout(300);
     await page.route('**/data/public-summary.json*', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify(ds) }));
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await page.waitForTimeout(800);
-    check(await page.evaluate(() => document.getElementById('metaBox').textContent.includes('30 ธันวาคม 2569 09:15') && window.TablePNG.stamp().includes('30 ธันวาคม 2569 09:15') && location.hash === '#facility'), 'ข้อมูลชุดใหม่เปลี่ยนเวลาอัปเดต (เวลาดึงข้อมูล) เองทั้งหัวเว็บและไฟล์ส่งออก');
+    check(await page.evaluate(() => document.getElementById('metaBox').textContent.includes('30 ธันวาคม 2569 09:15') && window.TablePNG.stamp() === 'อัปเดตล่าสุด ณ วันพุธที่ 30 ธันวาคม 2569 เวลา 09:15 น.' && location.hash === '#facility'), 'ข้อมูลชุดใหม่เปลี่ยนเวลาอัปเดต (เวลาดึงข้อมูล) เองทั้งหัวเว็บและไฟล์ส่งออก');
     await page.unroute('**/data/public-summary.json*'); }
   await page.setViewportSize({ width: 390, height: 800 }); await page.evaluate(() => { location.hash = 'exec'; }); await page.waitForTimeout(500);
   check(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 2), 'หน้าจอมือถือไม่ล้นแนวนอน');
