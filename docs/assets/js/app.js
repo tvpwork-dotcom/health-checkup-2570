@@ -768,27 +768,7 @@
     h += card('teal', 'col-12', modes.filter(function (m) { return m[0] === mode; })[0][1], 'เลือกหน่วยงานเปรียบเทียบได้ที่ตัวกรองกลาง · ' + rangeText() + (DS.partial_date && S.i1 === DS.dates.length - 1 ? ' · วันสุดท้ายเป็นข้อมูล ' + atTime() : ''),
       chart('cTr', { type: view.chartType === 'bar' ? 'bar' : 'line', fill: view.chartType === 'area', decimals: mode === 'ma7', height: 380, labels: labels, datasets: ents.map(function (e, i) { return { label: e.name + (e.id === S.base ? ' (Baseline)' : ''), data: series[i].map(function (x) { return x.v; }), color: e.id === S.base ? COLORS.base : PALETTE[i % PALETTE.length] }; }) }) +
       table('tTrend', 'ข้อมูลแนวโน้ม', [T('ช่วงเวลา')].concat(ents.map(function (e) { return N(e.name, mode === 'ma7' ? n1 : n0); })), labels.map(function (l, j) { return [l].concat(series.map(function (s) { return s[j].v; })); })));
-    // สถิติ
-    var lastClosed = DS.partial_date && S.i1 === DS.dates.length - 1 ? S.i1 - 1 : S.i1;
-    var stats = ents.map(function (e) {
-      var d = C.series(e, DS, flt(), 'daily'), m = M(e), peak = null, low = null;
-      d.forEach(function (x, j) { if (S.i0 + j > lastClosed) return; if (!peak || x.v > peak.v) peak = x; if (!low || x.v < low.v) low = x; });
-      return [e.name, peak ? peak.label : null, peak ? peak.v : null, low ? low.label : null, low ? low.v : null, m.avg, m.prev, m.prev === null ? null : m.value - m.prev, m.change, d.filter(function (x) { return x.v === 0; }).length, 0];
-    });
-    h += card('blue', 'col-12', 'สถิติของช่วงที่เลือก', 'ช่วงก่อนหน้า = ' + (S.i1 - S.i0 + 1) + ' วันก่อนวันเริ่ม (N/A เมื่อข้อมูลไม่ครบ) · สูงสุด/ต่ำสุดไม่รวมวันที่ยังไม่จบ',
-      table('tStat', 'สถิติแนวโน้ม', [T('หน่วยงาน'), T('วันสูงสุด'), N('ยอด'), T('วันต่ำสุด'), N('ยอด'), N('เฉลี่ย/วัน', n1), N('ช่วงก่อนหน้า'), N('เปลี่ยนแปลง', sg), N('% เปลี่ยนแปลง', sgp), N('วันที่ยืนยันว่าไม่มียอด'), N('วันที่ไม่มีข้อมูล')], stats));
-    // เปรียบเทียบสองช่วงเวลา
-    var n = DS.dates.length;
-    if (!view.cmpA) view.cmpA = [Math.max(0, n - 15), n - 9, n - 8, n - 2].map(function (i) { return Math.max(0, i); });
-    var a = view.cmpA, sc = ents[0] || E.province;
-    var per = [[a[0], a[1]], [a[2], a[3]]].map(function (p) { var i0 = Math.min(p[0], p[1]), i1 = Math.max(p[0], p[1]); var v = C.value(sc, DS, { i0: i0, i1: i1, status: S.status, age: -1, gender: '' }); return { i0: i0, i1: i1, v: v, days: i1 - i0 + 1, avg: v === null ? null : v / (i1 - i0 + 1) }; });
-    var ch = C.compare(per[1].avg, per[0].avg);
-    h += card('purple', 'col-12', 'เปรียบเทียบสองช่วงเวลา: ' + sc.name, 'เมื่อจำนวนวันไม่เท่ากันให้ดูค่าเฉลี่ยต่อวัน',
-      '<div class="tools no-print">' + ['ช่วง A เริ่ม', 'ถึง', 'ช่วง B เริ่ม', 'ถึง'].map(function (l, i) { return '<label>' + l + ' <select data-period="' + i + '">' + DS.dates.map(function (d, j) { return opt(j, C.thaiDate(d, true), a[i] === j).replace('<option', '<option data-date="' + d + '"'); }).join('') + '</select></label>'; }).join('') + '</div>' +
-      table('tTwo', 'สองช่วงเวลา', [T('ช่วง'), T('วันที่'), N('จำนวนวัน'), N('ยอดรวม'), N('เฉลี่ย/วัน', n1)], per.map(function (p, i) { return [i ? 'B' : 'A', C.thaiDate(DS.dates[p.i0], true) + ' – ' + C.thaiDate(DS.dates[p.i1], true), p.days, p.v, p.avg]; })) +
-      analysis(['เฉลี่ยต่อวันของช่วง B เทียบช่วง A: ' + (ch.diff === null ? 'N/A' : (ch.diff > 0 ? '+' : '') + n1(ch.diff) + ' คน/วัน (' + sgp(ch.pctDiff) + ')')]));
-    var txt = [pTotal(scopeEntity())].concat(ents.slice(0, 4).map(function (e) { return pTrend(e, ents.length > 1); }));
-    return h + '</div>' + analysis(txt);
+    return h + '</div>';
   }
 
   // ------------------------------------------------------------ 08-10 อายุ เพศ สถานะ
@@ -1157,7 +1137,7 @@
     if (RENDER[asked] && asked !== tab) history.replaceState(null, '', location.pathname + location.search + '#' + tab);
     $('content').innerHTML = '<section class="section active" id="sec-' + tab + '">' + build(tab) + (tab === 'onepage' ? onepageData() : '') + '</section>';
     Array.prototype.forEach.call($('content').querySelectorAll('[data-pager]'), function (b) { paginate(b.dataset.pager); });
-    Array.prototype.forEach.call($('content').querySelectorAll('select[data-period],select[data-daily]'), window.thaiDatePicker);
+    Array.prototype.forEach.call($('content').querySelectorAll('select[data-daily]'), window.thaiDatePicker);
     queue.forEach(function (q) { drawChart(q.id, q.cfg); });
     var save = $('igSave');
     if (save) save.onclick = function () { window.HCInfographic.savePng('igShot', 'health-checkup-2570-summary.png'); };
@@ -1306,7 +1286,6 @@
         if (view.dFrom && view.dTo && view.dFrom > view.dTo) view[t.dataset.daily === 'dFrom' ? 'dTo' : 'dFrom'] = t.value;
         render();
       }
-      else if (t.dataset.period !== undefined) { view.cmpA[Number(t.dataset.period)] = Number(t.value); render(); }
       else if (t.dataset.col !== undefined) { view.hidden[t.dataset.col] = !t.checked; render(); }
     });
     load();
