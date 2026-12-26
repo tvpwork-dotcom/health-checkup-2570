@@ -91,7 +91,9 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
     check(cal.rows === 8 && cal.foot[0] === 'รวมทั้งเขต' && cal.foot[1] === net && cal.title.endsWith('เขตสุขภาพที่ 1'), 'Monitor เขต1: ปฏิทิน 8 จังหวัด ยอดรวมตรง');
     await page.evaluate(() => { location.hash = 'rexec'; }); await page.waitForSelector('#igShot');
     const ig = await page.evaluate(() => ({ rows: document.querySelectorAll('#igShot .ig-table tbody tr').length, foot: document.querySelector('#igShot .ig-table tfoot td').textContent, net: document.querySelector('#igShot .ig-net').textContent }));
-    check(ig.rows === 8 && ig.foot === net && ig.net === 'เขตสุขภาพที่ 1', 'ภาพรวมเขต1: อินโฟกราฟิก 8 จังหวัด ยอดรวมตรง'); }
+    check(ig.rows === 8 && ig.foot === net && ig.net === 'เขตสุขภาพที่ 1', 'ภาพรวมเขต1: อินโฟกราฟิก 8 จังหวัด ยอดรวมตรง');
+    const tb = await page.evaluate(() => ({ rows: document.querySelectorAll('#content table.t tbody tr').length, sum: document.querySelector('#content table.t tfoot tr td:nth-child(4)').textContent, png: document.querySelectorAll('#content button.tp-png').length }));
+    check(tb.rows === 8 && tb.sum === net && tb.png === 1, 'ภาพรวมเขต1: มีตารางข้อมูลใต้ภาพ พร้อมยอดรวมและปุ่ม PNG'); }
   await page.click('#resetBtn');
   await page.click('.cat-btn:has-text("วิเคราะห์เชิงลึก")'); await page.waitForSelector('#sec-cross');
   await page.click('.nav-btn:has-text("เพศ")'); await page.waitForSelector('#sec-gender');

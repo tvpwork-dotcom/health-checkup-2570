@@ -340,7 +340,8 @@
       if (x === null) return 1; if (y === null) return -1;
       return (typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), 'th')) * st.d;
     });
-    tables[id] = { title: title, cols: cols, rows: order.map(function (i) { return rows[i]; }) };
+    tables[id] = { title: title, cols: cols, rows: order.map(function (i) { return rows[i]; }).concat(o.foot || []) };
+    var foot = (o.foot || []).map(function (r) { return '<tr>' + cols.map(function (c, i) { return '<td class="' + (c.num ? 'num' : '') + '">' + (c.f ? c.f(r[i]) : esc(r[i])) + '</td>'; }).join('') + '</tr>'; }).join('');
     var head = '<tr>' + cols.map(function (c, i) { return '<th class="' + (c.num ? 'num' : '') + '" data-sort="' + id + ':' + i + '">' + esc(c.t) + (st && st.c === i ? (st.d > 0 ? ' ▲' : ' ▼') : '') + '</th>'; }).join('') + '</tr>';
     var body = order.map(function (ri) {
       return '<tr class="' + (o.base && o.base(ri) ? 'base' : '') + '">' + cols.map(function (c, i) {
@@ -352,7 +353,7 @@
     }).join('');
     return '<div class="tools no-print"><b style="margin-right:auto"><i class="fa-solid fa-table"></i> ' + esc(title) + '</b>' +
       '<button class="source-btn btn-xlsx" data-x="xlsx:' + id + '">Excel</button><button class="source-btn" data-x="csv:' + id + '">CSV</button><button class="source-btn" data-x="json:' + id + '">JSON</button><button class="source-btn" data-x="copy:' + id + '">คัดลอก</button></div>' +
-      '<div class="table-wrap"><table class="t"><thead>' + head + '</thead><tbody>' + (body || '<tr><td colspan="' + cols.length + '">ไม่มีข้อมูลตามตัวกรอง</td></tr>') + '</tbody></table></div>' + pager(id);
+      '<div class="table-wrap"><table class="t"><thead>' + head + '</thead><tbody>' + (body || '<tr><td colspan="' + cols.length + '">ไม่มีข้อมูลตามตัวกรอง</td></tr>') + '</tbody>' + (foot ? '<tfoot class="sum-rows">' + foot + '</tfoot>' : '') + '</table></div>' + pager(id);
   }
   function T(t) { return { t: t }; }
   function N(t, f) { return { t: t, num: true, f: f || n0 }; }
@@ -1117,8 +1118,34 @@
       refs: footLines().slice(0, 3),
       foot: footLines().slice(3)
     });
-    return '<div class="main-grid ig-grid"><article class="card col-12 ig-card"><div class="tools no-print"><button type="button" class="source-btn" id="igSave"><i class="fa-solid fa-image"></i> บันทึกเป็นรูป</button></div>' + html +
-      dataBox(region ? 'ig_province' : 'ig_district', 'สรุปลงทะเบียนจริงราย' + area, [T(area)].concat(cols.map(function (c) { return N(c); })), rows.map(function (r) { return [r.name].concat(r.cells); })) + '</article></div>';
+    return '<div class="main-grid ig-grid"><article class="card col-12 ig-card"><div class="tools no-print"><button type="button" class="source-btn" id="igSave"><i class="fa-solid fa-image"></i> บันทึกเป็นรูป</button></div>' + html + '</article></div>' +
+      '<div class="main-grid">' + areaTable(region, dayShort, day) + '</div>';
+  }
+
+  /** ตารางข้อมูลใต้ภาพรวม: ยอดสะสมทั้งช่วงข้อมูลรายอำเภอ/จังหวัด (ไม่ขึ้นกับตัวกรอง เหมือนภาพสรุป) */
+  function areaTable(region, dayShort, day) {
+    var area = region ? 'จังหวัด' : 'อำเภอ', top = region ? E.region : E.province;
+    var net = function (a, c) { return a === null || a === undefined || c === null || c === undefined ? null : a - c; };
+    var cells = function (e) {
+      var c = net(e.total, e.cancelled), m = net(e.male, e.male_c), f = net(e.female, e.female_c);
+      return [e.total, e.cancelled, c, day(e), m, f, c === null || m === null || f === null ? null : c - m - f]
+        .concat(C.AGES.map(function (_, i) { return e.age && e.age_c ? e.age[i] - e.age_c[i] : null; }));
+    };
+    var list = region ? E.provinces.concat([E.province]) : E.districts;
+    var rows = list.map(function (e) { return [region ? e.name : e.district].concat(cells(e)); })
+      .sort(function (x, y) { return (y[3] === null ? -1 : y[3]) - (x[3] === null ? -1 : x[3]); });
+    var sum = ['ผลรวม ' + rows.length + ' ' + area].concat(rows[0].slice(1).map(function (_, i) {
+      var v = rows.map(function (r) { return r[i + 1]; }).filter(function (x) { return x !== null; });
+      return v.length ? C.sum(v) : null;
+    }));
+    var src = [region ? 'ยอดเขตจากต้นทาง' : 'ยอดจังหวัดจากต้นทาง'].concat(cells(top));
+    var foot = src.slice(1).join() === sum.slice(1).join() ? [sum] : [sum, src]; // ต่างกันเมื่อใด แสดงทั้งสองยอด
+    var cols = [T(area), N('ก่อนหักยกเลิก'), N('ยกเลิก'), N('ลงทะเบียนจริง'), N(dayShort + ' (จริง)'), N('ชาย'), N('หญิง'), N('ไม่ระบุเพศ')]
+      .concat(C.AGES.map(function (a, i) { return N(i === C.AGES.length - 1 ? '60+ ปี' : a + ' ปี'); }));
+    var range = C.thaiDate(DS.dates[0]) + ' – ' + C.thaiDate(DS.dates[DS.dates.length - 1]);
+    var id = region ? 'ig_province' : 'ig_district', html = table(id, 'ข้อมูลลงทะเบียนราย' + area, cols, rows, { foot: foot });
+    tables[id].range = range; tables[id].measure = 'สะสมทั้งช่วงข้อมูล';
+    return card('blue', 'col-12', 'ตารางข้อมูลราย' + area, range + ' · เพศและอายุเป็นยอดลงทะเบียนจริง · ไม่ขึ้นกับตัวกรอง', html);
   }
 
   /** สร้าง HTML ของหนึ่งแท็บ พร้อมลงทะเบียนตารางทั้งหมดไว้สำหรับส่งออก */
