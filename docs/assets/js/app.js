@@ -1210,7 +1210,7 @@
         '<button type="button" class="source-btn" id="viewAs">' + (as ? 'กลับเป็นมุมมองผู้ดูแล' : 'ดูแบบคนทั่วไป') + '</button></div></div>');
       $('viewAs').onclick = function () { try { sessionStorage.setItem(PUBLIC_VIEW, as ? '0' : '1'); } catch (e) { return; } applyTabs(hiddenInfo); render(); };
     }
-    var rows = [['ข้อมูล ณ วันที่', C.thaiDate(DS.end) + (DS.partial_date ? ' ' + atTime() : '')], ['อัปเดตล่าสุด', updatedAt()], ['ช่วงวันที่ที่เลือก', C.thaiDate(DS.dates[S.i0], true) + ' – ' + C.thaiDate(DS.dates[S.i1], true)], ['ฐานเปรียบเทียบ', base().name], ['ความสมบูรณ์ข้อมูล', (v.ok ? 'ผ่านการตรวจ' : 'พบข้อผิดพลาด') + ' · ' + src + '/' + E.units.length + ' หน่วย']];
+    var rows = [['ข้อมูล ณ วันที่', C.thaiDate(DS.end) + (DS.partial_date ? ' ' + atTime() : '')], ['ช่วงวันที่ที่เลือก', C.thaiDate(DS.dates[S.i0], true) + ' – ' + C.thaiDate(DS.dates[S.i1], true)], ['ฐานเปรียบเทียบ', base().name], ['ความสมบูรณ์ข้อมูล', (v.ok ? 'ผ่านการตรวจ' : 'พบข้อผิดพลาด') + ' · ' + src + '/' + E.units.length + ' หน่วย']];
     $('metaBox').innerHTML = rows.map(function (r) { return '<div><span>' + esc(r[0]) + '</span><b>' + esc(r[1]) + '</b></div>'; }).join('');
   }
   /* "อัปเดตล่าสุด" = เวลาที่เผยแพร่ชุดข้อมูลในฐานกลาง ใช้ค่าเดียวกันทั้งหัวเว็บและไฟล์ส่งออก ("ณ เวลา" = เวลาที่ดึงจากต้นทาง) */

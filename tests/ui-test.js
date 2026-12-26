@@ -202,7 +202,7 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
     await page.evaluate(() => { location.hash = 'facility'; }); await page.waitForTimeout(300);
     await page.route('**/data/public-summary.json*', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify(ds) }));
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await page.waitForTimeout(800);
-    check(await page.evaluate(() => document.getElementById('metaBox').textContent.includes('30 ธันวาคม 2569 09:15') && window.TablePNG.stamp() === 'อัปเดตล่าสุด ณ วันพุธที่ 30 ธันวาคม 2569 เวลา 09:15 น.' && location.hash === '#facility'), 'ข้อมูลชุดใหม่เปลี่ยนเวลาอัปเดต (เวลาดึงข้อมูล) เองทั้งหัวเว็บและไฟล์ส่งออก');
+    check(await page.evaluate(() => !document.getElementById('metaBox').textContent.includes('อัปเดตล่าสุด') && document.getElementById('metaBox').textContent.includes('09:15') && window.TablePNG.stamp() === 'อัปเดตล่าสุด ณ วันพุธที่ 30 ธันวาคม 2569 เวลา 09:15 น.' && location.hash === '#facility'), 'ข้อมูลชุดใหม่เปลี่ยนเวลาอัปเดต (เวลาดึงข้อมูล) เองทั้งหัวเว็บและไฟล์ส่งออก');
     await page.unroute('**/data/public-summary.json*'); }
   await page.setViewportSize({ width: 390, height: 800 }); await page.evaluate(() => { location.hash = 'exec'; }); await page.waitForTimeout(500);
   check(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 2), 'หน้าจอมือถือไม่ล้นแนวนอน');
