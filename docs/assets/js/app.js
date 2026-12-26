@@ -1021,7 +1021,8 @@
   }
 
   // ------------------------------------------------------------ ส่งออก
-  var SOURCES = ['แหล่งข้อมูลผลงาน: Doctor Assist กระทรวงสาธารณสุข', 'แหล่งข้อมูลประชากรเป้าหมาย: Person HDC. สสจ.มส. พ.ย.2569'];
+  var SOURCES = ['แหล่งข้อมูลผลงาน: Doctor Assist กระทรวงสาธารณสุข', 'แหล่งข้อมูล Person: HDC · Type 1, 3 · Nation = 099 · ตัดข้อมูลคนตายออก · ข้อมูล ณ พฤศจิกายน 2569'];
+  window.EXPORT_SOURCES = SOURCES; // table-png.js (ไฟล์กลาง) ใช้ข้อความเดียวกัน
   function save(href, name) { var a = document.createElement('a'); a.href = href; a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
   function saveText(text, type, name) { save(URL.createObjectURL(new Blob([text], { type: type })), name); }
   function meta(range, measure) {
