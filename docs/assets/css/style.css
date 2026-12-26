@@ -462,3 +462,5 @@ body[data-tab=agetype] #filters{display:none}
 /* บรรทัดท้ายซ้ายของหัวเว็บ: วันที่และเวลาของข้อมูล */
 .head-left{margin-right:auto;display:flex;flex-wrap:wrap;align-items:center;gap:8px;align-self:flex-end}
 .data-date{font-weight:700;font-size:.86rem;color:#9A3412}
+.ty-bar .out{font-size:.76rem;line-height:22px;margin-left:6px;white-space:nowrap}.ty-bar .out.t0{color:#15803D}.ty-bar .out.t1{color:#1D4ED8}
+@media(max-width:760px){.ty-bar{grid-template-columns:62px 1fr 44px}.ty-bar i{font-size:.66rem}}

@@ -126,7 +126,9 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
     check(r.rows === 7 && r.foot.length === 17 && r.foot[14] === by('รพ.สต.') && r.foot[15] === by('โรงพยาบาล') && r.foot[16] === ds.province.total - ds.province.cancelled && r.foot.slice(0, 14).reduce((a, b) => a + b, 0) === r.foot[16], 'กลุ่มอายุแยกประเภท: ยอดรวมตรงกับข้อมูล');
     const w = page.waitForEvent('download', { timeout: 60000 }); await page.click('#agSave'); const d = await w; const file = fs.readFileSync(await d.path());
     check(file.readUInt32BE(16) === 3840 && d.suggestedFilename().includes('unit-type'), 'กลุ่มอายุแยกประเภท: บันทึกรูปได้');
-    fs.copyFileSync(await d.path(), path.join(shots, 'age-types.png')); }
+    fs.copyFileSync(await d.path(), path.join(shots, 'age-types.png'));
+    // ทุกส่วนของแท่งมี % (ในแท่งหรือนอกแท่ง) ทั้งจอกว้างและมือถือ
+    check(await page.evaluate(() => [...document.querySelectorAll('#agShot .ty-bar')].every(r => (r.querySelector('div').textContent.match(/%/g) || []).length === 2)), 'กลุ่มอายุแยกประเภท: มี % ครบทุกแท่ง'); }
   await page.evaluate(() => { location.hash = 'monitor'; }); await page.waitForSelector('#sec-monitor');
   await page.click('#homeBtn'); await page.waitForSelector('#sec-exec');
   check(await page.evaluate(() => !location.hash && document.querySelector('.toolbar button').id === 'homeBtn' && document.querySelector('.cat-btn.active').textContent.includes('ภาพรวมจังหวัด')), 'ปุ่มหน้าหลักอยู่หน้าสุดและกลับหน้าแรก');

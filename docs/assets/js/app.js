@@ -931,11 +931,17 @@
     ];
 
     var max = Math.max.apply(null, rowSum.map(function (v) { return v || 0; }).concat([1]));
+    // ทุกแท่งมี %: กว้างพอเขียนในแท่ง แคบเขียนนอกแท่งท้ายแถว (สีตรงกับประเภท)
     var bars = C.AGES.map(function (_, i) {
-      return '<div class="ty-bar"><span>' + labels[i] + ' ปี</span><div>' + TYPES.map(function (t, k) {
+      var outside = '';
+      var segments = TYPES.map(function (t, k) {
         var v = byType[k][i];
-        return v > 0 ? '<i class="t' + k + '" style="width:' + (v / max * 100).toFixed(2) + '%" title="' + t[1] + ' ' + n0(v) + ' คน">' + (v / max > 0.09 ? pc(v, rowSum[i]) : '') + '</i>' : '';
-      }).join('') + '</div><em>' + num(rowSum[i]) + '</em></div>';
+        if (v === null) return '';
+        var w = v / max * 82, inside = w >= 7;
+        if (!inside) outside += '<b class="out t' + k + '">' + pc(v, rowSum[i]) + '</b>';
+        return v > 0 ? '<i class="t' + k + '" style="width:' + w.toFixed(2) + '%" title="' + t[1] + ' ' + n0(v) + ' คน">' + (inside ? pc(v, rowSum[i]) : '') + '</i>' : '';
+      }).join('');
+      return '<div class="ty-bar"><span>' + labels[i] + ' ปี</span><div>' + segments + outside + '</div><em>' + num(rowSum[i]) + '</em></div>';
     }).join('');
 
     var head = '<tr><th rowspan="2">กลุ่มอายุ</th>' + cols.map(function (c) { return '<th colspan="2" class="dist">' + esc(c.name) + '</th>'; }).join('') + '<th colspan="3" class="dist">รวมทั้งจังหวัด</th></tr><tr>' +
