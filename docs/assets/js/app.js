@@ -1072,7 +1072,7 @@
     if (kind === 'xlsx') writeBook([{ name: t.title, rows: rows, range: t.range, measure: t.measure }], name + '.xlsx');
     else if (kind === 'csv') saveText(csv(window.TablePNG.withStamp(meta(t.range, t.measure).concat(rows))), 'text/csv;charset=utf-8', name + '.csv');
     else if (kind === 'json') saveText(JSON.stringify({ updated: window.TablePNG.stamp(), sources: headLines().concat(footLines()), title: t.title, filter: meta(t.range, t.measure).slice(1, -1), columns: rows[0], rows: rows.slice(1) }, null, 1), 'application/json', name + '.json');
-    else if (navigator.clipboard) navigator.clipboard.writeText(window.TablePNG.withStamp(rows).map(function (r) { return r.join('\t'); }).join('\n')).then(function () { $('dataState').textContent = 'คัดลอกตารางแล้ว'; });
+    else if (navigator.clipboard) navigator.clipboard.writeText(window.TablePNG.withStamp(rows).map(function (r) { return r.join('\t'); }).join('\n')).then(function () { $('dataState').textContent = 'คัดลอกตารางแล้ว'; $('dataState').hidden = false; });
   }
 
   // ------------------------------------------------------------ render
@@ -1247,7 +1247,8 @@
     DS = ds; window.DATA = { updatedAt: updatedAt(), updatedIso: DS.fetched_at || DS.published_at };
     window.SITE = { get title() { return siteTitle(); }, credit: 'พัฒนาโดย กลุ่มงานประกันสุขภาพยุทธศาสตร์ โรงพยาบาลแม่สะเรียง' };
     E = C.entities(ds); S = keep || defaults();
-    $('dataState').textContent = cached ? 'แสดงข้อมูลชุดที่เก็บไว้ในเครื่อง' : 'โหลดข้อมูลสำเร็จ';
+    $('dataState').textContent = cached ? 'แสดงข้อมูลชุดที่เก็บไว้ในเครื่อง' : '';
+    $('dataState').hidden = !cached; // โหลดปกติไม่ต้องแสดงข้อความ (แบบแม่สะเรียง v2)
     var b = [];
     if (cached) b.push('โหลดข้อมูลล่าสุดไม่ได้ จึงแสดงชุดที่เคยโหลดสำเร็จ');
     if (ds.partial_date) b.push('ข้อมูลวันที่ ' + C.thaiDate(ds.partial_date) + ' ' + atTime());
