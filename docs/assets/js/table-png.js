@@ -23,7 +23,7 @@
     SHORT.forEach(function (m, i) { at = String(at).replace(' ' + m + ' ', ' ' + FULL[i] + ' '); });
     return 'อัปเดตล่าสุด ' + at;
   }
-  var SOURCES = ['แหล่งข้อมูลผลงาน: Doctor Assist กระทรวงสาธารณสุข', 'แหล่งข้อมูลประชากรเป้าหมาย: Person HDC. สสจ.มส. พ.ย.2569'];
+  var SOURCES = ['แหล่งข้อมูลผลงาน: Doctor Assist กระทรวงสาธารณสุข', 'แหล่งข้อมูล Person: HDC · Type 1, 3 · Nation = 099 · ตัดข้อมูลคนตายออก · ข้อมูล ณ พฤศจิกายน 2569'];
   function sources() { return window.EXPORT_SOURCES || SOURCES; }
   function head() { return window.EXPORT_HEAD || []; }
   function withStamp(aoa) { return head().map(function (s) { return [s]; }).concat(aoa).concat([[], [stamp()]], sources().map(function (s) { return [s]; })); }
