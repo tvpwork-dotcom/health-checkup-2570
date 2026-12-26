@@ -1223,7 +1223,7 @@
     $('catRow').innerHTML = TABS.map(function (g) {
       return '<a class="cat-btn' + (g === cat ? ' active' : '') + '" href="#' + (lastTab[g.id] || g.tabs[0][0]) + '"' + (g === cat ? ' aria-current="true"' : '') + '><i class="fa-solid ' + g.icon + '"></i><span><b>' + esc(g.name) + '</b><small>' + (g.note || g.tabs.length + ' หน้า') + '</small></span></a>';
     }).join('') + (isHidden('population') ? '' : '<a class="cat-btn" id="popLink" href="' + POPULATION_URL + '" target="_blank" rel="noopener"><i class="fa-solid fa-users"></i><span><b>Dashboard ข้อมูลประชากร' + offMark('population') + '</b><small>เปิดแท็บใหม่ <i class="fa-solid fa-arrow-up-right-from-square"></i></small></span></a>');
-    $('subRow').hidden = cat.tabs.length < 2;
+    $('subRow').hidden = false; // แถวหน้าย่อยแสดงเสมอ แบบแม่สะเรียง v2
     $('subRow').innerHTML = cat.tabs.map(function (t) {
       return '<a class="nav-btn' + (t[0] === tab ? ' active' : '') + '" href="#' + t[0] + '"' + (t[0] === tab ? ' aria-current="page"' : '') + '><i class="fa-solid ' + t[2] + '"></i> ' + esc(t[1]) + offMark(t[0]) + '</a>';
     }).join('');
