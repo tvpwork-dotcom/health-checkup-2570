@@ -1166,6 +1166,14 @@
   }
 
   // ------------------------------------------------------------ อินโฟกราฟิกสรุป: ยอดจริง (หักยกเลิก) สะสมทั้งจังหวัด ไม่ขึ้นกับตัวกรอง
+  /* ---- แยกยอดจริง รพ. / รพ.สต. จากข้อมูลหน่วยบริการ (เฉพาะจังหวัด ต้นทางจังหวัดอื่นไม่มีรายหน่วย) ---- */
+  var UNIT_TYPES = [['โรงพยาบาล', 'รพ.'], ['รพ.สต.', 'รพ.สต.']];
+  function netByType(district, type, i0, i1) {
+    var units = E.units.filter(function (u) { return u.in_source && u.type === type && (!district || u.district === district); });
+    if (!units.length) return null;
+    var full = i0 === undefined;
+    return C.sum(units.map(function (u) { return full ? u.total - u.cancelled : C.sum(u.d.slice(i0, i1 + 1)) - C.sum(u.dc.slice(i0, i1 + 1)); }));
+  }
   function infoCard(region) {
     var last = DS.dates.length - 1, p = region ? E.region : E.province, area = region ? 'จังหวัด' : 'อำเภอ';
     if (!p) return '<div class="state-box">ต้นทางไม่มีข้อมูลระดับเขต</div>';
@@ -1173,12 +1181,14 @@
     var day = function (e) { return e.d && e.dc ? net(e.d[last], e.dc[last]) : null; };
     var isToday = DS.dates[last] === new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
     var dayShort = isToday ? 'วันนี้' : 'วันล่าสุด';
+    var byType = function (district) { return region ? [] : UNIT_TYPES.map(function (t) { return netByType(district, t[0]); }); };
     var rows = (region ? E.provinces.concat([E.province]) : E.districts).map(function (e) {
-      return { name: region ? e.name : 'อำเภอ' + e.district, cells: [net(e.total, e.cancelled), day(e), net(e.male, e.male_c), net(e.female, e.female_c)] };
+      return { name: region ? e.name : 'อำเภอ' + e.district, cells: [net(e.total, e.cancelled)].concat(byType(e.district), [day(e), net(e.male, e.male_c), net(e.female, e.female_c)]) };
     }).sort(function (a, b) { return (b.cells[0] === null ? -1 : b.cells[0]) - (a.cells[0] === null ? -1 : a.cells[0]); });
-    var total = [0, 1, 2, 3].map(function (i) { return rows.every(function (r) { return r.cells[i] === null; }) ? null : rows.reduce(function (s, r) { return s + (r.cells[i] || 0); }, 0); });
+    var total = (region ? [0, 1, 2, 3] : [0, 1, 2, 3, 4, 5]).map(function (i) { return rows.every(function (r) { return r.cells[i] === null; }) ? null : rows.reduce(function (s, r) { return s + (r.cells[i] || 0); }, 0); });
     var cum = net(p.total, p.cancelled), male = net(p.male, p.male_c), female = net(p.female, p.female_c);
-    var cols = ['สะสม (คน)', dayShort + ' (คน)', 'ชาย (คน)', 'หญิง (คน)'];
+    var cols = ['สะสม (คน)'].concat(region ? [] : UNIT_TYPES.map(function (t) { return t[1] + ' (คน)'; }), [dayShort + ' (คน)', 'ชาย (คน)', 'หญิง (คน)']);
+    var tableTitle = 'ข้อมูลแยกตาม' + area;
     var html = window.HCInfographic.render({
       network: region ? 'เขตสุขภาพที่ 1' : 'เครือข่ายบริการสุขภาพจังหวัดแม่ฮ่องสอน', title: 'รายงานความก้าวหน้า', subtitle: 'ลงทะเบียนตรวจสุขภาพ', highlight: 'ของขวัญปีใหม่',
       asOf: window.HCInfographic.asOf(DS.fetched_at),
@@ -1186,29 +1196,40 @@
       day: { label: isToday ? 'ยอดวันนี้' : 'ยอดวันล่าสุดของข้อมูล', value: day(p), note: C.thaiDate(DS.dates[last]) + (DS.partial_date === DS.dates[last] ? ' ' + atTime() : '') },
       sex: { male: male, female: female, other: cum === null || male === null || female === null ? 0 : cum - male - female },
       ages: C.AGES.map(function (a, i) { return { label: i === C.AGES.length - 1 ? '60 ปีขึ้นไป' : a + ' ปี', value: p.age && p.age_c ? p.age[i] - p.age_c[i] : null }; }),
-      table: { title: 'ข้อมูลแยกตาม' + area, nameColumn: area, columns: cols, rows: rows, total: total },
+      table: { title: tableTitle, nameColumn: area, columns: cols, rows: rows, total: total },
       lead: headLines(),
       refs: footLines().slice(0, 1),
       foot: footLines().slice(1)
     });
+    if (!region) { // ตารางในภาพ: สีแยก รพ./รพ.สต. และสรุปสัดส่วนที่หัวตาราง
+      var sums = byType(), all = sums[0] + sums[1];
+      var chips = sums.map(function (v, i) { return '<span class="chip t' + i + '"><i class="fa-solid ' + (i ? 'fa-house-medical' : 'fa-hospital') + '"></i> ' + UNIT_TYPES[i][1] + ' ' + (v === null ? 'N/A' : n0(v) + ' คน' + (all ? ' (' + (v / all * 100).toFixed(1) + '%)' : '')) + '</span>'; }).join('');
+      html = html.replace('class="ig"', 'class="ig by-type"').replace('<h3 class="ig-title">' + tableTitle + '</h3>', '<h3 class="ig-title">' + tableTitle + ' ' + chips + '</h3>');
+    }
     return '<div class="main-grid ig-grid"><article class="card col-12 ig-card"><div class="tools no-print"><button type="button" class="source-btn" id="igSave"><i class="fa-solid fa-image"></i> บันทึกเป็นรูป</button></div>' + html + '</article></div>' +
       '<div class="main-grid">' + areaTable(region, dayShort, day) + '</div>';
   }
 
   /** ตารางข้อมูลใต้ภาพรวม: ยอดรายอำเภอ/จังหวัด ตามช่วงวันที่ที่เลือก (ภาพสรุปด้านบนเป็นยอดสะสมเสมอ) */
+  function missingNote(region) {
+    if (region) return '';
+    var gone = E.units.filter(function (u) { return !u.in_source; });
+    return gone.length ? ' · หน่วยบริการ ' + gone.length + ' แห่งยังไม่มีข้อมูลในต้นทาง' : '';
+  }
   function areaTable(region, dayShort, day) {
     var area = region ? 'จังหวัด' : 'อำเภอ', top = region ? E.region : E.province;
     var net = function (a, c) { return a === null || a === undefined || c === null || c === undefined ? null : a - c; };
+    var typed = function (e, i0, i1) { return region ? [] : UNIT_TYPES.map(function (t) { return netByType(e === top ? '' : e.district, t[0], i0, i1); }); };
     var full = isFull(), lastShown = S.i1 === DS.dates.length - 1;
     var span = function (a) { return a ? C.sum(a.slice(S.i0, S.i1 + 1)) : null; };
     var cells = function (e) {
       // ช่วงวันที่บางส่วน: รวมจากข้อมูลรายวัน ต้นทางไม่มีเพศ/อายุแยกรายวันจึงเป็น N/A
       if (!full) {
         var t = span(e.d), x = span(e.dc);
-        return [t, x, net(t, x), e.d && e.dc ? net(e.d[S.i1], e.dc[S.i1]) : null, null, null, null].concat(C.AGES.map(function () { return null; }));
+        return [t, x, net(t, x)].concat(typed(e, S.i0, S.i1), [e.d && e.dc ? net(e.d[S.i1], e.dc[S.i1]) : null, null, null, null]).concat(C.AGES.map(function () { return null; }));
       }
       var c = net(e.total, e.cancelled), m = net(e.male, e.male_c), f = net(e.female, e.female_c);
-      return [e.total, e.cancelled, c, day(e), m, f, c === null || m === null || f === null ? null : c - m - f]
+      return [e.total, e.cancelled, c].concat(typed(e), [day(e), m, f, c === null || m === null || f === null ? null : c - m - f])
         .concat(C.AGES.map(function (_, i) { return e.age && e.age_c ? e.age[i] - e.age_c[i] : null; }));
     };
     var dayName = lastShown ? dayShort : C.thaiDate(DS.dates[S.i1], true);
@@ -1221,12 +1242,12 @@
     }));
     var src = [region ? 'ยอดเขตจากต้นทาง' : 'ยอดจังหวัดจากต้นทาง'].concat(cells(top));
     var foot = src.slice(1).join() === sum.slice(1).join() ? [sum] : [sum, src]; // ต่างกันเมื่อใด แสดงทั้งสองยอด
-    var cols = [T(area), N('ก่อนหักยกเลิก'), N('ยกเลิก'), N('ลงทะเบียนจริง'), N(dayName + ' (จริง)'), N('ชาย'), N('หญิง'), N('ไม่ระบุเพศ')]
+    var cols = [T(area), N('ก่อนหักยกเลิก'), N('ยกเลิก'), N('ลงทะเบียนจริง')].concat(region ? [] : [N('รพ. (จริง)'), N('รพ.สต. (จริง)')], [N(dayName + ' (จริง)'), N('ชาย'), N('หญิง'), N('ไม่ระบุเพศ')])
       .concat(C.AGES.map(function (a, i) { return N(i === C.AGES.length - 1 ? '60+ ปี' : a + ' ปี'); }));
     var range = C.thaiDate(DS.dates[S.i0]) + ' – ' + C.thaiDate(DS.dates[S.i1]);
     var id = region ? 'ig_province' : 'ig_district', html = table(id, 'ข้อมูลลงทะเบียนราย' + area, cols, rows, { foot: foot });
     tables[id].range = range; tables[id].measure = full ? 'สะสมทั้งช่วงข้อมูล' : 'สะสมช่วงวันที่ที่เลือก';
-    return card('blue', 'col-12', 'ตารางข้อมูลราย' + area, range + (full ? ' · เพศและอายุเป็นยอดลงทะเบียนจริง' : ' · ต้นทางไม่มีข้อมูลเพศและอายุแยกรายวัน'), html);
+    return card('blue', 'col-12', 'ตารางข้อมูลราย' + area, range + (full ? ' · เพศและอายุเป็นยอดลงทะเบียนจริง' : ' · ต้นทางไม่มีข้อมูลเพศและอายุแยกรายวัน') + missingNote(region), html);
   }
 
   /** สร้าง HTML ของหนึ่งแท็บ พร้อมลงทะเบียนตารางทั้งหมดไว้สำหรับส่งออก */

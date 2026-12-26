@@ -419,3 +419,12 @@ table.t tfoot.sum-rows td{font-weight:700;background:#FEF3C7;border-top:2px soli
 .ag-export .ag-scroll{overflow:visible}
 .ag-export .ag-head h2{font-size:2.2rem}.ag-export .ag-table{font-size:1.15rem}.ag-export .ag-table th,.ag-export .ag-table td{padding:7px 9px}
 body[data-tab=agex] #filters{display:none}
+/* ภาพรวมจังหวัด: แยก รพ. (น้ำเงิน) / รพ.สต. (เขียว) */
+.ig.by-type .ig-title .chip{display:inline-block;font-size:.8em;font-weight:700;border-radius:99px;padding:2px 14px;margin-left:8px;white-space:nowrap}
+.ig.by-type .ig-title .chip.t0{background:#DBEAFE;color:#1E40AF}.ig.by-type .ig-title .chip.t1{background:#DCFCE7;color:#166534}
+.ig.by-type .ig-table thead th:nth-child(4){background:#1D4ED8}.ig.by-type .ig-table thead th:nth-child(5){background:#15803D}
+.ig.by-type .ig-table tbody td:nth-child(4){background:#EFF6FF;color:#1E40AF;font-weight:700}
+.ig.by-type .ig-table tbody td:nth-child(5){background:#F0FDF4;color:#166534;font-weight:700}
+#sec-exec table.t thead th:nth-child(5){background:#DBEAFE;color:#1E40AF}#sec-exec table.t thead th:nth-child(6){background:#DCFCE7;color:#166534}
+#sec-exec table.t tbody td:nth-child(5){background:#EFF6FF}#sec-exec table.t tbody td:nth-child(6){background:#F0FDF4}
+@media(max-width:760px){.ig.by-type .ig-title .chip{display:block;margin:4px 0 0;white-space:normal}.ig.by-type .ig-scroll{overflow-x:auto}.ig.by-type .ig-table{font-size:.62rem}.ig.by-type .ig-table th,.ig.by-type .ig-table td{padding:4px 2px}.ig.by-type .ig-table tfoot th,.ig.by-type .ig-table tfoot td{font-size:.66rem}}
