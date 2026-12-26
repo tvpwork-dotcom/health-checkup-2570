@@ -902,7 +902,7 @@
       (isFull() && sc.age ? mini('กลุ่มอายุ', 'oA', { labels: C.AGES, datasets: [{ label: 'คน', data: ageValues(sc), colors: AGE_COLORS }] }) : '<div class="op-card"><h4>กลุ่มอายุ</h4>ไม่มีข้อมูลแยกตามช่วงวันที่บางส่วน</div>') +
       mini('จริงเทียบยกเลิก', 'oS', { labels: ['จริง', 'ยกเลิก'], datasets: [{ label: 'คน', data: [m.active, m.cancelled], colors: ['#10B981', '#EF4444'] }] }) +
       '<div class="op-card"><h4>ประเด็นสำคัญ</h4><ul>' + txt.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></div></div>' +
-      '<div class="op-f">' + SOURCES.concat([rangeText() + ' · ' + measureText(), 'พัฒนาโดย กลุ่มงานประกันสุขภาพยุทธศาสตร์ โรงพยาบาลแม่สะเรียง']).map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</div></div></div>';
+      '<div class="op-f">' + footLines(S.status).map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</div></div></div>';
     return h;
   }
   var opText = [], opKpis = [];
@@ -943,9 +943,9 @@
     shade.addColorStop(0, '#1E3A8A'); shade.addColorStop(0.45, '#2563EB'); shade.addColorStop(1, '#0F766E');
     g.fillStyle = shade; g.fillRect(16, 16, W - 32, 96);
     g.fillStyle = '#fff'; g.font = '700 22px "Noto Sans Thai", sans-serif'; g.fillText(title, 34, 48);
-    g.font = '14px "Noto Sans Thai", sans-serif'; g.fillText(window.SITE.title, 34, 74); g.fillText(window.TablePNG.stamp(), 34, 98);
+    g.font = '14px "Noto Sans Thai", sans-serif'; g.fillText(window.SITE.title, 34, 74); g.fillText(window.TablePNG.stamp() + ' · หน่วย: ' + (cfg.unit || 'คน') + ' · ' + rangeText() + ' · ' + measureText(), 34, 98);
     g.textAlign = 'center'; g.fillStyle = '#475569'; g.font = '12px "Noto Sans Thai", sans-serif';
-    SOURCES.concat(['หน่วย: ' + (cfg.unit || 'คน') + ' · ' + rangeText() + ' · ' + measureText(), window.SITE.credit]).forEach(function (t, i) { g.fillText(t, W / 2, H - 58 + i * 16); });
+    footLines().forEach(function (t, i) { g.fillText(t, W / 2, H - 58 + i * 16); });
     var cw = (W - 40) / parts, dpr = window.Chart.defaults.devicePixelRatio;
     window.Chart.defaults.devicePixelRatio = 3;
     try {
@@ -1021,8 +1021,14 @@
   }
 
   // ------------------------------------------------------------ ส่งออก
-  var SOURCES = ['แหล่งข้อมูลผลงาน: Doctor Assist กระทรวงสาธารณสุข', 'แหล่งข้อมูล Person: HDC · Type 1, 3 · Nation = 099 · ตัดข้อมูลคนตายออก · ข้อมูล ณ พฤศจิกายน 2569'];
-  window.EXPORT_SOURCES = SOURCES; // table-png.js (ไฟล์กลาง) ใช้ข้อความเดียวกัน
+  /* ข้อความท้ายหน้าเว็บและทุกไฟล์ส่งออก 4 บรรทัด; บรรทัดที่ 2 ตรงกับตัวเลขที่แสดง (Monitor และภาพรวมจังหวัดเป็นยอดจริงเสมอ) */
+  var MEASURE_LINES = { active: 'ยอดลงทะเบียนจริง (หักยกเลิกแล้ว)', total: 'ยอดลงทะเบียนก่อนหักยกเลิก', cancelled: 'ยอดยกเลิกการลงทะเบียน' };
+  function shownStatus() { var t = DS ? tabId() : 'monitor'; return t === 'monitor' || t === 'exec' ? 'active' : S.status; }
+  function footLines(status) {
+    return ['แหล่งข้อมูลผลงาน: Doctor Assist กระทรวงสาธารณสุข', MEASURE_LINES[status || shownStatus()],
+      'แหล่งข้อมูลประชากรเป้าหมาย: Person HDC. สสจ.มส. ณ พ.ย.2569', 'พัฒนาโดย กลุ่มงานประกันสุขภาพยุทธศาสตร์ โรงพยาบาลแม่สะเรียง'];
+  }
+  Object.defineProperty(window, 'EXPORT_SOURCES', { get: function () { return footLines(); } }); // table-png.js ใช้ข้อความเดียวกัน
   function save(href, name) { var a = document.createElement('a'); a.href = href; a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
   function saveText(text, type, name) { save(URL.createObjectURL(new Blob([text], { type: type })), name); }
   function meta(range, measure) {
@@ -1066,7 +1072,7 @@
     var rows = matrix(t), name = 'health-checkup-2570-' + id;
     if (kind === 'xlsx') writeBook([{ name: t.title, rows: rows, range: t.range, measure: t.measure }], name + '.xlsx');
     else if (kind === 'csv') saveText(csv(window.TablePNG.withStamp(meta(t.range, t.measure).concat(rows))), 'text/csv;charset=utf-8', name + '.csv');
-    else if (kind === 'json') saveText(JSON.stringify({ updated: window.TablePNG.stamp(), sources: SOURCES, title: t.title, filter: meta(t.range, t.measure).slice(1, -1), columns: rows[0], rows: rows.slice(1) }, null, 1), 'application/json', name + '.json');
+    else if (kind === 'json') saveText(JSON.stringify({ updated: window.TablePNG.stamp(), sources: footLines(), title: t.title, filter: meta(t.range, t.measure).slice(1, -1), columns: rows[0], rows: rows.slice(1) }, null, 1), 'application/json', name + '.json');
     else if (navigator.clipboard) navigator.clipboard.writeText(window.TablePNG.withStamp(rows).map(function (r) { return r.join('\t'); }).join('\n')).then(function () { $('dataState').textContent = 'คัดลอกตารางแล้ว'; });
   }
 
@@ -1105,9 +1111,6 @@
     }).sort(function (a, b) { return (b.cells[0] === null ? -1 : b.cells[0]) - (a.cells[0] === null ? -1 : a.cells[0]); });
     var total = [0, 1, 2, 3].map(function (i) { return rows.every(function (r) { return r.cells[i] === null; }) ? null : rows.reduce(function (s, r) { return s + (r.cells[i] || 0); }, 0); });
     var cum = net(p.total, p.cancelled), male = net(p.male, p.male_c), female = net(p.female, p.female_c);
-    var foot = ['ยอดลงทะเบียนจริง (หักยกเลิกแล้ว) ' + C.thaiDate(DS.dates[0]) + ' – ' + C.thaiDate(DS.dates[last]) + ' ไม่ขึ้นกับตัวกรอง'];
-    if (total[0] !== cum) foot.unshift('ผลรวมรายอำเภอ ' + n0(total[0]) + ' คน ต่างจากยอดจังหวัดของต้นทาง ' + n0(cum) + ' คน');
-    foot.push(window.SITE.credit);
     var cols = ['สะสม (คน)', dayShort + ' (คน)', 'ชาย (คน)', 'หญิง (คน)'];
     var html = window.HCInfographic.render({
       network: 'เครือข่ายบริการสุขภาพจังหวัดแม่ฮ่องสอน', title: 'รายงานความก้าวหน้า', subtitle: 'ลงทะเบียนตรวจสุขภาพ', highlight: 'ของขวัญปีใหม่',
@@ -1117,8 +1120,8 @@
       sex: { male: male, female: female, other: cum === null || male === null || female === null ? 0 : cum - male - female },
       ages: C.AGES.map(function (a, i) { return { label: i === C.AGES.length - 1 ? '60 ปีขึ้นไป' : a + ' ปี', value: p.age && p.age_c ? p.age[i] - p.age_c[i] : null }; }),
       table: { title: 'ข้อมูลแยกตามอำเภอ', nameColumn: 'อำเภอ', columns: cols, rows: rows, total: total },
-      refs: SOURCES,
-      foot: foot
+      refs: footLines('active').slice(0, 3),
+      foot: footLines('active').slice(3)
     });
     return '<div class="main-grid ig-grid"><article class="card col-12 ig-card"><div class="tools no-print"><button type="button" class="source-btn" id="igSave"><i class="fa-solid fa-image"></i> บันทึกเป็นรูป</button></div>' + html +
       dataBox('ig_district', 'สรุปลงทะเบียนจริงรายอำเภอ', [T('อำเภอ')].concat(cols.map(function (c) { return N(c); })), rows.map(function (r) { return [r.name].concat(r.cells); })) + '</article></div>';
@@ -1187,7 +1190,7 @@
     }
     var rows = [['ข้อมูล ณ วันที่', C.thaiDate(DS.end) + (DS.partial_date ? ' ' + atTime() : '')], ['อัปเดตล่าสุด', updatedAt()], ['ช่วงวันที่ที่เลือก', C.thaiDate(DS.dates[S.i0], true) + ' – ' + C.thaiDate(DS.dates[S.i1], true)], ['ฐานเปรียบเทียบ', base().name], ['ความสมบูรณ์ข้อมูล', (v.ok ? 'ผ่านการตรวจ' : 'พบข้อผิดพลาด') + ' · ' + src + '/' + E.units.length + ' หน่วย']];
     $('metaBox').innerHTML = rows.map(function (r) { return '<div><span>' + esc(r[0]) + '</span><b>' + esc(r[1]) + '</b></div>'; }).join('');
-    $('footBatch').textContent = DS.batch_id || '–';
+    $('footMeasure').textContent = footLines()[1];
   }
   /* "อัปเดตล่าสุด" = เวลาที่เผยแพร่ชุดข้อมูลในฐานกลาง ใช้ค่าเดียวกันทั้งหัวเว็บและไฟล์ส่งออก ("ณ เวลา" = เวลาที่ดึงจากต้นทาง) */
   function updatedAt() { return C.thaiDateTime(DS.fetched_at || DS.published_at); }
@@ -1283,7 +1286,7 @@
       else if (d.op) exportOnepage(d.op);
       else if (d.page) { var g2 = d.page.split(':'), id = g2[0]; view.pages[id] = g2[1] === 'first' ? 1 : g2[1] === 'last' ? Infinity : (view.pages[id] || 1) + Number(g2[1]); paginate(id); }
       else if (d.allbook) fullBook();
-      else if (d.alljson) saveText(JSON.stringify(Object.assign({ updated: window.TablePNG.stamp(), sources: SOURCES }, DS)), 'application/json', 'health-checkup-2570-data.json');
+      else if (d.alljson) saveText(JSON.stringify(Object.assign({ updated: window.TablePNG.stamp(), sources: footLines() }, DS)), 'application/json', 'health-checkup-2570-data.json');
     });
     content.addEventListener('toggle', function (ev) { var id = ev.target.dataset && ev.target.dataset.box; if (id) view.open[id] = ev.target.open; }, true);
     var timer = null;

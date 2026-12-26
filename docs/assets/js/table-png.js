@@ -58,9 +58,8 @@
     return {
       title: text(card && card.querySelector('h3')) || document.title,
       site: site.title || document.title,
-      info: [text(content.querySelector('.range-note'))].concat(picked).filter(Boolean).join(' · '),
-      legend: card && table.classList.contains('heat') ? card.querySelector('.heat-legend') : null,
-      foot: subs.map(function (s) { return text(s).replace(/ · กด.*$/, ''); }).concat(all(content, '.note > div').map(text), [site.credit || '']).filter(Boolean)
+      info: [text(content.querySelector('.range-note'))].concat(picked, subs.map(function (s) { return text(s).replace(/ · กด.*$/, ''); })).filter(Boolean).join(' · '),
+      legend: card && table.classList.contains('heat') ? card.querySelector('.heat-legend') : null
     };
   }
 
@@ -85,7 +84,7 @@
     }
     body.appendChild(cols); el.appendChild(body);
     var foot = make('div', 'tp-foot');
-    sources().concat(info.foot).forEach(function (f) { foot.appendChild(make('div', '', f)); });
+    sources().forEach(function (f) { foot.appendChild(make('div', '', f)); });
     el.appendChild(foot);
     return el;
   }

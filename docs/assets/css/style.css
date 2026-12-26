@@ -365,3 +365,5 @@ a.cat-btn small i{display:inline;width:auto;height:auto;background:none;color:in
 .off-mark{font-style:normal;font-size:.68rem;font-weight:700;background:#FFEDD5;color:#9A3412;border-radius:99px;padding:0 7px;margin-left:4px}
 /* จอกว้าง: แท็บหลักอยู่แถวเดียว */
 @media(min-width:1100px){.cat-row{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}a.cat-btn{gap:7px;padding:7px 8px}a.cat-btn i{width:28px;height:28px}a.cat-btn b{font-size:.82rem}a.cat-btn small{font-size:.7rem}}
+.footer{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px}
+.footer>div{width:auto;text-align:center}
