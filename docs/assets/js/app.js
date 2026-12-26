@@ -12,6 +12,8 @@
     { id: 'monitor', name: 'Monitor ผลการดำเนินงาน', icon: 'fa-display', note: 'ปฏิทินรายวัน', tabs: [['monitor', 'Monitor ผลการดำเนินงาน', 'fa-calendar-days']] },
     { id: 'province', name: 'ภาพรวมจังหวัด', icon: 'fa-chart-pie', note: 'สรุปเป็นภาพ', tabs: [['exec', 'ภาพรวมจังหวัด', 'fa-chart-pie']] },
     { id: 'trend', name: 'แนวโน้ม', icon: 'fa-arrow-trend-up', note: 'ตามช่วงเวลา', tabs: [['trend', 'แนวโน้ม', 'fa-arrow-trend-up']] },
+    { id: 'rmonitor', name: 'Monitor ผลการดำเนินงานเขต1', icon: 'fa-display', note: 'ปฏิทินรายจังหวัด', tabs: [['rmonitor', 'Monitor ผลการดำเนินงานเขต1', 'fa-display']] },
+    { id: 'rexec', name: 'ภาพรวมเขต1', icon: 'fa-earth-asia', note: 'สรุปเป็นภาพ', tabs: [['rexec', 'ภาพรวมเขต1', 'fa-earth-asia']] },
     { id: 'overview', name: 'ภาพรวม', icon: 'fa-gauge-high', note: 'ช่วงอายุ', tabs: [['age', 'ช่วงอายุ', 'fa-children']] },
     { id: 'area', name: 'พื้นที่และหน่วยบริการ', icon: 'fa-map-location-dot', tabs: [['district', '7 อำเภอ', 'fa-map'], ['facility', 'หน่วยบริการในอำเภอ', 'fa-hospital'], ['ranking', 'จัดอันดับทั้งจังหวัด', 'fa-ranking-star'], ['type', 'ประเภทหน่วยบริการ', 'fa-shapes']] },
     { id: 'analysis', name: 'วิเคราะห์เชิงลึก', icon: 'fa-chart-line', tabs: [['gender', 'เพศ', 'fa-venus-mars'], ['status', 'สถานะลงทะเบียน', 'fa-circle-check'], ['cross', 'หลายมิติ', 'fa-table-cells']] },
@@ -550,8 +552,9 @@
   // ------------------------------------------------------------ 03 อำเภอ
   // ------------------------------------------------------------ ปฏิทินการลงทะเบียนรายวัน รายอำเภอ (สีแบบเดียวกับเว็บอำเภอแม่สะเรียง)
   var HEAT_BINS = [[1, '1–4'], [5, '5–19'], [20, '20–49'], [50, '50–99'], [100, '100 ขึ้นไป']];
-  function calendarCard(list) {
-    var title2 = 'ปฏิทินการลงทะเบียนรายวัน รายอำเภอ';
+  function calendarCard(list, region) {
+    var area = region ? 'จังหวัด' : 'อำเภอ', cal = region ? 'tCalR' : 'tCal';
+    var title2 = 'ปฏิทินการลงทะเบียนรายวัน ราย' + area;
     if (S.age >= 0 || S.gender) return card('purple', 'col-12', title2, '', '<div class="state-box">ต้นทางไม่มีข้อมูลรายวันแยกตามอายุหรือเพศ กรุณาเลือกทุกกลุ่มอายุและทุกเพศ</div>');
     // เลือกได้ครั้งละ 1 เดือน (ค่าเริ่มต้น = เดือนล่าสุดที่มีข้อมูล) ไม่ใช้ช่วงวันที่ของตัวกรองกลาง
     var months = DS.dates.map(function (d) { return d.slice(0, 7); }).filter(function (m, k, all) { return all.indexOf(m) === k; });
@@ -567,18 +570,18 @@
       return { name: d.district, v: days.map(function (_, k) { return sr.length ? sr[k].v : null; }) };
     });
     var has = data.filter(function (r) { return r.v[0] !== null; });
-    var totalName = list.length === E.districts.length && !S.type && !S.units.length ? 'รวมทั้งจังหวัด' : 'รวมที่แสดง';
+    var totalName = region ? 'รวมทั้งเขต' : list.length === E.districts.length && !S.type && !S.units.length ? 'รวมทั้งจังหวัด' : 'รวมที่แสดง';
     var total = days.map(function (_, k) { return has.length ? C.sum(has.map(function (r) { return r.v[k]; })) : null; });
     var sumRow = function (v) { return v.length && v[0] === null ? null : C.sum(v); };
     var all = data.concat([{ name: totalName, v: total }]);
-    tables.tCal = { title: title2, range: 'เดือน' + monthName(month), measure: measure, cols: [T('อำเภอ'), N('รวมทั้งเดือน')].concat(days.map(function (j) { return N(C.thaiDate(DS.dates[j], true)); })),
+    tables[cal] = { title: title2, range: 'เดือน' + monthName(month), measure: measure, cols: [T(area), N('รวมทั้งเดือน')].concat(days.map(function (j) { return N(C.thaiDate(DS.dates[j], true)); })),
       rows: all.map(function (r) { return [r.name, sumRow(r.v)].concat(r.v); }) };
     // สีตามช่วงจำนวนคงที่ ใช้ชุดเดียวกับเว็บอำเภอแม่สะเรียง
     var from = 0, shown = days;
     var level = function (v) { var l = 0; HEAT_BINS.forEach(function (x, i) { if (v >= x[0]) l = i + 1; }); return l; };
     var num = function (v) { return v === null ? 'N/A' : n0(v); };
     var weekend = function (j) { var w = new Date(DS.dates[j] + 'T00:00:00Z').getUTCDay(); return w === 0 || w === 6 ? ' class="we"' : ''; };
-    var head = '<tr><th class="name">อำเภอ</th><th>รวม<small>ทั้งเดือน</small></th>' + shown.map(function (j) {
+    var head = '<tr><th class="name">' + area + '</th><th>รวม<small>ทั้งเดือน</small></th>' + shown.map(function (j) {
       var d = DS.dates[j];
       return '<th' + weekend(j) + ' title="' + esc(C.thaiDate(d)) + '">' + Number(d.slice(8)) + '<small>' + esc(C.thaiDate(d, true).replace(/^\d+ /, '').replace(/ 25/, ' ')) + (d === DS.partial_date ? ' *' : '') + '</small></th>';
     }).join('') + '</tr>';
@@ -596,14 +599,15 @@
     var legend = '<div class="heat-legend"><span class="lg-title">ลงทะเบียนจริง คนต่อวัน</span><span><i class="l0"></i>0</span>' + HEAT_BINS.map(function (x, i) { return '<span><i class="l' + (i + 1) + '"></i>' + x[1] + '</span>'; }).join('') + '<span><i class="na">–</i>ไม่มีข้อมูล</span></div>';
     var partial = shown.some(function (j) { return DS.dates[j] === DS.partial_date; });
     var tools = '<div class="tools no-print"><b style="margin-right:auto"><label>เดือน <select id="vMonth">' + months.map(function (m) { return opt(m, monthName(m), m === month); }).join('') + '</select></label></b>' +
-      '<button class="source-btn btn-xlsx" data-x="xlsx:tCal">Excel</button><button class="source-btn" data-x="csv:tCal">CSV</button><button class="source-btn" data-x="json:tCal">JSON</button><button class="source-btn" data-x="copy:tCal">คัดลอก</button></div>';
+      '<button class="source-btn btn-xlsx" data-x="xlsx:' + cal + '">Excel</button><button class="source-btn" data-x="csv:' + cal + '">CSV</button><button class="source-btn" data-x="json:' + cal + '">JSON</button><button class="source-btn" data-x="copy:' + cal + '">คัดลอก</button></div>';
     return card('purple', 'col-12', title2, sub, tools + legend + '<div class="heat-wrap"><table class="heat"><thead>' + head + '</thead><tbody>' + body + '</tbody><tfoot>' + foot + '</tfoot></table></div>' +
       '<p class="method">หัวตารางสีอ่อน = เสาร์–อาทิตย์' + (partial ? ' · * ข้อมูล ' + atTime() : '') + ' · คอลัมน์รวมและแถวรวมนับเฉพาะเดือนที่เลือก</p>');
   }
 
   /** ข้อมูลแยกรายวันรายอำเภอ มีช่วงวันที่ของตัวเอง (ไม่ผูกกับเดือนของปฏิทิน) */
-  function dailyCard(list) {
-    var name = 'ข้อมูลรายวันแยกอำเภอ';
+  function dailyCard(list, region) {
+    var area = region ? 'จังหวัด' : 'อำเภอ', id = region ? 'tDailyR' : 'tDaily';
+    var name = 'ข้อมูลรายวันแยก' + area;
     if (S.age >= 0 || S.gender) return '';
     var last = DS.dates.length - 1, i0 = DS.dates.indexOf(view.dFrom), i1 = DS.dates.indexOf(view.dTo);
     if (i0 < 0) i0 = 0;
@@ -626,10 +630,10 @@
     var html = '<div class="tools no-print daily-range">' + pick('dFrom', 'ตั้งแต่วันที่', DS.dates[i0]) + pick('dTo', 'ถึงวันที่', DS.dates[i1]) +
       '<label>ข้อมูลที่ส่งออก <select id="vScope">' + [['range', 'ทุกหน้าในช่วงวันที่ที่เลือก'], ['page', 'เฉพาะหน้าที่แสดง'], ['all', 'ข้อมูลทั้งหมดทุกวัน']].map(function (o) { return opt(o[0], o[1], (view.scope || 'range') === o[0]); }).join('') + '</select></label></div>' +
       '<p class="daily-sum">รวมช่วงที่เลือก: ก่อนหักยกเลิก <b>' + n0(known ? sum.total : null) + '</b> · จริง <b class="tt-a">' + n0(known && cancelKnown ? sum.total - sum.cancelled : null) + '</b> · ยกเลิก <b class="tt-c">' + n0(known && cancelKnown ? sum.cancelled : null) + '</b> คน</p>' +
-      table('tDaily', name, [date, T('อำเภอ'), N(C.STATUS_LABEL.total), N(C.STATUS_LABEL.active), N(C.STATUS_LABEL.cancelled)], rows);
-    tables.tDaily.range = C.thaiDate(DS.dates[i0]) + ' – ' + C.thaiDate(DS.dates[i1]);
-    tables.tDaily.all = { rows: rowsOf(0, last), range: C.thaiDate(DS.dates[0]) + ' – ' + C.thaiDate(DS.dates[last]) };
-    return card('teal', 'col-12', name, tables.tDaily.range, html);
+      table(id, name, [date, T(area), N(C.STATUS_LABEL.total), N(C.STATUS_LABEL.active), N(C.STATUS_LABEL.cancelled)], rows);
+    tables[id].range = C.thaiDate(DS.dates[i0]) + ' – ' + C.thaiDate(DS.dates[i1]);
+    tables[id].all = { rows: rowsOf(0, last), range: C.thaiDate(DS.dates[0]) + ' – ' + C.thaiDate(DS.dates[last]) };
+    return card('teal', 'col-12', name, tables[id].range, html);
   }
 
   /** แท็บแรก: ปฏิทินรายวันเต็มหน้า แถวละอำเภอ เรียงตามยอดช่วงที่เลือก */
@@ -641,6 +645,16 @@
     var sum = function (d) { return d.d && d.dc ? C.sum(d.d.map(function (v, j) { return v - d.dc[j]; }).filter(function (_, j) { return DS.dates[j].slice(0, 7) === month; })) : -1; };
     list = list.slice().sort(function (a, b) { return sum(b) - sum(a); });
     return title('', 'Monitor ผลการดำเนินงาน') + '<div class="main-grid">' + calendarCard(list) + dailyCard(list) + '</div>';
+  }
+
+  /* ---- เขตสุขภาพที่ 1: รูปแบบเดียวกับของจังหวัด แยกรายจังหวัด ---- */
+  var REGION_TABS = { rmonitor: true, rexec: true };
+  function regionRows() { return E.provinces.concat([E.province]).map(function (p) { return Object.assign({}, p, { district: p.name.replace(/^จังหวัด/, '') }); }); }
+  function renderRegionMonitor() {
+    var month = view.month || DS.dates[DS.dates.length - 1].slice(0, 7);
+    var sum = function (d) { return d.d && d.dc ? C.sum(d.d.map(function (v, j) { return v - d.dc[j]; }).filter(function (_, j) { return DS.dates[j].slice(0, 7) === month; })) : -1; };
+    var list = regionRows().sort(function (a, b) { return sum(b) - sum(a); });
+    return title('', 'Monitor ผลการดำเนินงานเขต1') + '<div class="main-grid">' + calendarCard(list, true) + dailyCard(list, true) + '</div>';
   }
 
   function renderDistrict() {
@@ -1009,8 +1023,9 @@
   Object.defineProperty(window, 'EXPORT_SOURCES', { get: function () { return footLines(); } }); // table-png.js ใช้ข้อความเดียวกัน
   function save(href, name) { var a = document.createElement('a'); a.href = href; a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
   function saveText(text, type, name) { save(URL.createObjectURL(new Blob([text], { type: type })), name); }
+  function siteTitle() { return 'Dashboard Monitor HEALTH CHECKUP 2570 ' + (REGION_TABS[buildTab] ? 'เขตสุขภาพที่ 1' : 'จังหวัดแม่ฮ่องสอน'); }
   function meta(range, measure) {
-    return [['Dashboard Monitor HEALTH CHECKUP 2570 จังหวัดแม่ฮ่องสอน'], ['ช่วงวันที่', range || rangeText()], ['ตัวชี้วัด', measure || measureText()], ['ฐานเปรียบเทียบ', base().name],
+    return [[siteTitle()], ['ช่วงวันที่', range || rangeText()], ['ตัวชี้วัด', measure || measureText()], ['ฐานเปรียบเทียบ', base().name],
       ['อำเภอ', S.districts.join(', ') || 'ทั้งหมด'], ['หน่วยบริการ', S.units.join(', ') || 'ทั้งหมด'], ['ประเภท', S.type || 'ทั้งหมด'],
       ['พัฒนาโดย กลุ่มงานประกันสุขภาพยุทธศาสตร์ โรงพยาบาลแม่สะเรียง'], []];
   }
@@ -1055,7 +1070,7 @@
   }
 
   // ------------------------------------------------------------ render
-  var RENDER = { monitor: renderMonitor, exec: function () { return ''; }, exec2: renderExec, region: renderRegion, district: renderDistrict, facility: renderFacility, ranking: renderRanking, type: renderType, trend: renderTrend, age: renderAge, gender: renderGender, status: renderStatus, cross: renderCross, onepage: renderOnepage, data: renderData, quality: renderQuality };
+  var RENDER = { monitor: renderMonitor, exec: function () { return ''; }, rmonitor: renderRegionMonitor, rexec: function () { return ''; }, exec2: renderExec, region: renderRegion, district: renderDistrict, facility: renderFacility, ranking: renderRanking, type: renderType, trend: renderTrend, age: renderAge, gender: renderGender, status: renderStatus, cross: renderCross, onepage: renderOnepage, data: renderData, quality: renderQuality };
   function tabId() { var t = location.hash.replace('#', ''); return RENDER[t] && shownTab(t) ? t : TABS.length ? TABS[0].tabs[0][0] : 'monitor'; }
   // ------------------------------------------------------------ สรุป 3 ยอดของจังหวัด (อำเภอแม่สะเรียงสรุปในเว็บของอำเภอ)
   function totalsList() {
@@ -1078,31 +1093,32 @@
   }
 
   // ------------------------------------------------------------ อินโฟกราฟิกสรุป: ยอดจริง (หักยกเลิก) สะสมทั้งจังหวัด ไม่ขึ้นกับตัวกรอง
-  function infoCard() {
-    var last = DS.dates.length - 1, p = E.province;
+  function infoCard(region) {
+    var last = DS.dates.length - 1, p = region ? E.region : E.province, area = region ? 'จังหวัด' : 'อำเภอ';
+    if (!p) return '<div class="state-box">ต้นทางไม่มีข้อมูลระดับเขต</div>';
     var net = function (a, c) { return a === null || a === undefined || c === null || c === undefined ? null : a - c; };
     var day = function (e) { return e.d && e.dc ? net(e.d[last], e.dc[last]) : null; };
     var isToday = DS.dates[last] === new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
     var dayShort = isToday ? 'วันนี้' : 'วันล่าสุด';
-    var rows = E.districts.map(function (e) {
-      return { name: 'อำเภอ' + e.district, cells: [net(e.total, e.cancelled), day(e), net(e.male, e.male_c), net(e.female, e.female_c)] };
+    var rows = (region ? E.provinces.concat([E.province]) : E.districts).map(function (e) {
+      return { name: region ? e.name : 'อำเภอ' + e.district, cells: [net(e.total, e.cancelled), day(e), net(e.male, e.male_c), net(e.female, e.female_c)] };
     }).sort(function (a, b) { return (b.cells[0] === null ? -1 : b.cells[0]) - (a.cells[0] === null ? -1 : a.cells[0]); });
     var total = [0, 1, 2, 3].map(function (i) { return rows.every(function (r) { return r.cells[i] === null; }) ? null : rows.reduce(function (s, r) { return s + (r.cells[i] || 0); }, 0); });
     var cum = net(p.total, p.cancelled), male = net(p.male, p.male_c), female = net(p.female, p.female_c);
     var cols = ['สะสม (คน)', dayShort + ' (คน)', 'ชาย (คน)', 'หญิง (คน)'];
     var html = window.HCInfographic.render({
-      network: 'เครือข่ายบริการสุขภาพจังหวัดแม่ฮ่องสอน', title: 'รายงานความก้าวหน้า', subtitle: 'ลงทะเบียนตรวจสุขภาพ', highlight: 'ของขวัญปีใหม่',
+      network: region ? 'เขตสุขภาพที่ 1' : 'เครือข่ายบริการสุขภาพจังหวัดแม่ฮ่องสอน', title: 'รายงานความก้าวหน้า', subtitle: 'ลงทะเบียนตรวจสุขภาพ', highlight: 'ของขวัญปีใหม่',
       asOf: window.HCInfographic.asOf(DS.fetched_at),
       cum: { label: 'ยอดสะสมทั้งหมด', value: cum },
       day: { label: isToday ? 'ยอดวันนี้' : 'ยอดวันล่าสุดของข้อมูล', value: day(p), note: C.thaiDate(DS.dates[last]) + (DS.partial_date === DS.dates[last] ? ' ' + atTime() : '') },
       sex: { male: male, female: female, other: cum === null || male === null || female === null ? 0 : cum - male - female },
       ages: C.AGES.map(function (a, i) { return { label: i === C.AGES.length - 1 ? '60 ปีขึ้นไป' : a + ' ปี', value: p.age && p.age_c ? p.age[i] - p.age_c[i] : null }; }),
-      table: { title: 'ข้อมูลแยกตามอำเภอ', nameColumn: 'อำเภอ', columns: cols, rows: rows, total: total },
+      table: { title: 'ข้อมูลแยกตาม' + area, nameColumn: area, columns: cols, rows: rows, total: total },
       refs: footLines().slice(0, 3),
       foot: footLines().slice(3)
     });
     return '<div class="main-grid ig-grid"><article class="card col-12 ig-card"><div class="tools no-print"><button type="button" class="source-btn" id="igSave"><i class="fa-solid fa-image"></i> บันทึกเป็นรูป</button></div>' + html +
-      dataBox('ig_district', 'สรุปลงทะเบียนจริงรายอำเภอ', [T('อำเภอ')].concat(cols.map(function (c) { return N(c); })), rows.map(function (r) { return [r.name].concat(r.cells); })) + '</article></div>';
+      dataBox(region ? 'ig_province' : 'ig_district', 'สรุปลงทะเบียนจริงราย' + area, [T(area)].concat(cols.map(function (c) { return N(c); })), rows.map(function (r) { return [r.name].concat(r.cells); })) + '</article></div>';
   }
 
   /** สร้าง HTML ของหนึ่งแท็บ พร้อมลงทะเบียนตารางทั้งหมดไว้สำหรับส่งออก */
@@ -1110,8 +1126,8 @@
     buildTab = tab; analysisNo = 0; kpiRows = [];
     var html = RENDER[tab]();
     if (kpiRows.length) html = html.replace('<div class="main-grid">', function (m) { return dataBox('k_' + tab, 'ตัวชี้วัดสรุป ' + tabName(tab), [T('ตัวชี้วัด'), T('ค่า'), T('หน่วย / รายละเอียด')], kpiRows) + m; });
-    if (tab === 'exec') return infoCard(); // ภาพรวมจังหวัด = อินโฟกราฟิกสรุป (รายงานภาพรวมอยู่แท็บ exec2)
-    if (tab !== 'monitor' && tab !== 'trend') html = html.replace('</h2>', function (m) { return m + totalsPanel(tab); });
+    if (tab === 'exec' || tab === 'rexec') return infoCard(tab === 'rexec'); // ภาพรวมจังหวัด/เขต = อินโฟกราฟิกสรุป (รายงานภาพรวมอยู่แท็บ exec2)
+    if (tab !== 'monitor' && tab !== 'trend' && tab !== 'rmonitor') html = html.replace('</h2>', function (m) { return m + totalsPanel(tab); });
     return html;
   }
   /** ตารางของทุกแท็บตามตัวกรองปัจจุบัน (สำหรับปุ่มส่งออกทั้งหมด) */
@@ -1173,7 +1189,7 @@
   function updatedAt() { return C.thaiDateTime(DS.fetched_at || DS.published_at); }
   function start(ds, cached, keep) {
     DS = ds; window.DATA = { updatedAt: updatedAt() };
-    window.SITE = { title: 'Dashboard Monitor HEALTH CHECKUP 2570 จังหวัดแม่ฮ่องสอน', credit: 'พัฒนาโดย กลุ่มงานประกันสุขภาพยุทธศาสตร์ โรงพยาบาลแม่สะเรียง' };
+    window.SITE = { get title() { return siteTitle(); }, credit: 'พัฒนาโดย กลุ่มงานประกันสุขภาพยุทธศาสตร์ โรงพยาบาลแม่สะเรียง' };
     E = C.entities(ds); S = keep || defaults();
     $('dataState').textContent = cached ? 'แสดงข้อมูลชุดที่เก็บไว้ในเครื่อง' : 'โหลดข้อมูลสำเร็จ';
     var b = [];

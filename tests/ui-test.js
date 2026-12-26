@@ -32,7 +32,7 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
   check(await page.evaluate(() => document.getElementById('fStatus').value) === 'active', 'ตัวกรองเริ่มต้นเป็นลงทะเบียนจริง');
   await page.evaluate(() => { location.hash = 'exec'; }); await page.waitForSelector('#igShot');
   check(await page.evaluate(() => { const ds = document.querySelector('#sec-exec'), ig = document.getElementById('igShot'), n = s => Number(s.replace(/,/g, '')); const rows = ig.querySelectorAll('.ig-table tbody tr'); const sum = [...rows].reduce((t, r) => t + n(r.cells[2].textContent), 0); return ds.firstElementChild.contains(ig) && ig.querySelectorAll('.ig-age').length === 7 && rows.length === 7 && sum === n(ig.querySelector('.ig-table tfoot td').textContent); }), 'อินโฟกราฟิกอยู่บนสุดของภาพรวม มี 7 กลุ่มอายุ 7 อำเภอ ยอดรวมตรง');
-  check(await page.evaluate(() => { const links = [...document.querySelectorAll('#subRow a')].map(a => a.hash).join(); const cats = [...document.querySelectorAll('#catRow a')].map(a => a.hash).join(); return cats.startsWith('#monitor,#exec,#trend,#age,') && document.getElementById('subRow').hidden && links === '#exec' && !document.querySelector('#sec-exec .totals'); }), 'ภาพรวมจังหวัดและแนวโน้มเป็นแท็บหลัก');
+  check(await page.evaluate(() => { const links = [...document.querySelectorAll('#subRow a')].map(a => a.hash).join(); const cats = [...document.querySelectorAll('#catRow a')].map(a => a.hash).join(); return cats.startsWith('#monitor,#exec,#trend,#rmonitor,#rexec,#age,') && document.getElementById('subRow').hidden && links === '#exec' && !document.querySelector('#sec-exec .totals'); }), 'ภาพรวมจังหวัดและแนวโน้มเป็นแท็บหลัก');
   check(await page.getAttribute('#popLink', 'href') === 'https://person-hdc-mhs1.datamindsets.net/' && await page.getAttribute('#popLink', 'target') === '_blank', 'มีแท็บหลัก Dashboard ข้อมูลประชากร');
   check((await page.textContent('.condbox')).includes('เวลาประมาณ 11.30 น.') && await page.locator('.condbox li').count() === 4, 'หัวเว็บมีกล่องเงื่อนไข 4 ข้อ');
   await page.evaluate(() => { location.hash = 'exec2'; }); await page.waitForSelector('#sec-exec2 .kpi-value');
@@ -48,7 +48,7 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
   check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector('.ig-scroll').scrollWidth <= document.querySelector('.ig-scroll').clientWidth + 1), 'อินโฟกราฟิกบนมือถือไม่ล้นจอ');
   await (await page.$('#igShot')).screenshot({ path: path.join(shots, 'infographic-mobile.png') });
   await page.setViewportSize({ width: 1440, height: 1000 }); await page.waitForTimeout(300);
-  const tabs = ['monitor', 'exec', 'exec2', 'region', 'district', 'facility', 'ranking', 'type', 'trend', 'age', 'gender', 'status', 'cross', 'onepage', 'data', 'quality'];
+  const tabs = ['monitor', 'rmonitor', 'rexec', 'exec', 'exec2', 'region', 'district', 'facility', 'ranking', 'type', 'trend', 'age', 'gender', 'status', 'cross', 'onepage', 'data', 'quality'];
   for (const t of tabs) {
     await page.evaluate(t => { location.hash = t; }, t); await page.waitForSelector('#sec-' + t);
     await page.waitForTimeout(250);
@@ -83,6 +83,15 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
   check(await kpi('ในช่วงวันที่เลือก') === (u => u.total - u.cancelled)(ds.units.find(u => u.code === '06825')).toLocaleString('en-US'), 'เลือกหน่วยบริการเดียวได้ยอดตรง');
   await page.click('[data-range="7"]');
   check(await kpi('ในช่วงวันที่เลือก') === ds.units.find(u => u.code === '06825').d.slice(-7).reduce((a, b) => a + b, 0).toLocaleString('en-US') && await page.isDisabled('#fAge'), 'ปุ่ม 7 วันล่าสุดทำงาน');
+  // เขตสุขภาพที่ 1: แยกรายจังหวัด
+  { const d = JSON.parse(fs.readFileSync(path.join(root, 'docs/data/public-summary.json')));
+    const all = d.provinces.concat([d.province]), net = all.reduce((t, p) => t + p.total - p.cancelled, 0).toLocaleString('en-US');
+    await page.evaluate(() => { location.hash = 'rmonitor'; }); await page.waitForSelector('#sec-rmonitor table.heat, table.heat');
+    const cal = await page.evaluate(() => ({ rows: document.querySelectorAll('table.heat tbody tr').length, foot: [...document.querySelectorAll('table.heat tfoot tr > *')].slice(0, 2).map(c => c.textContent), title: window.SITE.title }));
+    check(cal.rows === 8 && cal.foot[0] === 'รวมทั้งเขต' && cal.foot[1] === net && cal.title.endsWith('เขตสุขภาพที่ 1'), 'Monitor เขต1: ปฏิทิน 8 จังหวัด ยอดรวมตรง');
+    await page.evaluate(() => { location.hash = 'rexec'; }); await page.waitForSelector('#igShot');
+    const ig = await page.evaluate(() => ({ rows: document.querySelectorAll('#igShot .ig-table tbody tr').length, foot: document.querySelector('#igShot .ig-table tfoot td').textContent, net: document.querySelector('#igShot .ig-net').textContent }));
+    check(ig.rows === 8 && ig.foot === net && ig.net === 'เขตสุขภาพที่ 1', 'ภาพรวมเขต1: อินโฟกราฟิก 8 จังหวัด ยอดรวมตรง'); }
   await page.click('#resetBtn');
   await page.click('.cat-btn:has-text("วิเคราะห์เชิงลึก")'); await page.waitForSelector('#sec-cross');
   await page.click('.nav-btn:has-text("เพศ")'); await page.waitForSelector('#sec-gender');
@@ -235,7 +244,7 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
     }
   }
   // ปิดทีละแท็บ: hidden_tabs ซ่อนเมนู ลิงก์ตรงย้ายไปแท็บแรกที่เปิด; ปิดครบแสดงข้อความ
-  const pages = ['monitor', 'exec', 'exec2', 'region', 'district', 'facility', 'ranking', 'type', 'trend', 'age', 'gender', 'status', 'cross', 'onepage', 'data', 'quality'];
+  const pages = ['rmonitor', 'rexec', 'monitor', 'exec', 'exec2', 'region', 'district', 'facility', 'ranking', 'type', 'trend', 'age', 'gender', 'status', 'cross', 'onepage', 'data', 'quality'];
   const withHidden = async (list, hash) => {
     await gate.unroute('**/data/site-status-province.json*');
     await gate.route('**/data/site-status-province.json*', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ open: true, hidden_tabs: list }) }));
@@ -243,7 +252,7 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
     return gate.evaluate(() => ({ hash: location.hash, tab: document.body.getAttribute('data-tab'), cats: document.querySelectorAll('#catRow a').length, links: [...document.querySelectorAll('#nav a')].map(a => a.hash), text: document.getElementById('content').textContent, nav: !document.getElementById('nav').hidden }));
   };
   let t = await withHidden(['monitor', 'trend'], '#trend');
-  check(t.tab === 'exec' && t.hash === '#exec' && t.cats === 6 && !t.links.includes('#monitor') && !t.links.includes('#trend'), 'แท็บที่ปิดถูกซ่อน ลิงก์ตรงย้ายไปแท็บแรกที่เปิด');
+  check(t.tab === 'exec' && t.hash === '#exec' && t.cats === 8 && !t.links.includes('#monitor') && !t.links.includes('#trend'), 'แท็บที่ปิดถูกซ่อน ลิงก์ตรงย้ายไปแท็บแรกที่เปิด');
   t = await withHidden(pages, '#data');
   check(!t.nav && t.text.includes('ยังไม่มีแท็บที่เปิดให้ดู'), 'ปิดครบทุกแท็บแสดงข้อความแจ้ง');
   // ผู้ดูแลยังเห็นแท็บที่ปิด (ติดป้าย) และกดดูแบบคนทั่วไปได้
