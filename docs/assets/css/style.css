@@ -379,3 +379,43 @@ table.t tfoot.sum-rows td{font-weight:700;background:#FEF3C7;border-top:2px soli
 .actions a.btn{text-decoration:none}
 /* แถวปุ่มด้านบนชิดขวาทั้งหมด รวมปุ่มออกจากระบบ */
 .toolbar{justify-content:flex-end;gap:8px}.pill[hidden]{display:none}
+/* ภาพรวมกลุ่มอายุจังหวัด */
+.ag{background:#ECF9FB;border-radius:18px;padding:14px;color:#0B1F52;display:flex;flex-direction:column;gap:12px;container-type:inline-size}
+.ag p,.ag h2,.ag h3,.ag h4{margin:0}
+.ag-head{background:linear-gradient(120deg,#0B3A82,#0F5FA8 55%,#0F766E);border-radius:16px;color:#fff;text-align:center;padding:12px;line-height:1.45;font-size:1rem}
+.ag-head .net{font-weight:700;font-size:1.2rem}.ag-head h2{font-size:1.85rem;line-height:1.35;color:#fff}.ag-head em{font-style:normal;color:#FFD43B}
+.ag-head .date{display:inline-block;background:#fff;color:#0B3A82;font-weight:700;border-radius:99px;padding:3px 26px;margin-top:6px}
+.ag-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.ag-kpi{background:#fff;border:2px solid #B6E3E9;border-radius:14px;text-align:center;padding:8px}
+.ag-kpi.top{background:#FFF7DB;border-color:#F6C945}
+.ag-kpi h4{display:inline-block;background:#0F766E;color:#fff;border-radius:8px;padding:1px 22px;font-size:1.05rem}
+.ag-kpi p{font-size:1.35rem;font-weight:700;white-space:nowrap}.ag-kpi p b{font-size:2.5rem}.ag-kpi small{font-size:1.25rem}
+.ag-main{display:grid;grid-template-columns:2fr 3fr;gap:12px;align-items:stretch}
+.ag-card{background:#fff;border:1px solid #B6E3E9;border-radius:14px;padding:10px 12px;min-width:0}
+.ag-card h3{font-size:1.1rem;margin-bottom:8px;color:#0B1F52}
+.ag-chart{display:flex;flex-direction:column}
+.ag-bar,.ag-axis{display:grid;grid-template-columns:76px 1fr;gap:6px;align-items:center}
+.ag-bar{flex:1;min-height:30px;font-weight:700}
+.ag-bar>div{display:flex;align-items:center;gap:8px;border-left:2px solid #0B1F52;height:100%}
+.ag-bar i{display:block;height:62%;max-height:26px;background:linear-gradient(90deg,#2DD4BF,#0E9FD6);border-radius:0 5px 5px 0}
+.ag-bar.top i{background:linear-gradient(90deg,#FBBF24,#F59E0B)}
+.ag-bar em{font-style:normal;white-space:nowrap}
+.ag-axis>div{position:relative;height:20px;width:68%;font-size:.72rem;border-top:2px solid #0B1F52}.ag-axis>div>span{position:absolute;transform:translateX(-50%)}.ag-axis>div>span:first-child{transform:none}
+.ag-scroll{overflow-x:auto}
+.ag-table{width:100%;border-collapse:collapse;font-size:1rem}
+.ag-table th,.ag-table td{padding:5px 8px;text-align:right;border:1px solid #D5EEF2;white-space:nowrap}
+.ag-table thead th{background:#0F766E;color:#fff;text-align:center}.ag-table tbody th{text-align:left}
+.ag-table tbody tr:nth-child(even){background:#EEF9FA}
+.ag-table td.sum{background:#FDE68A;font-weight:800}
+.ag-table tfoot th,.ag-table tfoot td,.ag-table tfoot td.sum{background:#FBBF24;font-weight:800}.ag-table tfoot th{text-align:left}
+.ag-points{display:grid;grid-template-columns:auto 1fr 1fr 1fr;gap:12px;align-items:center;background:#fff;border:1px solid #B6E3E9;border-radius:14px;overflow:hidden;padding-right:12px}
+.ag-points strong{align-self:stretch;display:flex;align-items:center;background:#0F766E;color:#fff;font-size:1.3rem;padding:12px 34px 12px 18px;clip-path:polygon(0 0,calc(100% - 22px) 0,100% 50%,calc(100% - 22px) 100%,0 100%)}
+.ag-points>div{display:flex;gap:10px;align-items:center;padding:8px 0}
+.ag-points span{flex:none;width:32px;height:32px;border-radius:50%;background:#0F766E;color:#fff;font-weight:800;display:grid;place-items:center}
+.ag-foot{text-align:center;font-size:.85rem;color:#475569;line-height:1.55}
+@container (max-width:980px){.ag-main{grid-template-columns:1fr}.ag-points{grid-template-columns:1fr;padding:0 12px 8px}.ag-points strong{margin:0 -12px;clip-path:none}}
+@container (max-width:640px){.ag-kpis{grid-template-columns:1fr}.ag-head h2{font-size:1.35rem}}
+.ag.ag-export{width:1600px;border-radius:0;container-type:normal}
+.ag-export .ag-scroll{overflow:visible}
+.ag-export .ag-head h2{font-size:2.2rem}.ag-export .ag-table{font-size:1.15rem}.ag-export .ag-table th,.ag-export .ag-table td{padding:7px 9px}
+body[data-tab=agex] #filters{display:none}

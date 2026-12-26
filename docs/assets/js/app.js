@@ -9,7 +9,7 @@
   var PALETTE = ['#3B82F6', '#14B8A6', '#8B5CF6', '#EC4899', '#F97316', '#10B981', '#0EA5E9', '#F59E0B'];
   var LEVELS = { region: 'เขตสุขภาพ', otherProvince: 'จังหวัดในเขต', province: 'จังหวัด', district: 'อำเภอ', type: 'ประเภท', unit: 'หน่วยบริการ' };
   var TABS = [
-    { id: 'province', name: 'ภาพรวมจังหวัด', icon: 'fa-chart-pie', note: 'สรุปเป็นภาพ', tabs: [['exec', 'ภาพรวมจังหวัด', 'fa-chart-pie']] },
+    { id: 'province', name: 'ภาพรวมจังหวัด', icon: 'fa-chart-pie', note: 'สรุปเป็นภาพ', tabs: [['exec', 'ภาพรวมจังหวัด', 'fa-chart-pie'], ['agex', 'ภาพรวมกลุ่มอายุจังหวัด', 'fa-people-group']] },
     { id: 'rexec', name: 'ภาพรวมเขต1', icon: 'fa-earth-asia', note: 'สรุปเป็นภาพ', tabs: [['rexec', 'ภาพรวมเขต1', 'fa-earth-asia']] },
     { id: 'monitor', name: 'Monitor ผลการดำเนินงานจังหวัด', icon: 'fa-display', note: 'ปฏิทินรายวัน', tabs: [['monitor', 'Monitor ผลการดำเนินงานจังหวัด', 'fa-calendar-days']] },
     { id: 'rmonitor', name: 'Monitor ผลการดำเนินงานเขต1', icon: 'fa-display', note: 'ปฏิทินรายจังหวัด', tabs: [['rmonitor', 'Monitor ผลการดำเนินงานเขต1', 'fa-display']] },
@@ -825,6 +825,73 @@
     var txt = list.slice(0, 4).map(function (e) { return pAge(e, list.length > 1); });
     return h + '</div>' + analysis(txt);
   }
+  /* ---- ภาพรวมกลุ่มอายุจังหวัด: อินโฟกราฟิกรายอำเภอ ข้อความวิเคราะห์คำนวณจากข้อมูลทุกครั้ง ---- */
+  function renderAgeInfo() {
+    var labels = C.AGES.map(function (a) { return a.replace('-', '–'); });
+    var netAges = function (e) { return e.age && e.age_c ? e.age.map(function (v, i) { return v - e.age_c[i]; }) : null; };
+    var pc = function (v, t) { return t ? (v / t * 100).toFixed(1) + '%' : 'N/A'; };
+    var rows = E.districts.map(function (e) { var v = netAges(e); return { name: e.district, v: v, t: v ? C.sum(v) : null }; })
+      .sort(function (a, b) { return (b.t === null ? -1 : b.t) - (a.t === null ? -1 : a.t); });
+    var has = rows.filter(function (r) { return r.v; });
+    if (!has.length) return '<div class="state-box">ต้นทางไม่มีข้อมูลกลุ่มอายุ</div>';
+    var total = C.AGES.map(function (_, i) { return C.sum(has.map(function (r) { return r.v[i]; })); }), all = C.sum(total);
+    var from35 = C.sum(total.slice(4)), from45 = function (v) { return v[5] + v[6]; };
+    var maxAge = Math.max.apply(null, total), top = total.indexOf(maxAge);
+    var ageName = function (i) { return C.AGES[i] === '60+' ? '60 ปีขึ้นไป' : labels[i] + ' ปี'; };
+
+    // ประเด็นสำคัญ (ข้อเท็จจริงจากข้อมูลชุดปัจจุบัน)
+    var first = has[0];
+    var leads = C.AGES.map(function (_, i) { return i; }).filter(function (i) { return first.v[i] > 0 && has.every(function (r) { return r.v[i] <= first.v[i]; }); }).slice(0, 3);
+    var share = has.filter(function (r) { return r.t > 0; }).map(function (r) { return { name: r.name, p: from45(r.v) / r.t }; }).sort(function (a, b) { return b.p - a.p; })[0];
+    var points = [
+      'อายุ 45 ปีขึ้นไป <b>' + n0(from45(total)) + '</b> คน คิดเป็น <b>' + pc(from45(total), all) + '</b>',
+      '<b>' + esc(first.name) + '</b> ลงทะเบียนสูงสุด <b>' + n0(first.t) + '</b> คน' + (leads.length ? ' และนำในวัย ' + leads.map(ageName).join(', ') : ''),
+      share ? '<b>' + esc(share.name) + '</b> มีสัดส่วนอายุ 45 ปีขึ้นไปสูงสุด <b>' + (share.p * 100).toFixed(1) + '%</b> ของผู้ลงทะเบียนในอำเภอ' : 'ยังไม่มีผู้ลงทะเบียน'
+    ];
+
+    var step = Math.max(1, Math.pow(10, Math.floor(Math.log(Math.max(maxAge, 1)) / Math.LN10)));
+    if (maxAge / step < 3) step /= 2;
+    var axis = Math.ceil(maxAge / step) * step || 1, ticks = [];
+    for (var t = 0; t <= axis; t += step) ticks.push('<span style="left:' + (t / axis * 100) + '%">' + n0(t) + '</span>');
+    var bars = total.map(function (v, i) {
+      return '<div class="ag-bar' + (i === top && v > 0 ? ' top' : '') + '"><span>' + (C.AGES[i] === '60+' ? '60+' : labels[i]) + ' ปี</span><div><i style="width:' + (v / axis * 68).toFixed(2) + '%"></i><em>' + n0(v) + ' (' + pc(v, all) + ')</em></div></div>';
+    }).join('');
+    var cells = function (v, t) { return (v || C.AGES.map(function () { return null; })).map(function (x) { return '<td>' + (x === null ? 'N/A' : n0(x)) + '</td>'; }).join('') + '<td class="sum">' + (t === null ? 'N/A' : n0(t)) + '</td>'; };
+    var tableHtml = '<table class="ag-table"><thead><tr><th>อำเภอ</th>' + C.AGES.map(function (a, i) { return '<th>' + (a === '60+' ? '60+' : labels[i]) + '</th>'; }).join('') + '<th>รวม</th></tr></thead><tbody>' +
+      rows.map(function (r) { return '<tr><th>' + esc(r.name) + '</th>' + cells(r.v, r.t) + '</tr>'; }).join('') +
+      '</tbody><tfoot><tr><th>รวมทั้งจังหวัด</th>' + cells(total, all) + '</tr></tfoot></table>';
+
+    tables.tAgeInfo = { title: 'จำนวนผู้ลงทะเบียนตามกลุ่มอายุ รายอำเภอ', range: C.thaiDate(DS.dates[0]) + ' – ' + C.thaiDate(DS.dates[DS.dates.length - 1]), measure: C.STATUS_LABEL.active + ' (หักยกเลิกแล้ว)',
+      cols: [T('อำเภอ')].concat(C.AGES.map(function (a) { return N(a + ' ปี'); }), [N('รวม')]),
+      rows: rows.map(function (r) { return [r.name].concat(r.v || C.AGES.map(function () { return null; }), [r.t]); }).concat([['รวมทั้งจังหวัด'].concat(total, [all])]) };
+
+    var kpiBox = function (cls, label, v, p) { return '<div class="ag-kpi ' + cls + '"><h4>' + label + '</h4><p><b>' + n0(v) + '</b> คน' + (p ? ' <small>(' + p + ')</small>' : '') + '</p></div>'; };
+    var head = headLines();
+    var html = '<div class="ag" id="agShot">' +
+      '<header class="ag-head"><p class="net">เครือข่ายบริการสุขภาพจังหวัดแม่ฮ่องสอน</p><p>Dashboard Monitor HEALTH CHECKUP 2570</p><h2>วิเคราะห์ผลการลงทะเบียนตามกลุ่มอายุ <em>รายอำเภอ</em></h2>' +
+      head.map(function (l) { return '<p>' + esc(l) + '</p>'; }).join('') + '<p class="date">' + esc(window.HCInfographic.asOf(DS.fetched_at || DS.published_at)) + '</p></header>' +
+      '<div class="ag-kpis">' + kpiBox('', 'ลงทะเบียนจริง', all) + kpiBox('', 'อายุ 35 ปีขึ้นไป', from35, pc(from35, all)) + kpiBox('top', 'อายุ ' + ageName(top), maxAge, pc(maxAge, all)) + '</div>' +
+      '<div class="ag-main"><section class="ag-card ag-chart"><h3>จำนวนผู้ลงทะเบียนตามกลุ่มอายุ (คน)</h3>' + bars + '<div class="ag-axis"><span></span><div>' + ticks.join('') + '</div></div></section>' +
+      '<section class="ag-card"><h3>จำนวนผู้ลงทะเบียนตามกลุ่มอายุ รายอำเภอ (คน)</h3><div class="ag-scroll">' + tableHtml + '</div></section></div>' +
+      '<div class="ag-points"><strong>ประเด็นสำคัญ</strong>' + points.map(function (p, i) { return '<div><span>' + (i + 1) + '</span><p>' + p + '</p></div>'; }).join('') + '</div>' +
+      '<footer class="ag-foot">' + footLines().map(esc).join('<br>') + '</footer></div>';
+    return '<div class="main-grid"><article class="card col-12"><div class="tools no-print"><button type="button" class="source-btn" id="agSave"><i class="fa-solid fa-image"></i> บันทึกเป็นรูป</button>' +
+      '<button type="button" class="source-btn btn-xlsx" data-x="xlsx:tAgeInfo">Excel</button><button type="button" class="source-btn" data-x="csv:tAgeInfo">CSV</button></div>' + html + '</article></div>';
+  }
+  /** รูป PNG 16:9 (3840x2160) จัดสำเนาเป็นความกว้างคงที่ หน้าเว็บจริงไม่เปลี่ยน */
+  function saveAgeInfo() {
+    var el = $('agShot');
+    var fonts = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
+    fonts.then(function () {
+      return window.html2canvas(el, { scale: 2, backgroundColor: '#ECF9FB', windowWidth: 1700, onclone: function (doc) { doc.getElementById('agShot').classList.add('ag-export'); } });
+    }).then(function (shot) {
+      var out = document.createElement('canvas'); out.width = 3840; out.height = 2160;
+      var x = out.getContext('2d'); x.fillStyle = '#ECF9FB'; x.fillRect(0, 0, out.width, out.height);
+      var k = Math.min(out.width / shot.width, out.height / shot.height), w = shot.width * k, h = shot.height * k;
+      x.drawImage(shot, (out.width - w) / 2, (out.height - h) / 2, w, h);
+      out.toBlob(function (b) { var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'health-checkup-2570-age-groups.png'; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000); });
+    }).catch(function (e) { console.error(e); $('dataState').textContent = 'บันทึกรูปไม่สำเร็จ'; $('dataState').hidden = false; });
+  }
   function renderGender() {
     var nf = needFull('09', 'วิเคราะห์เพศ'); if (nf) return nf;
     var list = levelSet(), sc = scopeEntity(), sv = genderValues(sc), st = C.sum(sv);
@@ -1076,7 +1143,7 @@
   }
 
   // ------------------------------------------------------------ render
-  var RENDER = { monitor: renderMonitor, exec: function () { return ''; }, rmonitor: renderRegionMonitor, rexec: function () { return ''; }, exec2: renderExec, region: renderRegion, district: renderDistrict, facility: renderFacility, ranking: renderRanking, type: renderType, trend: renderTrend, age: renderAge, gender: renderGender, status: renderStatus, cross: renderCross, onepage: renderOnepage, data: renderData, quality: renderQuality };
+  var RENDER = { monitor: renderMonitor, exec: function () { return ''; }, agex: renderAgeInfo, rmonitor: renderRegionMonitor, rexec: function () { return ''; }, exec2: renderExec, region: renderRegion, district: renderDistrict, facility: renderFacility, ranking: renderRanking, type: renderType, trend: renderTrend, age: renderAge, gender: renderGender, status: renderStatus, cross: renderCross, onepage: renderOnepage, data: renderData, quality: renderQuality };
   function tabId() { var t = location.hash.replace('#', ''); return RENDER[t] && shownTab(t) ? t : TABS.length ? TABS[0].tabs[0][0] : 'monitor'; }
   // ------------------------------------------------------------ สรุป 3 ยอดของจังหวัด (อำเภอแม่สะเรียงสรุปในเว็บของอำเภอ)
   function totalsList() {
@@ -1164,7 +1231,7 @@
 
   /** สร้าง HTML ของหนึ่งแท็บ พร้อมลงทะเบียนตารางทั้งหมดไว้สำหรับส่งออก */
   function build(tab) {
-    if (!MONTH_TABS[tab] && !RANGE_TABS[tab]) return buildHtml(tab);
+    if (!MONTH_TABS[tab] && !RANGE_TABS[tab] && tab !== 'agex') return buildHtml(tab);
     var keep = S;
     S = defaults(); if (RANGE_TABS[tab]) { S.i0 = keep.i0; S.i1 = keep.i1; }
     try { return buildHtml(tab); } finally { S = keep; }
@@ -1180,6 +1247,7 @@
   function buildHtml(tab) {
     buildTab = tab; analysisNo = 0; kpiRows = [];
     var html = RENDER[tab]();
+    if (tab === 'agex') return html; // อินโฟกราฟิกกลุ่มอายุ: ยอดสะสมทั้งช่วงข้อมูล
     if (kpiRows.length) html = html.replace('<div class="main-grid">', function (m) { return dataBox('k_' + tab, 'ตัวชี้วัดสรุป ' + tabName(tab), [T('ตัวชี้วัด'), T('ค่า'), T('หน่วย / รายละเอียด')], kpiRows) + m; });
     if (tab === 'exec' || tab === 'rexec') return infoCard(tab === 'rexec'); // ภาพรวมจังหวัด/เขต = อินโฟกราฟิกสรุป (รายงานภาพรวมอยู่แท็บ exec2)
     if (tab !== 'monitor' && tab !== 'trend' && tab !== 'rmonitor') html = html.replace('</h2>', function (m) { return m + totalsPanel(tab); });
@@ -1210,6 +1278,8 @@
     Array.prototype.forEach.call($('content').querySelectorAll('[data-pager]'), function (b) { paginate(b.dataset.pager); });
     Array.prototype.forEach.call($('content').querySelectorAll('select[data-daily]'), window.thaiDatePicker);
     queue.forEach(function (q) { drawChart(q.id, q.cfg); });
+    var ageSave = $('agSave');
+    if (ageSave) ageSave.onclick = saveAgeInfo;
     var save = $('igSave');
     if (save) save.onclick = function () { window.HCInfographic.savePng('igShot', 'health-checkup-2570-summary.png'); };
     document.body.setAttribute('data-tab', tab);
