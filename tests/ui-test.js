@@ -37,7 +37,7 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
   await page.evaluate(() => { location.hash = 'exec2'; }); await page.waitForSelector('#sec-exec2 .kpi-value');
   check(await page.evaluate(() => [...document.querySelectorAll('#subRow a')].map(a => a.hash).join() === '#onepage,#data,#quality,#exec2,#region' && !document.getElementById('igShot') && !!document.querySelector('#sec-exec2 .totals')), 'หมวดรายงานมีภาพรวมแม่ฮ่องสอน_v2 และเปรียบเทียบระดับเขต');
   await page.evaluate(() => { location.hash = 'exec'; }); await page.waitForSelector('#igShot');
-  { const r = await page.textContent('#igShot .ig-refs'); check(r.includes('แหล่งข้อมูลผลงาน: Doctor Assist กระทรวงสาธารณสุข') && r.includes('แหล่งข้อมูลประชากรเป้าหมาย: Person HDC. สสจ.มส. พ.ย.2569'), 'ท้ายอินโฟกราฟิกมีแหล่งข้อมูล 2 บรรทัด'); }
+  { const r = await page.textContent('#igShot .ig-foot'); check(r.includes('แหล่งข้อมูลผลงาน: Doctor Assist กระทรวงสาธารณสุข') && r.includes('แหล่งข้อมูลประชากรเป้าหมาย: Person HDC. สสจ.มส. พ.ย.2569'), 'ท้ายอินโฟกราฟิกมีแหล่งข้อมูล 2 บรรทัด'); }
   { const t = await page.evaluate(() => document.body.innerText); check(!/ยังไม่จบวัน|ระหว่างวัน|Partial/.test(t) && /ณ เวลา \d\d:\d\d น\./.test(t), 'วันล่าสุดแสดง "ณ เวลา" ของข้อมูล'); }
   await (await page.$('#igShot')).screenshot({ path: path.join(shots, 'infographic.png') });
   { const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#igSave')]); check(dl.suggestedFilename().endsWith('.png'), 'บันทึกอินโฟกราฟิกเป็นรูปได้');
