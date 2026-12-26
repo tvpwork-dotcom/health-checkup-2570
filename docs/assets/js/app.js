@@ -82,7 +82,7 @@
   function scopeEntity() { return scoped() ? C.aggregate('scope', 'district', 'ขอบเขตที่เลือก', scopeUnits()) : E.province; }
 
   function defaults() {
-    return { i0: 0, i1: DS.dates.length - 1, districts: [], units: [], type: '', age: -1, gender: '', status: 'total', level: 'district', compare: ['region'], base: 'province', metric: 'value' };
+    return { i0: 0, i1: DS.dates.length - 1, districts: [], units: [], type: '', age: -1, gender: '', status: 'active', level: 'district', compare: ['region'], base: 'province', metric: 'value' };
   }
   function opt(v, t, sel) { return '<option value="' + esc(v) + '"' + (sel ? ' selected' : '') + '>' + esc(t) + '</option>'; }
   function multiValues(el) { return Array.prototype.filter.call(el.options, function (o) { return o.selected; }).map(function (o) { return o.value; }); }
