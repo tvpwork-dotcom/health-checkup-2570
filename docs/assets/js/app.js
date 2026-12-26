@@ -1256,13 +1256,14 @@
     var day = function (e) { return e.d && e.dc ? net(e.d[last], e.dc[last]) : null; };
     var isToday = DS.dates[last] === new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
     var dayShort = isToday ? 'วันนี้' : 'วันล่าสุด';
-    var byType = function (district) { return region ? [] : UNIT_TYPES.map(function (t) { return netByType(district, t[0]); }); };
+    var byType = function (district, i) { return region ? [] : UNIT_TYPES.map(function (t) { return netByType(district, t[0], i, i); }); };
     var rows = (region ? E.provinces.concat([E.province]) : E.districts).map(function (e) {
-      return { name: region ? e.name : 'อำเภอ' + e.district, cells: [net(e.total, e.cancelled)].concat(byType(e.district), [day(e), net(e.male, e.male_c), net(e.female, e.female_c)]) };
+      return { name: region ? e.name : 'อำเภอ' + e.district, cells: [net(e.total, e.cancelled)].concat(region ? [day(e), net(e.male, e.male_c), net(e.female, e.female_c)] : byType(e.district).concat([day(e)], byType(e.district, last))) };
     }).sort(function (a, b) { return (b.cells[0] === null ? -1 : b.cells[0]) - (a.cells[0] === null ? -1 : a.cells[0]); });
     var total = (region ? [0, 1, 2, 3] : [0, 1, 2, 3, 4, 5]).map(function (i) { return rows.every(function (r) { return r.cells[i] === null; }) ? null : rows.reduce(function (s, r) { return s + (r.cells[i] || 0); }, 0); });
     var cum = net(p.total, p.cancelled), male = net(p.male, p.male_c), female = net(p.female, p.female_c);
-    var cols = ['สะสม (คน)'].concat(region ? [] : UNIT_TYPES.map(function (t) { return t[1] + ' (คน)'; }), [dayShort + ' (คน)', 'ชาย (คน)', 'หญิง (คน)']);
+    var cols = ['สะสม (คน)'].concat(region ? [dayShort + ' (คน)', 'ชาย (คน)', 'หญิง (คน)']
+      : UNIT_TYPES.map(function (t) { return t[1] + ' (คน)'; }).concat([dayShort + ' (คน)'], UNIT_TYPES.map(function (t) { return dayShort + ' ' + t[1]; })));
     var tableTitle = 'ข้อมูลแยกตาม' + area;
     var html = window.HCInfographic.render({
       network: region ? 'เขตสุขภาพที่ 1' : 'เครือข่ายบริการสุขภาพจังหวัดแม่ฮ่องสอน', title: 'รายงานความก้าวหน้า', subtitle: 'ลงทะเบียนตรวจสุขภาพ', highlight: 'ของขวัญปีใหม่',
@@ -1299,12 +1300,14 @@
     var span = function (a) { return a ? C.sum(a.slice(S.i0, S.i1 + 1)) : null; };
     var cells = function (e) {
       // ช่วงวันที่บางส่วน: รวมจากข้อมูลรายวัน ต้นทางไม่มีเพศ/อายุแยกรายวันจึงเป็น N/A
+      var sex = function (list) { return region ? list : []; }; // ตารางจังหวัดไม่แสดงเพศ
       if (!full) {
         var t = span(e.d), x = span(e.dc);
-        return [t, x, net(t, x)].concat(typed(e, S.i0, S.i1), [e.d && e.dc ? net(e.d[S.i1], e.dc[S.i1]) : null, null, null, null]).concat(C.AGES.map(function () { return null; }));
+        return [t, x, net(t, x)].concat(typed(e, S.i0, S.i1), [e.d && e.dc ? net(e.d[S.i1], e.dc[S.i1]) : null], typed(e, S.i1, S.i1), sex([null, null, null])).concat(C.AGES.map(function () { return null; }));
       }
       var c = net(e.total, e.cancelled), m = net(e.male, e.male_c), f = net(e.female, e.female_c);
-      return [e.total, e.cancelled, c].concat(typed(e), [day(e), m, f, c === null || m === null || f === null ? null : c - m - f])
+      var last = DS.dates.length - 1;
+      return [e.total, e.cancelled, c].concat(typed(e), [day(e)], typed(e, last, last), sex([m, f, c === null || m === null || f === null ? null : c - m - f]))
         .concat(C.AGES.map(function (_, i) { return e.age && e.age_c ? e.age[i] - e.age_c[i] : null; }));
     };
     var dayName = lastShown ? dayShort : C.thaiDate(DS.dates[S.i1], true);
@@ -1317,12 +1320,12 @@
     }));
     var src = [region ? 'ยอดเขตจากต้นทาง' : 'ยอดจังหวัดจากต้นทาง'].concat(cells(top));
     var foot = src.slice(1).join() === sum.slice(1).join() ? [sum] : [sum, src]; // ต่างกันเมื่อใด แสดงทั้งสองยอด
-    var cols = [T(area), N('ก่อนหักยกเลิก'), N('ยกเลิก'), N('ลงทะเบียนจริง')].concat(region ? [] : [N('รพ. (จริง)'), N('รพ.สต. (จริง)')], [N(dayName + ' (จริง)'), N('ชาย'), N('หญิง'), N('ไม่ระบุเพศ')])
+    var cols = [T(area), N('ก่อนหักยกเลิก'), N('ยกเลิก'), N('ลงทะเบียนจริง')].concat(region ? [] : [N('รพ. (จริง)'), N('รพ.สต. (จริง)')], [N(dayName + ' (จริง)')], region ? [N('ชาย'), N('หญิง'), N('ไม่ระบุเพศ')] : [N(dayName + ' รพ.'), N(dayName + ' รพ.สต.')])
       .concat(C.AGES.map(function (a, i) { return N(i === C.AGES.length - 1 ? '60+ ปี' : a + ' ปี'); }));
     var range = C.thaiDate(DS.dates[S.i0]) + ' – ' + C.thaiDate(DS.dates[S.i1]);
     var id = region ? 'ig_province' : 'ig_district', html = table(id, 'ข้อมูลลงทะเบียนราย' + area, cols, rows, { foot: foot });
     tables[id].range = range; tables[id].measure = full ? 'สะสมทั้งช่วงข้อมูล' : 'สะสมช่วงวันที่ที่เลือก';
-    return card('blue', 'col-12', 'ตารางข้อมูลราย' + area, range + (full ? ' · เพศและอายุเป็นยอดลงทะเบียนจริง' : ' · ต้นทางไม่มีข้อมูลเพศและอายุแยกรายวัน') + missingNote(region), html);
+    return card('blue', 'col-12', 'ตารางข้อมูลราย' + area, range + (full ? (region ? ' · เพศและอายุเป็นยอดลงทะเบียนจริง' : ' · อายุเป็นยอดลงทะเบียนจริง') : (region ? ' · ต้นทางไม่มีข้อมูลเพศและอายุแยกรายวัน' : ' · ต้นทางไม่มีข้อมูลอายุแยกรายวัน')) + missingNote(region), html);
   }
 
   /** สร้าง HTML ของหนึ่งแท็บ พร้อมลงทะเบียนตารางทั้งหมดไว้สำหรับส่งออก */

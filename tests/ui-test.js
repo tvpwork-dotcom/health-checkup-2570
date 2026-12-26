@@ -103,12 +103,12 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
   await page.click('[data-range="7"]');
   { const want = (ds.province.d.slice(-7).reduce((a, b) => a + b, 0) - ds.province.dc.slice(-7).reduce((a, b) => a + b, 0)).toLocaleString('en-US');
     const foot = await page.evaluate(() => [...document.querySelectorAll('#content table.t tfoot tr:last-child td')].map(c => c.textContent));
-    check(foot[3] === want && foot[7] === 'N/A' && Number(foot[4].replace(/,/g, '')) + Number(foot[5].replace(/,/g, '')) === Number(want.replace(/,/g, '')), 'ภาพรวม: ตารางรวมตามช่วง 7 วัน เพศเป็น N/A'); }
+    check(foot[3] === want && foot[foot.length - 1] === 'N/A' && Number(foot[4].replace(/,/g, '')) + Number(foot[5].replace(/,/g, '')) === Number(want.replace(/,/g, '')), 'ภาพรวม: ตารางรวมตามช่วง 7 วัน อายุเป็น N/A'); }
   await page.click('[data-range="all"]');
   // แยก รพ./รพ.สต. ในตารางภาพสรุป
   { const r = await page.evaluate(() => [...document.querySelectorAll('#igShot .ig-table tfoot td')].map(c => Number(c.textContent.replace(/,/g, ''))));
     const by = t => ds.units.filter(u => u.in_source && u.type === t).reduce((a, u) => a + u.total - u.cancelled, 0);
-    check(r.length === 6 && r[1] === by('โรงพยาบาล') && r[2] === by('รพ.สต.') && r[1] + r[2] === r[0], 'ภาพรวมจังหวัด: แยก รพ./รพ.สต. รวมตรงกับยอดสะสม'); }
+    check(r.length === 6 && r[1] === by('โรงพยาบาล') && r[2] === by('รพ.สต.') && r[1] + r[2] === r[0] && r[4] + r[5] === r[3] && !(await page.textContent('#igShot .ig-table thead')).includes('ชาย'), 'ภาพรวมจังหวัด: แยก รพ./รพ.สต. รวมตรงกับยอดสะสม'); }
   // ภาพรวมกลุ่มอายุจังหวัด
   await page.evaluate(() => { location.hash = 'agex'; }); await page.waitForSelector('#agShot');
   { const net = (ds.province.total - ds.province.cancelled).toLocaleString('en-US');
