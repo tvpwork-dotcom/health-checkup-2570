@@ -187,3 +187,20 @@ test('ปิดทีละแท็บ: ต้องมีสิทธิ์ �
   ctx.apiSetTabs('maesariang-v2', []);
   assert.deepStrictEqual(JSON.parse(state.github).hidden_tabs, []);
 });
+
+test('สามสถานะรายแท็บ: สาธารณะ / ต้อง log in / ปิด แท็บหนึ่งอยู่ได้ลิสต์เดียว', () => {
+  const { ctx, state } = env();
+  Object.assign(state.props, { GITHUB_TOKEN: 't', GITHUB_REPO: 'a/b' });
+  assert.deepStrictEqual([...ctx.apiSiteStatus()['maesariang-v2'].login_tabs], []);
+  assert.strictEqual(ctx.apiSiteStatus().province.login_tabs, undefined);
+  const read = () => { const f = JSON.parse(state.github); return [f.hidden_tabs, f.login_tabs]; };
+  ctx.apiSetTabs('maesariang-v2', ['trend'], ['trend', 'result/age']);
+  assert.deepStrictEqual(read(), [['trend'], ['result/age']]);
+  ctx.apiSetTabs('maesariang-v2', []); // หน้าเดิมไม่ส่ง login = คงค่าเดิม
+  assert.deepStrictEqual(read(), [[], ['result/age']]);
+  ctx.apiSetTabs('maesariang-v2', [], []);
+  assert.deepStrictEqual(read(), [[], []]);
+  assert.throws(() => ctx.apiSetTabs('maesariang-v2', [], 'trend'), /ไม่ถูกต้อง/);
+  assert.throws(() => ctx.apiSetTabs('maesariang-v2', [], ['nope']), /ไม่รู้จัก/);
+  assert.throws(() => ctx.apiSetTabs('province', [], ['trend']), /ยังไม่รองรับ/);
+});

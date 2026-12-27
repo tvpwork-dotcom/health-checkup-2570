@@ -37,15 +37,26 @@ var SITE_TABS = (function () {
       [['population', 'ลิงก์ Dashboard ข้อมูลประชากร']])
   };
 })();
+/* เว็บที่หน้าเว็บรองรับ "ต้อง log in" รายแท็บ (ฟิลด์ login_tabs ในไฟล์สถานะ) */
+var LOGIN_TAB_SITES = ['maesariang-v2'];
 function apiSiteTabs() { requireAdmin_(); return SITE_TABS; }
-/** บันทึกรายการแท็บที่ปิดของเว็บหนึ่ง (ว่าง = เปิดทุกแท็บ) */
-function apiSetTabs(site, hidden) {
+/** บันทึกแท็บที่ปิด และแท็บที่ต้อง log in ของเว็บหนึ่ง (ว่างทั้งคู่ = สาธารณะทุกแท็บ); แท็บหนึ่งอยู่ได้ลิสต์เดียว ถ้าซ้ำถือว่าปิด
+ *  ไม่ส่ง login (หน้าเดิม) = คงรายการ log in เดิมไว้ */
+function apiSetTabs(site, hidden, login) {
   var user = requireAdmin_();
   if (!SITE_TABS.hasOwnProperty(site) || !Array.isArray(hidden)) throw new Error('ข้อมูลแท็บไม่ถูกต้อง');
   var ids = SITE_TABS[site].map(function (t) { return t[0]; });
-  if (hidden.some(function (h) { return ids.indexOf(h) < 0; })) throw new Error('ไม่รู้จักแท็บที่เลือก');
+  var keep = login === undefined || login === null;
+  if (!keep && !Array.isArray(login)) throw new Error('ข้อมูลแท็บไม่ถูกต้อง');
+  if (hidden.concat(keep ? [] : login).some(function (h) { return ids.indexOf(h) < 0; })) throw new Error('ไม่รู้จักแท็บที่เลือก');
+  if (!keep && login.length && LOGIN_TAB_SITES.indexOf(site) < 0) throw new Error('เว็บนี้ยังไม่รองรับการตั้งให้ log in รายแท็บ');
   var list = ids.filter(function (id) { return hidden.indexOf(id) >= 0; });
-  return saveSite_(user, site, function (state) { state.hidden_tabs = list; }, 'ตั้งแท็บที่ปิด ' + site + ': ' + (list.join(', ') || 'ไม่มี'), 'TABS');
+  var note = 'ตั้งแท็บ ' + site + ' ปิด: ' + (list.join(', ') || 'ไม่มี');
+  return saveSite_(user, site, function (state) {
+    var wanted = keep ? state.login_tabs || [] : login;
+    state.hidden_tabs = list;
+    if (LOGIN_TAB_SITES.indexOf(site) >= 0) state.login_tabs = ids.filter(function (id) { return wanted.indexOf(id) >= 0 && list.indexOf(id) < 0; });
+  }, note + (keep || !login.length ? '' : ' · ต้อง log in: ' + login.join(', ')), 'TABS');
 }
 function siteStatus_() {
   var saved = JSON.parse(prop_('SITE_STATUS') || '{}'), out = {};
@@ -53,6 +64,7 @@ function siteStatus_() {
     var s = saved[k] || { open: true, message: '', updated_at: '' };
     s.login_required = s.login_required === true; // ค่าเริ่มต้น: เข้าได้สาธารณะ
     s.hidden_tabs = s.hidden_tabs || [];
+    if (LOGIN_TAB_SITES.indexOf(k) >= 0) s.login_tabs = s.login_tabs || [];
     out[k] = s;
   });
   return out;
