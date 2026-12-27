@@ -866,7 +866,7 @@
     var cols = [T(t)].concat(colNames.map(function (c) { return N(c); }), [N('รวม')]);
     var rows = rowNames.map(function (n, i) { return [n].concat(matrix[i], [rowTotals ? rowTotals[i] : C.sum(matrix[i])]); });
     var html = {};
-    colNames.forEach(function (_, j) { html[j + 1] = function (v) { return v === null ? 'N/A' : '<span style="display:block;margin:-7px -10px;padding:7px 10px;font-weight:700;color:' + (v / max > 0.4 ? '#fff' : '#0F172A') + ';background:rgba(29,78,216,' + (v ? 0.12 + v / max * 0.88 : 0).toFixed(2) + ')">' + n0(v) + '</span>'; }; });
+    colNames.forEach(function (_, j) { html[j + 1] = function (v) { return v === null ? 'N/A' : '<span style="display:block;margin:-7px -10px;padding:7px 10px;font-weight:700;color:' + (v / max > 0.55 ? '#fff' : '#0F172A') + ';background:rgba(29,78,216,' + (v ? 0.12 + v / max * 0.88 : 0).toFixed(2) + ')">' + n0(v) + '</span>'; }; });
     return table(id, t, cols, rows, { html: html });
   }
   function renderAge() {

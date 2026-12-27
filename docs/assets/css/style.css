@@ -484,10 +484,10 @@ body[data-tab=agetype] #filters{display:none}
 @media print{.kpi,.tt-num,.chart-analysis{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 
 /* ===== การ์ดสีสด ===== */
-.kpi:nth-child(6n+1){--k1:#1D4ED8;--k2:#3B82F6}.kpi:nth-child(6n+2){--k1:#C2410C;--k2:#F97316}.kpi:nth-child(6n+3){--k1:#047857;--k2:#10B981}
-.kpi:nth-child(6n+4){--k1:#BE185D;--k2:#EC4899}.kpi:nth-child(6n+5){--k1:#6D28D9;--k2:#8B5CF6}.kpi:nth-child(6n){--k1:#0E7490;--k2:#06B6D4}
+.kpi:nth-child(6n+1){--k1:#1D4ED8;--k2:#3B82F6}.kpi:nth-child(6n+2){--k1:#C2410C;--k2:#F97316}.kpi:nth-child(6n+3){--k1:#047857;--k2:#059669}
+.kpi:nth-child(6n+4){--k1:#BE185D;--k2:#EC4899}.kpi:nth-child(6n+5){--k1:#6D28D9;--k2:#8B5CF6}.kpi:nth-child(6n){--k1:#0E7490;--k2:#0891B2}
 .tt-num.tt-total{background:linear-gradient(135deg,#1D4ED8,#3B82F6)}
-.tt-num.tt-active{background:linear-gradient(135deg,#047857,#10B981)}
+.tt-num.tt-active{background:linear-gradient(135deg,#047857,#059669)}
 .tt-num.tt-cancel{background:linear-gradient(135deg,#BE123C,#F43F5E)}
 
 /* ===== ไอคอนการ์ด ===== */
@@ -502,7 +502,7 @@ body[data-tab=agetype] #filters{display:none}
 .ag-kpi{position:relative;border:0;color:#fff;background:linear-gradient(135deg,#1D4ED8,#3B82F6);padding:8px 70px}
 .ag-kpi.plus{background:linear-gradient(135deg,#C2410C,#F97316)}
 .ag-kpi.top{border:0;background:linear-gradient(135deg,#6D28D9,#8B5CF6)}
-.ag-kpi.k0{border:0;background:linear-gradient(135deg,#047857,#10B981)}.ag-kpi.k1{border:0;background:linear-gradient(135deg,#BE185D,#EC4899)}
+.ag-kpi.k0{border:0;background:linear-gradient(135deg,#047857,#059669)}.ag-kpi.k1{border:0;background:linear-gradient(135deg,#BE185D,#EC4899)}
 .ag-kpi h4,.ag-kpi.k0 h4,.ag-kpi.k1 h4{background:rgba(255,255,255,.22);color:#fff}
 .ag-kpi p,.ag-kpi p b,.ag-kpi p small{color:#fff}
 .ag-ico{position:absolute;left:12px;top:50%;margin-top:-24px;width:48px;height:48px;line-height:48px;text-align:center;border-radius:14px;background:#fff;color:#1D4ED8;font-size:1.45rem}
@@ -510,7 +510,7 @@ body[data-tab=agetype] #filters{display:none}
 @media(max-width:760px){.ag-kpi{padding:8px}.ag-ico{display:none}}
 
 /* ===== สีสดทั้งเว็บ: หัวตาราง แถวรวม เมนู และกล่องประเด็นสำคัญ ===== */
-th,table.t th{background:#1D4ED8;color:#fff;border-bottom-color:#1E3A8A}
+thead th,table.t thead th{background:#1D4ED8;color:#fff;border-bottom-color:#1E3A8A}
 table.t th:hover{background:#1E40AF}
 #sec-exec table.t thead th:nth-child(5),#sec-exec table.t thead th:nth-child(8){background:#6D28D9;color:#fff}
 #sec-exec table.t thead th:nth-child(6),#sec-exec table.t thead th:nth-child(9){background:#047857;color:#fff}
@@ -531,3 +531,4 @@ table.heat tfoot td.sumcol{background:#134E4A}
 @media print{th,.chart-analysis h5,a.cat-btn i{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 #sec-exec table.t tbody td:nth-child(5),#sec-exec table.t tbody td:nth-child(8){background:#fff;color:#1D4ED8;font-weight:800}
 #sec-exec table.t tbody td:nth-child(6),#sec-exec table.t tbody td:nth-child(9){background:#fff;color:#047857;font-weight:800}
+.ag-table tfoot th,.ty-table tfoot th{color:#1F1300}

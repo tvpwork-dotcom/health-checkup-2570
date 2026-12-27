@@ -153,6 +153,13 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
     unsorted.push(...bad);
   }
   check(!unsorted.length, 'กราฟแท่งเรียงจากมากไปน้อย ' + unsorted.join(' '));
+  // ชื่อแถวในตารางต้องไม่เป็นตัวอักษรขาวบนพื้นขาว
+  const whiteRows = [];
+  for (const tab of ['exec', 'agex', 'agetype']) {
+    await page.evaluate(x => { location.hash = x; }, tab); await page.waitForTimeout(400);
+    if (await page.evaluate(() => [...document.querySelectorAll('tbody th, tfoot th:not(.heat th)')].some(e => !e.closest('.heat') && getComputedStyle(e).color === 'rgb(255, 255, 255)'))) whiteRows.push(tab);
+  }
+  check(!whiteRows.length, 'ชื่อแถวในตารางอ่านได้ ' + whiteRows.join(' '));
   for (const tab of ['exec2', 'region', 'district', 'facility', 'ranking', 'type', 'trend', 'age', 'gender', 'status', 'cross', 'onepage', 'quality']) {
     await page.evaluate(x => { location.hash = x; }, tab); await page.waitForSelector('#sec-' + tab);
     const r = await page.evaluate(() => ({ charts: [...document.querySelectorAll('#content canvas')].filter(c => !document.querySelector('[data-box="c_' + c.id + '"]')).length, an: [...document.querySelectorAll('#content .chart-analysis')].filter(a => !a.querySelector('[data-box]')).length }));

@@ -106,7 +106,7 @@
 .ig-cum{background:linear-gradient(135deg,#1D4ED8,#3B82F6)}
 .ig-day{background:linear-gradient(135deg,#C2410C,#F97316)}
 .ig-sex{background:linear-gradient(135deg,#6D28D9,#8B5CF6);border:0}
-.ig-type{background:linear-gradient(135deg,#047857,#10B981);border:0}
+.ig-type{background:linear-gradient(135deg,#047857,#059669);border:0}
 .ig-type~.ig-type{background:linear-gradient(135deg,#BE185D,#EC4899)}
 .ig .ig-sex h4,.ig .ig-type h4,.ig .ig-sex .ig-pair i,.ig .ig-sex .ig-pair span,.ig .ig-sex .ig-pair b,.ig .ig-sex small,.ig .ig-sex .ig-note,.ig .ig-type .ig-pair i,.ig .ig-type .ig-pair span,.ig .ig-type .ig-pair b,.ig .ig-type small,.ig-export .ig-sex .ig-note{color:#fff}
 .ig .ig-age,.ig .ig-age.top{background:linear-gradient(135deg,var(--a),var(--a3));border:0;box-shadow:0 8px 18px rgba(15,23,42,.14)}
