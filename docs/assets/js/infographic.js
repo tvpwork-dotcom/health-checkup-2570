@@ -18,7 +18,7 @@
  */
 (function () {
   'use strict';
-  var AGE_ICONS = ['fa-baby', 'fa-child', 'fa-user-graduate', 'fa-user', 'fa-user-tie', 'fa-briefcase', 'fa-person-cane'];
+  var AGE_ICONS = ['fa-baby', 'fa-child-reaching', 'fa-graduation-cap', 'fa-person-running', 'fa-people-roof', 'fa-briefcase', 'fa-person-cane'];
   var MONTHS = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
   var DAYS = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
 
@@ -49,8 +49,8 @@
       '</tbody><tfoot><tr><th colspan="2">ยอดรวม</th>' + cells(t.total) + '</tr></tfoot></table></div>';
     return '<div class="ig" id="' + esc(o.id || 'igShot') + '">' +
       '<header class="ig-head"><p class="ig-net">' + esc(o.network) + '</p><h2>' + esc(o.title) + '<span>' + esc(o.subtitle) + (o.highlight ? ' <em>' + esc(o.highlight) + '</em>' : '') + '</span></h2>' + (o.lead && o.lead.length ? '<p class="ig-lead">' + o.lead.map(esc).join('<br>') + '</p>' : '') + '<p class="ig-date">' + esc(o.asOf) + '</p></header>' +
-      '<div class="ig-top">' + box('ig-cum', 'fa-clipboard-check', o.cum) + box('ig-day', 'fa-calendar-day', o.day) +
-        '<div class="ig-box ig-sex"><div><h4>จำแนกตามเพศ</h4><div class="ig-pair"><p class="m">' + icon('fa-person') + '<span>ชาย</span>' + person(o.sex.male) + '</p><p class="f">' + icon('fa-person-dress') + '<span>หญิง</span>' + person(o.sex.female) + '</p></div>' + note(o.sex.other > 0 ? 'ไม่ระบุเพศ ' + num(o.sex.other) + ' คน' : '') + '</div></div>' +
+      '<div class="ig-top">' + box('ig-cum', 'fa-users', o.cum) + box('ig-day', 'fa-calendar-check', o.day) +
+        '<div class="ig-box ig-sex"><div><h4>' + icon('fa-venus-mars') + ' จำแนกตามเพศ</h4><div class="ig-pair"><p class="m">' + icon('fa-person') + '<span>ชาย</span>' + person(o.sex.male) + '</p><p class="f">' + icon('fa-person-dress') + '<span>หญิง</span>' + person(o.sex.female) + '</p></div>' + note(o.sex.other > 0 ? 'ไม่ระบุเพศ ' + num(o.sex.other) + ' คน' : '') + '</div></div>' +
       '</div>' +
       '<h3 class="ig-title">ช่วงอายุผู้ลงทะเบียนตรวจสุขภาพ</h3><div class="ig-ages">' + ages + '</div>' +
       '<h3 class="ig-title">' + esc(t.title) + '</h3>' + table +

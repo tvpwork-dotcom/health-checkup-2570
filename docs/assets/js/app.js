@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   var C = window.HCCore, CFG = window.DASHBOARD_CONFIG || {};
-  var COLORS = { region: '#E11D74', otherProvince: '#F472B6', province: '#06B6D4', district: '#8B5CF6', unit: '#2563EB', type: '#EAB308', base: '#0F6A45' };
+  var COLORS = { region: '#E11D74', otherProvince: '#F97316', province: '#06B6D4', district: '#8B5CF6', unit: '#2563EB', type: '#EAB308', base: '#0F6A45' };
   var AGE_COLORS = ['#2563EB', '#06B6D4', '#10B981', '#EAB308', '#F97316', '#8B5CF6', '#E11D74'];
   var PALETTE = ['#2563EB', '#06B6D4', '#8B5CF6', '#E11D74', '#F97316', '#10B981', '#6366F1', '#EAB308'];
   var LEVELS = { region: 'เขตสุขภาพ', otherProvince: 'จังหวัดในเขต', province: 'จังหวัด', district: 'อำเภอ', type: 'ประเภท', unit: 'หน่วยบริการ' };
@@ -866,7 +866,7 @@
     var cols = [T(t)].concat(colNames.map(function (c) { return N(c); }), [N('รวม')]);
     var rows = rowNames.map(function (n, i) { return [n].concat(matrix[i], [rowTotals ? rowTotals[i] : C.sum(matrix[i])]); });
     var html = {};
-    colNames.forEach(function (_, j) { html[j + 1] = function (v) { return v === null ? 'N/A' : '<span style="display:block;margin:-7px -10px;padding:7px 10px;background:rgba(59,130,246,' + (v / max * 0.55).toFixed(2) + ')">' + n0(v) + '</span>'; }; });
+    colNames.forEach(function (_, j) { html[j + 1] = function (v) { return v === null ? 'N/A' : '<span style="display:block;margin:-7px -10px;padding:7px 10px;font-weight:700;color:' + (v / max > 0.4 ? '#fff' : '#0F172A') + ';background:rgba(29,78,216,' + (v ? 0.12 + v / max * 0.88 : 0).toFixed(2) + ')">' + n0(v) + '</span>'; }; });
     return table(id, t, cols, rows, { html: html });
   }
   function renderAge() {
@@ -926,7 +926,9 @@
       cols: [T('อำเภอ')].concat(C.AGES.map(function (a) { return N(a + ' ปี'); }), [N('รวม')]),
       rows: rows.map(function (r) { return [r.name].concat(r.v || C.AGES.map(function () { return null; }), [r.t]); }).concat([['รวมทั้งจังหวัด'].concat(total, [all])]) };
 
-    var kpiBox = function (cls, label, v, p) { return '<div class="ag-kpi ' + cls + '"><h4>' + label + '</h4><p><b>' + n0(v) + '</b> คน' + (p ? ' <small>(' + p + ')</small>' : '') + '</p></div>'; };
+    var kpiBox = function (cls, label, v, p) {
+      var ico = cls === 'top' ? 'fa-ranking-star' : cls === 'k0' ? 'fa-house-medical' : cls === 'k1' ? 'fa-hospital' : /35/.test(label) ? 'fa-people-group' : 'fa-user-check';
+      return '<div class="ag-kpi ' + cls + (ico === 'fa-people-group' ? ' plus' : '') + '"><i class="fa-solid ' + ico + ' ag-ico" aria-hidden="true"></i><h4>' + label + '</h4><p><b>' + n0(v) + '</b> คน' + (p ? ' <small>(' + p + ')</small>' : '') + '</p></div>'; };
     var head = headLines();
     var html = '<div class="ag" id="agShot">' +
       '<header class="ag-head"><p class="net">เครือข่ายบริการสุขภาพจังหวัดแม่ฮ่องสอน</p><p>Dashboard Monitor HEALTH CHECKUP 2570</p><h2>วิเคราะห์ผลการลงทะเบียนตามกลุ่มอายุ <em>รายอำเภอ</em></h2>' +
@@ -1022,7 +1024,9 @@
 
     var gone = E.units.filter(function (u) { return !u.in_source; });
     var missing = gone.length ? '<p class="ty-note">หน่วยบริการ ' + gone.length + ' แห่งยังไม่มีข้อมูลในต้นทาง จึงไม่รวมในยอด: ' + gone.map(function (u) { return esc(u.name) + ' (' + esc(u.district) + ')'; }).join(', ') + '</p>' : '';
-    var kpiBox = function (cls, label, v, p) { return '<div class="ag-kpi ' + cls + '"><h4>' + label + '</h4><p><b>' + num(v) + '</b> คน' + (p ? ' <small>(' + p + ')</small>' : '') + '</p></div>'; };
+    var kpiBox = function (cls, label, v, p) {
+      var ico = cls === 'top' ? 'fa-ranking-star' : cls === 'k0' ? 'fa-house-medical' : cls === 'k1' ? 'fa-hospital' : /35/.test(label) ? 'fa-people-group' : 'fa-user-check';
+      return '<div class="ag-kpi ' + cls + (ico === 'fa-people-group' ? ' plus' : '') + '"><i class="fa-solid ' + ico + ' ag-ico" aria-hidden="true"></i><h4>' + label + '</h4><p><b>' + num(v) + '</b> คน' + (p ? ' <small>(' + p + ')</small>' : '') + '</p></div>'; };
     var html = '<div class="ag ty" id="agShot" data-file="health-checkup-2570-age-by-unit-type.png">' +
       '<header class="ag-head"><p class="net">เครือข่ายบริการสุขภาพจังหวัดแม่ฮ่องสอน · Dashboard Monitor HEALTH CHECKUP 2570</p><h2>ผลการลงทะเบียนตามกลุ่มอายุ <em>แยกประเภทหน่วยบริการ</em></h2><p>' +
       headLines().map(esc).join(' · ') + '</p><p class="date">' + esc(window.HCInfographic.asOf(DS.fetched_at || DS.published_at)) + '</p></header>' +
@@ -1300,7 +1304,8 @@
   }
   function totalsPanel(tab) {
     var list = totalsList();
-    var num = function (cls, label, v, sub) { return '<div class="tt-num ' + cls + '"><span>' + label + '</span><b>' + n0(v) + '</b><small>' + sub + '</small></div>'; };
+    var num = function (cls, label, v, sub) { var ico = { 'tt-total': 'fa-file-signature', 'tt-active': 'fa-user-check', 'tt-cancel': 'fa-user-xmark' }[cls];
+      return '<div class="tt-num ' + cls + '"><i class="fa-solid ' + ico + ' tt-ico" aria-hidden="true"></i><span>' + label + '</span><b>' + n0(v) + '</b><small>' + sub + '</small></div>'; };
     var rows = list.map(function (x) {
       var m = x.m, pa = C.pct(m.active, m.total), pc = C.pct(m.cancelled, m.total);
       return '<div class="tt-row"><h4>' + esc(x.name) + '</h4><div class="tt-nums">' +
@@ -1352,13 +1357,13 @@
       var sums = byType(), all = sums[0] + sums[1];
       var chips = sums.map(function (v, i) { return '<span class="chip t' + i + '"><i class="fa-solid ' + (i ? 'fa-house-medical' : 'fa-hospital') + '"></i> ' + UNIT_TYPES[i][1] + ' ' + (v === null ? 'N/A' : n0(v) + ' คน' + (all ? ' (' + (v / all * 100).toFixed(1) + '%)' : '')) + '</span>'; }).join('');
       // การ์ดแยกประเภทหน่วยบริการ (ยอดรวม / ยอดวันนี้) รูปแบบเดียวกับ "จำแนกตามเพศ"
-      var typeCard = function (title, v) {
-        return '<div class="ig-box ig-type"><div><h4>' + title + '</h4><div class="ig-pair">' + v.map(function (x, i) {
+      var typeCard = function (title, v, ico) {
+        return '<div class="ig-box ig-type"><div><h4><i class="fa-solid ' + ico + '" aria-hidden="true"></i> ' + title + '</h4><div class="ig-pair">' + v.map(function (x, i) {
           return '<p class="u' + i + '"><i class="fa-solid ' + (i ? 'fa-house-medical' : 'fa-hospital') + '"></i><span>' + UNIT_TYPES[i][1] + '</span><b>' + (x === null ? 'N/A' : n0(x)) + '</b><small>คน</small></p>';
         }).join('') + '</div></div></div>';
       };
       var ages = '<h3 class="ig-title">ช่วงอายุผู้ลงทะเบียนตรวจสุขภาพ</h3>';
-      html = html.replace('</div>' + ages, typeCard('ยอดรวม แยกประเภท', sums) + typeCard((isToday ? 'ยอดวันนี้' : 'ยอดวันล่าสุด') + ' แยกประเภท', byType(undefined, last)) + '</div>' + ages);
+      html = html.replace('</div>' + ages, typeCard('ยอดรวม แยกประเภท', sums, 'fa-chart-pie') + typeCard((isToday ? 'ยอดวันนี้' : 'ยอดวันล่าสุด') + ' แยกประเภท', byType(undefined, last), 'fa-bolt') + '</div>' + ages);
       html = html.replace('class="ig"', 'class="ig by-type"').replace('<h3 class="ig-title">' + tableTitle + '</h3>', '<h3 class="ig-title">' + tableTitle + ' ' + chips + '</h3>');
     }
     return '<div class="main-grid ig-grid"><article class="card col-12 ig-card"><div class="tools no-print"><button type="button" class="source-btn" id="igSave"><i class="fa-solid fa-image"></i> บันทึกเป็นรูป</button></div>' + html + '</article></div>' +

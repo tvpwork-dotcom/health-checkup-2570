@@ -116,3 +116,15 @@
 .ig .ig-age .ig-bar{background:rgba(255,255,255,.35)}.ig .ig-age .ig-bar>span,.ig .ig-age.top .ig-bar>span{background:#fff}
 .ig .ig-age:nth-child(1){--a:#1D4ED8;--a3:#3B82F6}.ig .ig-age:nth-child(2){--a:#0E7490;--a3:#0891B2}.ig .ig-age:nth-child(3){--a:#047857;--a3:#059669}
 .ig .ig-age:nth-child(4){--a:#A16207;--a3:#CA8A04}.ig .ig-age:nth-child(5){--a:#C2410C;--a3:#EA580C}.ig .ig-age:nth-child(6){--a:#6D28D9;--a3:#8B5CF6}.ig .ig-age:nth-child(7){--a:#BE185D;--a3:#EC4899}
+
+/* ===== ไอคอนการ์ด ===== */
+.ig:not(.ig-export) .ig-cum>i,.ig:not(.ig-export) .ig-day>i{width:66px;height:66px;flex:0 0 66px;display:grid;place-items:center;border-radius:18px;background:#fff;font-size:2rem;box-shadow:0 6px 14px rgba(15,23,42,.18)}
+.ig:not(.ig-export) .ig-cum>i{color:#1D4ED8}.ig:not(.ig-export) .ig-day>i{color:#C2410C}
+.ig .ig-box h4 i{margin-right:4px}
+.ig.ig-export .ig-type .ig-pair{gap:14px}.ig.ig-export .ig-type .ig-pair i{font-size:26px}.ig.ig-export .ig-type .ig-pair b{font-size:34px}
+
+/* ===== สีสด: ตารางในภาพสรุป ===== */
+.ig.by-type .ig-title .chip.t0{background:#1D4ED8;color:#fff}.ig.by-type .ig-title .chip.t1{background:#047857;color:#fff}
+.ig.by-type .ig-table tbody td:nth-child(4),.ig.by-type .ig-table tbody td:nth-child(7){background:#fff;color:#1D4ED8;font-weight:800}
+.ig.by-type .ig-table tbody td:nth-child(5),.ig.by-type .ig-table tbody td:nth-child(8){background:#fff;color:#047857;font-weight:800}
+.ig .ig-table tbody tr:nth-child(even),.ig.by-type .ig-table tbody tr:nth-child(even) td{background:#EEF2FF}
