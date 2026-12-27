@@ -39,7 +39,7 @@
   function lockCard() { return '<div class="state-box"><i class="fa-solid fa-lock"></i> หน้านี้สำหรับสมาชิก กรุณาเข้าสู่ระบบ<br><button type="button" class="source-btn" id="lockLogin">เข้าสู่ระบบ</button></div>'; }
   function applyTabs(t) {
     hiddenInfo = t;
-    if (t && t.member && window.MSAuth) window.MSAuth.buttons(t.admin);
+    if (t && t.member && window.MSAuth) window.MSAuth.buttons(t.admin, t.member.name);
     TABS = TABS_ALL.map(function (g) { return Object.assign({}, g, { tabs: g.tabs.filter(function (x) { return !isHidden(x[0]); }) }); })
       .filter(function (g) { return g.tabs.length; });
   }

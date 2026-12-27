@@ -339,11 +339,13 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
   await gate.route('https://script.google.com/**', r => {
     const action = (r.request().postData() || '').includes('"data"') ? 'data' : 'whoami';
     if (action === 'data') asked++;
-    r.fulfill({ contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(action === 'data' ? { ok: true, summary: full, admin: false } : { ok: true, admin: false }) });
+    r.fulfill({ contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(action === 'data' ? { ok: true, summary: full, admin: false, name: 'ทดสอบ ระบบ' } : { ok: true, admin: false, name: 'ทดสอบ ระบบ' }) });
   });
   await gate.evaluate(() => localStorage.setItem('ms-v2-session', 't'));
   await openTab('#trend');
   check(asked >= 1 && await gate.locator('#lockLogin').count() === 0 && await gate.locator('#content canvas').count() > 0 && await gate.locator('#au-out').count() === 1, 'สมาชิกโหลดชุดข้อมูลจากหลังบ้านและดูแท็บได้');
+  check((await gate.textContent('#au-user')).includes('ทดสอบ ระบบ'), 'แสดงชื่อผู้ที่เข้าสู่ระบบบนหน้าเว็บ');
+  await gate.screenshot({ path: path.join(shots, 'member-name.png') });
   await gate.unroute('https://script.google.com/**');
   await gate.evaluate(() => localStorage.removeItem('ms-v2-session'));
   await gate.unroute('**/data/site-status-province.json*');
