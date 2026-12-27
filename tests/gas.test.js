@@ -207,7 +207,8 @@ test('สามสถานะรายแท็บ: สาธารณะ / ต
   const { ctx, state } = env();
   Object.assign(state.props, { GITHUB_TOKEN: 't', GITHUB_REPO: 'a/b' });
   assert.deepStrictEqual([...ctx.apiSiteStatus()['maesariang-v2'].login_tabs], []);
-  assert.strictEqual(ctx.apiSiteStatus().province.login_tabs, undefined);
+  assert.deepStrictEqual([...ctx.apiSiteStatus().province.login_tabs], []);
+  assert.strictEqual(ctx.apiSiteStatus().maesariang.login_tabs, undefined);
   const read = () => { const f = JSON.parse(state.github); return [f.hidden_tabs, f.login_tabs]; };
   ctx.apiSetTabs('maesariang-v2', ['trend'], ['trend', 'result/age']);
   assert.deepStrictEqual(read(), [['trend'], ['result/age']]);
@@ -217,5 +218,5 @@ test('สามสถานะรายแท็บ: สาธารณะ / ต
   assert.deepStrictEqual(read(), [[], []]);
   assert.throws(() => ctx.apiSetTabs('maesariang-v2', [], 'trend'), /ไม่ถูกต้อง/);
   assert.throws(() => ctx.apiSetTabs('maesariang-v2', [], ['nope']), /ไม่รู้จัก/);
-  assert.throws(() => ctx.apiSetTabs('province', [], ['trend']), /ยังไม่รองรับ/);
+  assert.throws(() => ctx.apiSetTabs('maesariang', [], ['trend']), /ยังไม่รองรับ/);
 });

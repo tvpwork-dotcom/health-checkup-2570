@@ -326,6 +326,26 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
   check(await gate.locator('#subRow a[href="#exec2"], #subRow a[href="#region"]').count() === 0, 'ดูแบบคนทั่วไปแล้วแท็บที่ปิดหายไป');
   await gate.unroute('https://script.google.com/**');
   await gate.evaluate(() => { localStorage.removeItem('ms-v2-session'); sessionStorage.clear(); });
+  // แท็บที่ต้อง log in: คนทั่วไปเห็นการ์ดเข้าสู่ระบบ; สมาชิกได้ชุดข้อมูลเต็มจากหลังบ้านและดูได้
+  await gate.unroute('**/data/site-status-province.json*');
+  await gate.route('**/data/site-status-province.json*', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ open: true, login_tabs: ['trend'] }) }));
+  const openTab = async hash => { await gate.goto('about:blank'); await gate.goto(base + hash); await gate.waitForSelector('#content section'); await gate.waitForTimeout(800); };
+  await openTab('#trend');
+  check(await gate.isVisible('#lockLogin') && await gate.locator('#content canvas').count() === 0 && await gate.locator('#au').count() === 0, 'แท็บที่ต้อง log in แสดงการ์ดเข้าสู่ระบบแก่คนทั่วไป');
+  await gate.click('#lockLogin');
+  check(await gate.locator('#au input[name=password]').count() === 1, 'กดเข้าสู่ระบบแล้วเปิดหน้าต่างล็อกอิน');
+  const full = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'docs', 'data', 'public-summary.json'), 'utf8'));
+  let asked = 0;
+  await gate.route('https://script.google.com/**', r => {
+    const action = (r.request().postData() || '').includes('"data"') ? 'data' : 'whoami';
+    if (action === 'data') asked++;
+    r.fulfill({ contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(action === 'data' ? { ok: true, summary: full, admin: false } : { ok: true, admin: false }) });
+  });
+  await gate.evaluate(() => localStorage.setItem('ms-v2-session', 't'));
+  await openTab('#trend');
+  check(asked >= 1 && await gate.locator('#lockLogin').count() === 0 && await gate.locator('#content canvas').count() > 0 && await gate.locator('#au-out').count() === 1, 'สมาชิกโหลดชุดข้อมูลจากหลังบ้านและดูแท็บได้');
+  await gate.unroute('https://script.google.com/**');
+  await gate.evaluate(() => localStorage.removeItem('ms-v2-session'));
   await gate.unroute('**/data/site-status-province.json*');
   await gate.goto('about:blank'); await gate.goto(base); await gate.waitForSelector('#igShot');
   check(await gate.evaluate(() => !document.getElementById('sg')), 'เปิดเว็บแล้วแสดง Dashboard ตามปกติ');

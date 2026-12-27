@@ -28,9 +28,18 @@
   /** ปิดสำหรับหน้าจอนี้: คนทั่วไปตามรายการที่ปิด; ผู้ดูแลเห็นครบ เว้นแต่เลือกดูแบบคนทั่วไป */
   function isHidden(id) { var t = hiddenInfo; return !!t && (t.has(id) || (publicView() && t.preview.indexOf(id) >= 0)); }
   /** ผู้ดูแลเห็นแท็บที่ปิดอยู่: ติดป้าย "ปิด" ให้รู้ว่าคนทั่วไปไม่เห็น */
-  function offMark(id) { return hiddenInfo && !publicView() && hiddenInfo.preview.indexOf(id) >= 0 ? ' <em class="off-mark">ปิด</em>' : ''; }
+  function offMark(id) {
+    if (!hiddenInfo || publicView()) return '';
+    if (hiddenInfo.preview.indexOf(id) >= 0) return ' <em class="off-mark">ปิด</em>';
+    return (hiddenInfo.loginPreview || []).indexOf(id) >= 0 ? ' <em class="off-mark">สมาชิก</em>' : '';
+  }
+  /* แท็บที่ต้อง log in (login_tabs): ผู้ที่ยังไม่เข้าสู่ระบบเห็นการ์ดให้เข้าสู่ระบบแทนเนื้อหา */
+  function memberOnly(id) { var t = hiddenInfo; return !!t && !!t.loginPreview && publicView() && t.loginPreview.indexOf(id) >= 0; }
+  function isLocked(id) { var t = hiddenInfo; return !!t && (!!(t.needsLogin && t.needsLogin(id)) || memberOnly(id)); }
+  function lockCard() { return '<div class="state-box"><i class="fa-solid fa-lock"></i> หน้านี้สำหรับสมาชิก กรุณาเข้าสู่ระบบ<br><button type="button" class="source-btn" id="lockLogin">เข้าสู่ระบบ</button></div>'; }
   function applyTabs(t) {
     hiddenInfo = t;
+    if (t && t.member && window.MSAuth) window.MSAuth.buttons(t.admin);
     TABS = TABS_ALL.map(function (g) { return Object.assign({}, g, { tabs: g.tabs.filter(function (x) { return !isHidden(x[0]); }) }); })
       .filter(function (g) { return g.tabs.length; });
   }
@@ -1457,7 +1466,9 @@
     if (!TABS.length) { $('content').innerHTML = '<div class="state-box">ยังไม่มีแท็บที่เปิดให้ดู</div>'; header(); return; }
     var asked = location.hash.replace('#', ''); // ลิงก์ตรงไปแท็บที่ปิด: ย้ายไปแท็บแรกที่เปิด
     if (RENDER[asked] && asked !== tab) history.replaceState(null, '', location.pathname + location.search + '#' + tab);
-    $('content').innerHTML = '<section class="section active" id="sec-' + tab + '">' + build(tab) + (tab === 'onepage' ? onepageData() : '') + '</section>';
+    $('content').innerHTML = '<section class="section active" id="sec-' + tab + '">' + (isLocked(tab) ? lockCard() : build(tab) + (tab === 'onepage' ? onepageData() : '')) + '</section>';
+    var lockBtn = $('lockLogin');
+    if (lockBtn) lockBtn.onclick = function () { if (window.MSAuth) window.MSAuth.open(); };
     Array.prototype.forEach.call($('content').querySelectorAll('[data-pager]'), function (b) { paginate(b.dataset.pager); });
     Array.prototype.forEach.call($('content').querySelectorAll('select[data-daily]'), window.thaiDatePicker);
     queue.forEach(function (q) { drawChart(q.id, q.cfg); });
@@ -1466,7 +1477,7 @@
     var save = $('igSave');
     if (save) save.onclick = function () { window.HCInfographic.savePng('igShot', 'health-checkup-2570-summary.png'); };
     document.body.setAttribute('data-tab', tab);
-    if (MONTH_TABS[tab]) monthBar();
+    if (MONTH_TABS[tab] && !isLocked(tab)) monthBar();
     navRender(tab);
     header();
     if (keepScroll !== false) window.scrollTo(0, y);
@@ -1485,7 +1496,7 @@
   function header() {
     var v = C.validate(DS), src = E.units.filter(function (u) { return u.in_source; }).length;
     var note = $('tabNote'); if (note) note.remove();
-    if (hiddenInfo && hiddenInfo.preview.length) {
+    if (hiddenInfo && (hiddenInfo.preview.length || (hiddenInfo.loginPreview || []).length)) {
       var as = publicView();
       $('banners').insertAdjacentHTML('beforeend', '<div class="banner warn" id="tabNote"><i class="fa-solid fa-eye-slash"></i><div>' + (as ? 'กำลังดูแบบคนทั่วไป แท็บที่ปิดถูกซ่อน ' : 'คุณเข้าในฐานะผู้ดูแล จึงยังเห็นแท็บที่ปิด (ติดป้าย "ปิด") คนทั่วไปไม่เห็น ') +
         '<button type="button" class="source-btn" id="viewAs">' + (as ? 'กลับเป็นมุมมองผู้ดูแล' : 'ดูแบบคนทั่วไป') + '</button></div></div>');
@@ -1509,11 +1520,36 @@
     syncForm();
     (window.MSTabs || Promise.resolve(null)).then(function (t) { applyTabs(t); render(); });
   }
+  /* ผู้ที่เข้าสู่ระบบแล้ว (หรือเว็บบังคับล็อกอิน) ใช้ชุดข้อมูลเต็มจากหลังบ้านสมาชิก ไม่เก็บลงเครื่อง */
+  var isPrivate = false;
+  function publicData() {
+    return fetch((CFG.dataUrl || 'data/public-summary.json') + '?t=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+  }
+  function memberData() {
+    return window.MSAuth.data().then(function (r) {
+      var v = C.validate(r.summary); if (!v.ok) throw new Error(v.errors.join('; '));
+      return r.summary;
+    });
+  }
+  /** ดูตัวกรองเดิมต่อเมื่อเปลี่ยนชุดข้อมูล */
+  function replaceData(ds) {
+    var last = ds.dates.length - 1, toEnd = S.i1 === DS.dates.length - 1;
+    var i0 = ds.dates.indexOf(DS.dates[S.i0]), i1 = toEnd ? last : ds.dates.indexOf(DS.dates[S.i1]);
+    if (i1 < 0) i1 = last;
+    start(ds, false, Object.assign({}, S, { i0: i0 < 0 || i0 > i1 ? 0 : i0, i1: i1 }));
+  }
+  function upgrade() {
+    if (!window.MSAuth) return;
+    Promise.all([window.MSTabs || null, window.MSAuth.required()]).then(function (a) {
+      if (!a[1] && !(a[0] && a[0].member)) return null;
+      return memberData().then(function (ds) { isPrivate = true; if (DS) replaceData(ds); else start(ds, false); });
+    }).catch(function (e) { console.warn(e.message); });
+  }
   function load() {
     var embedded = document.getElementById('embedded-data');
     if (embedded) return start(JSON.parse(embedded.textContent), false);
-    fetch((CFG.dataUrl || 'data/public-summary.json') + '?t=' + Date.now(), { cache: 'no-store' })
-      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    publicData()
       .then(function (ds) {
         var v = C.validate(ds); if (!v.ok) throw new Error(v.errors.join('; '));
         try { localStorage.setItem('hc2570-last-good', JSON.stringify(ds)); } catch (e) { /* ปิด storage */ }
@@ -1524,21 +1560,20 @@
         try { c = JSON.parse(localStorage.getItem('hc2570-last-good') || 'null'); } catch (e) { c = null; }
         if (c) return start(c, true);
         $('content').innerHTML = '<div class="state-box err">ดึงข้อมูลไม่ได้ (' + esc(err.message) + ')</div>';
-      });
+      })
+      .then(upgrade);
   }
 
   /** ฐานข้อมูลกลางเผยแพร่ชุดใหม่ขณะเปิดหน้าอยู่: เปลี่ยนข้อมูลและเวลาเอง โดยคงตัวกรองเดิม */
   function watch() {
     if (document.hidden || !DS || document.getElementById('embedded-data')) return;
-    fetch((CFG.dataUrl || 'data/public-summary.json') + '?t=' + Date.now(), { cache: 'no-store' })
-      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    publicData()
       .then(function (ds) {
-        if ((ds.batch_id === DS.batch_id && ds.published_at === DS.published_at) || !C.validate(ds).ok) return;
+        if (ds.batch_id === DS.batch_id && ds.published_at === DS.published_at) return;
+        if (isPrivate) return memberData().then(replaceData);
+        if (!C.validate(ds).ok) return;
         try { localStorage.setItem('hc2570-last-good', JSON.stringify(ds)); } catch (e) { /* ปิด storage */ }
-        var last = ds.dates.length - 1, toEnd = S.i1 === DS.dates.length - 1;
-        var i0 = ds.dates.indexOf(DS.dates[S.i0]), i1 = toEnd ? last : ds.dates.indexOf(DS.dates[S.i1]);
-        if (i1 < 0) i1 = last;
-        start(ds, false, Object.assign({}, S, { i0: i0 < 0 || i0 > i1 ? 0 : i0, i1: i1 }));
+        replaceData(ds);
       })
       .catch(function () { /* อ่านไม่ได้: คงชุดเดิมไว้ รอบหน้าลองใหม่ */ });
   }
