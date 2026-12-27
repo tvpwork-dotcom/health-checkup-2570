@@ -188,6 +188,21 @@ test('ปิดทีละแท็บ: ต้องมีสิทธิ์ �
   assert.deepStrictEqual(JSON.parse(state.github).hidden_tabs, []);
 });
 
+test('เผยแพร่แล้วเก็บชุดเต็มใน PRIVATE_DATA และคัดลอกชุดปัจจุบันได้เฉพาะผู้ดูแล', () => {
+  const { ctx, state, sheets } = env();
+  Object.assign(state.props, { GITHUB_TOKEN: 't', GITHUB_REPO: 'a/b' });
+  const read = () => sheets.PRIVATE_DATA.data.slice(1).filter(r => r[0] === 'summary').map(r => r[2]).join('');
+  const r = ctx.apiImport(rawText);
+  assert.ok(ctx.apiPublish(r.batch_id, false).ok);
+  assert.strictEqual(read(), state.github);
+  ctx.UrlFetchApp.fetch = () => ({ getResponseCode: () => 200, getContentText: () => '{"batch_id":"B9","x":"' + 'ก'.repeat(100000) + '"}' });
+  state.user = 'x@test.local';
+  assert.throws(() => ctx.apiSyncPrivate());
+  state.user = 'owner@test.local';
+  assert.strictEqual(ctx.apiSyncPrivate().batch_id, 'B9');
+  assert.ok(sheets.PRIVATE_DATA.data.length === 4 && read().length > 100000);
+});
+
 test('สามสถานะรายแท็บ: สาธารณะ / ต้อง log in / ปิด แท็บหนึ่งอยู่ได้ลิสต์เดียว', () => {
   const { ctx, state } = env();
   Object.assign(state.props, { GITHUB_TOKEN: 't', GITHUB_REPO: 'a/b' });

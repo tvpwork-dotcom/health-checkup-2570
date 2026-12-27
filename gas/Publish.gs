@@ -37,6 +37,7 @@ function publish_(user, batchId, force) {
     list.forEach(function (x) { if (x.batch_id !== batchId && x.status === 'PUBLISHED') x.status = 'SUPERSEDED'; });
     writeBatches_(list);
     writeFacts_(ds, v);
+    try { savePrivate_('summary', json); } catch (e) { log_(batchId, user, 'PRIVATE_DATA', 'FAILED', e.message); }
     log_(batchId, user, rollback ? 'ROLLBACK' : 'PUBLISH', 'PUBLISHED', targets.join(', '));
     return { ok: true, message: 'เผยแพร่สำเร็จ: ' + targets.join(', ') };
   } finally { lock.releaseLock(); }
@@ -70,6 +71,18 @@ function writeFacts_(ds, v) {
   replaceRows_('SUMMARY_DISTRICT', HCCore.entities(ds).districts.map(function (d) {
     return [d.district, d.units, d.unitsInSource, d.total, d.cancelled, net(d.total, d.cancelled), id];
   }));
+}
+/** คัดลอกชุดที่เผยแพร่อยู่ลง PRIVATE_DATA (ใช้ครั้งแรก ก่อนมีการเผยแพร่รอบใหม่) */
+function apiSyncPrivate() {
+  requireAdmin_();
+  var url = 'https://api.github.com/repos/' + prop_('GITHUB_REPO') + '/contents/' + (prop_('GITHUB_PATH') || 'docs/data/public-summary.json') +
+    '?ref=' + encodeURIComponent(prop_('GITHUB_BRANCH') || 'main');
+  var res = UrlFetchApp.fetch(url, { headers: { Authorization: 'Bearer ' + prop_('GITHUB_TOKEN'), Accept: 'application/vnd.github.raw+json' }, muteHttpExceptions: true });
+  if (res.getResponseCode() !== 200) throw new Error('อ่านชุดข้อมูลจาก GitHub ไม่สำเร็จ (' + res.getResponseCode() + ')');
+  var text = res.getContentText(), id = JSON.parse(text).batch_id;
+  savePrivate_('summary', text);
+  Logger.log('PRIVATE_DATA ' + id + ' ' + text.length + ' ตัวอักษร · spreadsheet ' + ss_().getId());
+  return { batch_id: id, chars: text.length, spreadsheet: ss_().getId() };
 }
 function githubPut_(json, message, path) {
   var url = 'https://api.github.com/repos/' + prop_('GITHUB_REPO') + '/contents/' + (path || prop_('GITHUB_PATH') || 'docs/data/public-summary.json');

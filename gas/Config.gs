@@ -18,6 +18,7 @@ var HEADERS = {
   FACT_AGE_GROUP: ['record_id', 'hcode', 'organization_name', 'age_group', 'registration', 'cancellation', 'snapshot_id'],
   FACT_GENDER: ['record_id', 'hcode', 'organization_name', 'gender', 'registration', 'cancellation', 'snapshot_id'],
   SUMMARY_PROVINCE: ['province_name', 'gross_registration', 'cancellation', 'net_registration', 'snapshot_id'],
+  PRIVATE_DATA: ['name', 'seq', 'text'],
   SUMMARY_DISTRICT: ['district_name', 'facilities', 'facilities_in_source', 'gross_registration', 'cancellation', 'net_registration', 'snapshot_id'],
   DATA_VALIDATION: ['batch_id', 'check_name', 'expected', 'got', 'difference', 'result'],
   DATA_DICTIONARY: ['field', 'meaning'],

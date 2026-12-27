@@ -35,6 +35,15 @@ function loadChunks_(name, batchId) {
   if (!r.length || r.length !== Number(r[0][2])) throw new Error('ชุดข้อมูล ' + batchId + ' ไม่ครบหรือไม่พบ');
   return r.map(function (x) { return x[3]; }).join('');
 }
+/** ชุดข้อมูลเต็มในชีตส่วนตัว (ห้ามแชร์สาธารณะ) ให้ระบบสมาชิกอ่านส่งเฉพาะผู้ที่ log in */
+function savePrivate_(name, text) {
+  var ss = ss_();
+  if (!ss.getSheetByName('PRIVATE_DATA')) ss.insertSheet('PRIVATE_DATA');
+  var keep = rows_('PRIVATE_DATA').filter(function (r) { return r[0] && String(r[0]) !== name; });
+  var parts = [];
+  for (var i = 0; i < text.length; i += CHUNK) parts.push([name, parts.length + 1, text.substring(i, i + CHUNK)]);
+  replaceRows_('PRIVATE_DATA', keep.concat(parts));
+}
 function saveMaster_(list) {
   var at = nowIso_();
   replaceRows_('MASTER_FACILITY', list.map(function (m) { return [m.code, m.name, m.type, m.district, m.note || '', at]; }));
