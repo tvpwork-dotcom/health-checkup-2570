@@ -102,18 +102,17 @@
 .ig-age.top{background:linear-gradient(135deg,#fff 10%,var(--a2));border-color:var(--a);box-shadow:0 0 0 2px var(--a),0 8px 18px rgba(30,58,138,.14)}
 .ig-age.top>i{background:var(--a);color:#fff}.ig-age.top .ig-bar>span{background:linear-gradient(90deg,var(--a),var(--a3))}
 
-/* ===== โทนพาสเทล ===== */
-.ig-head{background:linear-gradient(135deg,#DBEAFE,#EDE9FE 50%,#CCFBF1);color:#1E3A8A;border:1px solid #C7D2FE}
-.ig-head h2{color:#1E3A8A}.ig-head h2 em{color:#BE185D}.ig-date{border:1px solid #C7D2FE}
-.ig-cum{background:linear-gradient(135deg,#DBEAFE,#E0E7FF);border-color:#BFDBFE}
-.ig-cum>i,.ig-cum h4,.ig-cum .ig-num b,.ig-cum small,.ig-export .ig-cum .ig-note,.ig-cum .ig-note{color:#1E3A8A}
-.ig-day{background:linear-gradient(135deg,#FFEDD5,#FEF3C7);border-color:#FED7AA}
-.ig-day>i,.ig-day h4,.ig-day .ig-num b,.ig-day small,.ig-day .ig-note,.ig-export .ig-day .ig-note{color:#9A3412}
-.ig-sex{border-top-color:#A996F0}.ig-type{border-top-color:#5CC8BA}
-.ig-age{border-left-color:var(--a3)}.ig-age>i,.ig-age.top>i{background:var(--a2);color:var(--a)}
-.ig-age .ig-bar>span,.ig-age.top .ig-bar>span{background:var(--a3)}
-.ig-age.top{border-color:var(--a3);box-shadow:0 0 0 2px var(--a3),0 6px 14px rgba(15,23,42,.08)}
-.ig-table thead th{background:#CCFBF1;color:#115E59}.ig-table tbody th i{color:#0F766E}
-.ig.by-type .ig-table thead th:nth-child(4),.ig.by-type .ig-table thead th:nth-child(7){background:#DBEAFE;color:#1E40AF}
-.ig.by-type .ig-table thead th:nth-child(5),.ig.by-type .ig-table thead th:nth-child(8){background:#DCFCE7;color:#166534}
-.ig-table tfoot th,.ig-table tfoot td{background:#FDE68A;color:#422006}
+/* ===== การ์ดสีสด แยกกันชัด ===== */
+.ig-cum{background:linear-gradient(135deg,#1D4ED8,#3B82F6)}
+.ig-day{background:linear-gradient(135deg,#C2410C,#F97316)}
+.ig-sex{background:linear-gradient(135deg,#6D28D9,#8B5CF6);border:0}
+.ig-type{background:linear-gradient(135deg,#047857,#10B981);border:0}
+.ig-type~.ig-type{background:linear-gradient(135deg,#BE185D,#EC4899)}
+.ig .ig-sex h4,.ig .ig-type h4,.ig .ig-sex .ig-pair i,.ig .ig-sex .ig-pair span,.ig .ig-sex .ig-pair b,.ig .ig-sex small,.ig .ig-sex .ig-note,.ig .ig-type .ig-pair i,.ig .ig-type .ig-pair span,.ig .ig-type .ig-pair b,.ig .ig-type small,.ig-export .ig-sex .ig-note{color:#fff}
+.ig .ig-age,.ig .ig-age.top{background:linear-gradient(135deg,var(--a),var(--a3));border:0;box-shadow:0 8px 18px rgba(15,23,42,.14)}
+.ig .ig-age.top{box-shadow:0 0 0 3px #FACC15,0 8px 18px rgba(15,23,42,.18)}
+.ig .ig-age p,.ig .ig-age p small{color:#fff}
+.ig .ig-age>i,.ig .ig-age.top>i{background:#fff;color:var(--a)}
+.ig .ig-age .ig-bar{background:rgba(255,255,255,.35)}.ig .ig-age .ig-bar>span,.ig .ig-age.top .ig-bar>span{background:#fff}
+.ig .ig-age:nth-child(1){--a:#1D4ED8;--a3:#3B82F6}.ig .ig-age:nth-child(2){--a:#0E7490;--a3:#0891B2}.ig .ig-age:nth-child(3){--a:#047857;--a3:#059669}
+.ig .ig-age:nth-child(4){--a:#A16207;--a3:#CA8A04}.ig .ig-age:nth-child(5){--a:#C2410C;--a3:#EA580C}.ig .ig-age:nth-child(6){--a:#6D28D9;--a3:#8B5CF6}.ig .ig-age:nth-child(7){--a:#BE185D;--a3:#EC4899}

@@ -4,9 +4,9 @@
 (function () {
   'use strict';
   var C = window.HCCore, CFG = window.DASHBOARD_CONFIG || {};
-  var COLORS = { region: '#F28FB8', otherProvince: '#F7B6D0', province: '#5CC8BA', district: '#A996F0', unit: '#7BA7F7', type: '#F6C667', base: '#3A9E7A' };
-  var AGE_COLORS = ['#7BA7F7', '#5CC8BA', '#74CE9E', '#F6C667', '#F7A072', '#A996F0', '#F28FB8'];
-  var PALETTE = ['#7BA7F7', '#5CC8BA', '#A996F0', '#F28FB8', '#F7A072', '#74CE9E', '#76C7EE', '#F6C667'];
+  var COLORS = { region: '#E11D74', otherProvince: '#F472B6', province: '#06B6D4', district: '#8B5CF6', unit: '#2563EB', type: '#EAB308', base: '#0F6A45' };
+  var AGE_COLORS = ['#2563EB', '#06B6D4', '#10B981', '#EAB308', '#F97316', '#8B5CF6', '#E11D74'];
+  var PALETTE = ['#2563EB', '#06B6D4', '#8B5CF6', '#E11D74', '#F97316', '#10B981', '#6366F1', '#EAB308'];
   var LEVELS = { region: 'เขตสุขภาพ', otherProvince: 'จังหวัดในเขต', province: 'จังหวัด', district: 'อำเภอ', type: 'ประเภท', unit: 'หน่วยบริการ' };
   var TABS = [
     { id: 'province', name: 'ภาพรวมจังหวัด', icon: 'fa-chart-pie', note: 'สรุปเป็นภาพ', tabs: [['exec', 'ภาพรวมจังหวัด', 'fa-chart-pie'], ['agex', 'ภาพรวมกลุ่มอายุจังหวัด', 'fa-people-group'], ['agetype', 'ภาพรวมกลุ่มอายุแยกประเภทหน่วยบริการ', 'fa-hospital']] },
@@ -292,13 +292,28 @@
       '<div class="' + (h > 640 ? 'scroll-y' : '') + '"><div class="chart-box" style="height:' + h + 'px"><canvas id="' + id + '" role="img" aria-label="กราฟ"></canvas></div></div><!--data:' + id + '-->';
   }
   var cfgs = {};
+  /** สีประจำหน่วยงาน (ผูกกับชื่อ ไม่ตามอันดับ) สำหรับกราฟแท่งชุดเดียว */
+  var VIVID = ['#2563EB', '#F97316', '#10B981', '#E11D74', '#8B5CF6', '#06B6D4', '#EAB308', '#EF4444', '#6366F1', '#65A30D', '#C026D3', '#0D9488'];
+  function entityColor(label) {
+    var name = String(label).replace(/^\d+\.\s*/, '').replace(/\s*\(.*\)$/, '').replace(/^อำเภอ/, '');
+    var i = C.DISTRICTS.indexOf(name);
+    if (i < 0) { i = 0; for (var k = 0; k < name.length; k++) i = (i * 31 + name.charCodeAt(k)) >>> 0; }
+    return VIVID[i % VIVID.length];
+  }
+  /** ใช้เมื่อทุกแท่งสีเดียวกัน (ไม่ใช่สีที่สื่อความหมาย เช่น ยกเลิก) */
+  function entityColors(cfg, d) {
+    var bars = cfg.datasets.filter(function (x) { return !x.line; });
+    if (cfg.type || cfg.stacked || bars.length !== 1 || /ยกเลิก/.test(d.label)) return null;
+    var seen = (d.colors || []).filter(function (c, i, a) { return c !== COLORS.base && a.indexOf(c) === i; });
+    return seen.length > 1 ? null : cfg.labels.map(entityColor);
+  }
   /** แท่งไล่เฉดจากสีเต็ม (ปลายแท่ง) ไปโปร่งลง (ฐาน) */
   function shade(color, horizontal) {
     return function (c) {
       var area = c.chart.chartArea, col = Array.isArray(color) ? color[c.dataIndex] : color;
       if (!area) return col;
       var g = horizontal ? c.chart.ctx.createLinearGradient(area.right, 0, area.left, 0) : c.chart.ctx.createLinearGradient(0, area.top, 0, area.bottom);
-      g.addColorStop(0, col); g.addColorStop(1, col + 'BF');
+      g.addColorStop(0, col); g.addColorStop(1, col + 'D9');
       return g;
     };
   }
@@ -318,7 +333,7 @@
     var round = cfg.type === 'doughnut', line = cfg.type === 'line';
     var many = line && (cfg.labels.length > 16 || cfg.datasets.length > 2);
     var sets = cfg.datasets.map(function (d, i) {
-      var color = d.colors || d.color || PALETTE[i % PALETTE.length];
+      var color = (!d.line && entityColors(cfg, d)) || d.colors || d.color || PALETTE[i % PALETTE.length];
       var o = { label: d.label, data: d.data, backgroundColor: cfg.fill && !d.colors ? color + '33' : color, borderColor: round ? '#fff' : color, borderRadius: line || round ? 0 : cfg.stacked ? 4 : 8, maxBarThickness: 46 };
       if (!line && !round && !d.line) { o.backgroundColor = shade(color, !!cfg.horizontal); o.borderColor = color; o.hoverBackgroundColor = color; }
       if (round) { o.borderWidth = 3; o.hoverOffset = 8; }
@@ -349,7 +364,7 @@
             return items;
           } } },
           tooltip: { callbacks: { label: function (c) { return (round ? c.label : c.dataset.label) + ': ' + fmt(c.raw); } } },
-          datalabels: cfg.stacked || round ? { color: '#0F172A', font: { size: 10, weight: '700' }, display: function (c) { var v = c.dataset.data[c.dataIndex]; var tot = c.dataset.data.reduce(function (a, b) { return a + (b || 0); }, 0); if (v === null || v <= 0) return false; if (cfg.pctStack) return v >= 7; if (round) return v / tot > 0.03; var s = c.chart.scales[cfg.horizontal ? 'x' : 'y']; return Math.abs(s.getPixelForValue(v) - s.getPixelForValue(0)) >= (cfg.horizontal ? 30 : 14); }, formatter: function (v) { return fmt(v); } }
+          datalabels: cfg.stacked || round ? { color: '#fff', font: { size: 10, weight: '700' }, display: function (c) { var v = c.dataset.data[c.dataIndex]; var tot = c.dataset.data.reduce(function (a, b) { return a + (b || 0); }, 0); if (v === null || v <= 0) return false; if (cfg.pctStack) return v >= 7; if (round) return v / tot > 0.03; var s = c.chart.scales[cfg.horizontal ? 'x' : 'y']; return Math.abs(s.getPixelForValue(v) - s.getPixelForValue(0)) >= (cfg.horizontal ? 30 : 14); }, formatter: function (v) { return fmt(v); } }
             : { anchor: 'end', align: line ? 'top' : 'end', offset: 1, clamp: true, color: '#1E293B', font: { size: line ? 10 : 11, weight: '800' }, display: function (c) { var v = c.dataset.data[c.dataIndex]; if (v === null) return false; return many ? 'auto' : true; }, formatter: function (v) { return fmt(v); } }
         }
       }
@@ -510,9 +525,9 @@
       .concat(list.map(function (x) { return ['อำเภอ' + x.d.district, x.m.total, x.m.active, x.m.cancelled, x.m.cancelRate, diffPct(x.m.total, a.province.total), diffPct(x.m.total, a.region.total)]; }));
     return card('blue', 'col-12', 'เทียบค่าเฉลี่ยต่ออำเภอ: เขต 1 · จังหวัด · รายอำเภอ', 'ค่าเฉลี่ย = ยอดของพื้นที่ ÷ จำนวนอำเภอ · ' + rangeText(),
       chart('cAvg', { labels: list.map(function (x) { return x.d.district; }), datasets: [
-        { label: C.STATUS_LABEL.total, data: list.map(function (x) { return x.m.total; }), color: '#7BA7F7' },
-        { label: 'เฉลี่ยต่ออำเภอ จังหวัด', data: flat(a.province.total), color: '#F7A072', line: true },
-        { label: 'เฉลี่ยต่ออำเภอ เขต 1', data: flat(a.region.total), color: '#A996F0', line: true }], decimals: false }) +
+        { label: C.STATUS_LABEL.total, data: list.map(function (x) { return x.m.total; }), color: '#3B82F6' },
+        { label: 'เฉลี่ยต่ออำเภอ จังหวัด', data: flat(a.province.total), color: '#F97316', line: true },
+        { label: 'เฉลี่ยต่ออำเภอ เขต 1', data: flat(a.region.total), color: '#8B5CF6', line: true }], decimals: false }) +
       table('tAvg', 'เทียบค่าเฉลี่ยต่ออำเภอ', [T('พื้นที่'), N(C.STATUS_LABEL.total, avgNum), N(C.STATUS_LABEL.active, avgNum), N(C.STATUS_LABEL.cancelled, avgNum), N('% ยกเลิก', p1), T('เทียบเฉลี่ยจังหวัด'), T('เทียบเฉลี่ยเขต 1')], rows));
   }
 
@@ -548,7 +563,7 @@
     h += card('teal', 'col-6', 'แนวโน้มรายวัน' + (DS.partial_date ? ' (วันสุดท้าย ' + atTime() + ')' : ''), '', chart('cTrend', { type: 'line', labels: sr.map(function (x) { return x.label; }), datasets: [{ label: sc.name, data: sr.map(function (x) { return x.v; }), color: COLORS.province }], fill: true }));
     if (isFull() && sc.age) {
       h += card('orange', 'col-6', 'ช่วงอายุ', '', chart('cAge', { labels: C.AGES, datasets: [{ label: 'คน', data: ageValues(sc), colors: AGE_COLORS }] }));
-      h += card('pink', 'col-6', 'เพศ', '', chart('cSex', { type: 'doughnut', labels: ['ชาย', 'หญิง', 'ไม่ระบุ'], datasets: [{ label: 'เพศ', data: genderValues(sc), colors: ['#7BA7F7', '#F28FB8', '#B8C2D1'] }] }));
+      h += card('pink', 'col-6', 'เพศ', '', chart('cSex', { type: 'doughnut', labels: ['ชาย', 'หญิง', 'ไม่ระบุ'], datasets: [{ label: 'เพศ', data: genderValues(sc), colors: ['#3B82F6', '#EC4899', '#94A3B8'] }] }));
     }
     h += card('green', 'col-12', 'ลงทะเบียนจริงเทียบยกเลิก รายอำเภอ', '', chart('cStat', statusChart(E.districts)));
     h += '</div>';
@@ -567,8 +582,8 @@
     var l = list.filter(function (e) { return e.in_source; });
     var ms = l.map(M);
     return { stacked: true, horizontal: horizontal, sortBy: 0, labels: l.map(function (e) { return e.district || e.name; }), datasets: [
-      { label: 'ลงทะเบียนจริง', data: ms.map(function (m) { return m.active; }), color: '#74CE9E' },
-      { label: 'ยกเลิก', data: ms.map(function (m) { return m.cancelled; }), color: '#F28B8B' }] };
+      { label: 'ลงทะเบียนจริง', data: ms.map(function (m) { return m.active; }), color: '#10B981' },
+      { label: 'ยกเลิก', data: ms.map(function (m) { return m.cancelled; }), color: '#EF4444' }] };
   }
 
   // ------------------------------------------------------------ ตารางเปรียบเทียบมาตรฐาน
@@ -758,9 +773,9 @@
       h += card('green', 'col-12', 'แนวโน้ม: ' + u.name, '', chart('cF2', { type: 'line', labels: sr.map(function (x) { return x.label; }), datasets: [{ label: u.name, data: sr.map(function (x) { return x.v; }), color: COLORS.unit }] }));
       if (isFull() && u.age) {
         h += card('orange', 'col-4', 'ช่วงอายุ', '', chart('cF3', { horizontal: true, labels: C.AGES, datasets: [{ label: 'คน', data: ageValues(u), colors: AGE_COLORS }] }));
-        h += card('pink', 'col-4', 'เพศ', '', chart('cF4', { type: 'doughnut', labels: ['ชาย', 'หญิง', 'ไม่ระบุ'], datasets: [{ label: 'เพศ', data: genderValues(u), colors: ['#7BA7F7', '#F28FB8', '#B8C2D1'] }] }));
+        h += card('pink', 'col-4', 'เพศ', '', chart('cF4', { type: 'doughnut', labels: ['ชาย', 'หญิง', 'ไม่ระบุ'], datasets: [{ label: 'เพศ', data: genderValues(u), colors: ['#3B82F6', '#EC4899', '#94A3B8'] }] }));
       }
-      h += card('purple', 'col-4', 'สถานะการลงทะเบียน', '', chart('cF5', { labels: ['จริง', 'ยกเลิก'], datasets: [{ label: 'คน', data: [m.active, m.cancelled], colors: ['#74CE9E', '#F28B8B'] }] }));
+      h += card('purple', 'col-4', 'สถานะการลงทะเบียน', '', chart('cF5', { labels: ['จริง', 'ยกเลิก'], datasets: [{ label: 'คน', data: [m.active, m.cancelled], colors: ['#10B981', '#EF4444'] }] }));
     }
     var dist = C.aggregate('x', 'district', 'อ.' + name, members);
     return h + '</div>' + analysis([pTotal(dist), pUnits(members), pAge(dist), pTrend(dist)], COUNT_NOTE);
@@ -814,8 +829,8 @@
       });
     });
     var h = title('06', 'เปรียบเทียบประเภทหน่วยบริการ') + '<div class="main-grid">';
-    h += card('orange', 'col-6', 'ยอดรวมตามประเภท', '', chart('cTy1', { labels: types.map(function (t) { return t.name; }), datasets: [{ label: measureText(), data: types.map(V), colors: ['#7BA7F7', '#5CC8BA', '#F6C667'] }] }));
-    h += card('purple', 'col-6', 'เฉลี่ยต่อหน่วยบริการ', '', chart('cTy2', { decimals: true, labels: types.map(function (t) { return t.name; }), datasets: [{ label: 'คน/หน่วย', data: rows.map(function (r) { return r[4]; }), colors: ['#7BA7F7', '#5CC8BA', '#F6C667'] }] }));
+    h += card('orange', 'col-6', 'ยอดรวมตามประเภท', '', chart('cTy1', { labels: types.map(function (t) { return t.name; }), datasets: [{ label: measureText(), data: types.map(V), colors: ['#3B82F6', '#14B8A6', '#F59E0B'] }] }));
+    h += card('purple', 'col-6', 'เฉลี่ยต่อหน่วยบริการ', '', chart('cTy2', { decimals: true, labels: types.map(function (t) { return t.name; }), datasets: [{ label: 'คน/หน่วย', data: rows.map(function (r) { return r[4]; }), colors: ['#3B82F6', '#14B8A6', '#F59E0B'] }] }));
     h += card('blue', 'col-12', 'ประเภทแยกตามอำเภอ', '', chart('cTy3', { stacked: true, labels: E.districts.map(function (d) { return d.district; }), datasets: types.map(function (t) { return { label: t.name, data: E.districts.map(function (d) { return V(C.aggregate('x', 'type', t.name, units.filter(function (u) { return u.type === t.name && u.district === d.district; }))); }) }; }) }));
     h += card('teal', 'col-12', 'ตารางสรุปประเภท', '', table('tType', 'ประเภทหน่วยบริการ', [T('ประเภท'), N('จำนวนหน่วย'), N('มีลงทะเบียน'), N('ยอดรวม'), N('เฉลี่ย/หน่วย', n1), N('% ต่อจังหวัด', p1), N('ก่อนหักยกเลิก'), N('จริง'), N('ยกเลิก'), N('% ยกเลิก', p1)], rows) +
       table('tTypeD', 'ประเภทในแต่ละอำเภอ', [T('อำเภอ'), T('ประเภท'), N('จำนวนหน่วย'), N('ยอด'), N('% ต่ออำเภอ', p1), N('ก่อนหักยกเลิก'), N('จริง'), N('ยกเลิก')], byD));
@@ -1024,8 +1039,8 @@
     var list = levelSet(), sc = scopeEntity(), sv = genderValues(sc), st = C.sum(sv);
     var rows = list.map(function (e) { var v = genderValues(e), t = C.sum(v); return [e.name, v[0], C.pct(v[0], t), v[1], C.pct(v[1], t), v[2], v[1] - v[0], t]; });
     var h = title('09', 'วิเคราะห์เพศ') + '<div class="main-grid">';
-    h += card('pink', 'col-4', 'สัดส่วนเพศ: ' + sc.name, '', chart('cG1', { type: 'doughnut', labels: ['ชาย', 'หญิง', 'ไม่ระบุ'], datasets: [{ label: 'เพศ', data: sv, colors: ['#7BA7F7', '#F28FB8', '#B8C2D1'] }] }));
-    h += card('blue', 'col-8', 'เปรียบเทียบเพศตามหน่วยงาน', '', chart('cG2', { labels: list.map(function (e) { return e.district || e.name; }), datasets: [0, 1, 2].map(function (i) { return { label: ['ชาย', 'หญิง', 'ไม่ระบุ'][i], color: ['#7BA7F7', '#F28FB8', '#B8C2D1'][i], data: list.map(function (e) { return genderValues(e)[i]; }) }; }) }));
+    h += card('pink', 'col-4', 'สัดส่วนเพศ: ' + sc.name, '', chart('cG1', { type: 'doughnut', labels: ['ชาย', 'หญิง', 'ไม่ระบุ'], datasets: [{ label: 'เพศ', data: sv, colors: ['#3B82F6', '#EC4899', '#94A3B8'] }] }));
+    h += card('blue', 'col-8', 'เปรียบเทียบเพศตามหน่วยงาน', '', chart('cG2', { labels: list.map(function (e) { return e.district || e.name; }), datasets: [0, 1, 2].map(function (i) { return { label: ['ชาย', 'หญิง', 'ไม่ระบุ'][i], color: ['#3B82F6', '#EC4899', '#94A3B8'][i], data: list.map(function (e) { return genderValues(e)[i]; }) }; }) }));
     h += card('teal', 'col-12', 'ตารางเพศและการตรวจยอดรวม', '', table('tSex', 'เพศ', [T('หน่วยงาน'), N('ชาย'), N('ชาย %', p1), N('หญิง'), N('หญิง %', p1), N('ไม่ระบุ'), N('หญิง − ชาย', sg), N('รวม')], rows));
     return h + '</div>' + analysis(['ผลงานรวม: ' + sc.name + ' หญิง ' + n0(sv[1]) + ' คน (' + p1(C.pct(sv[1], st)) + ') ชาย ' + n0(sv[0]) + ' คน (' + p1(C.pct(sv[0], st)) + ')' + (sv[2] ? ' ไม่ระบุ ' + n0(sv[2]) + ' คน' : '')]);
   }
@@ -1035,8 +1050,8 @@
     var byRate = C.rank(units, function (u) { return M(u).cancelRate; }).slice(0, 10), byNum = C.rank(units, function (u) { return M(u).cancelled; }).slice(0, 10);
     var h = title('10', 'สถานะการลงทะเบียน') + '<div class="main-grid">';
     h += card('green', 'col-12', 'ลงทะเบียนจริงและยกเลิก', '', chart('cS1', statusChart(list, true)));
-    h += card('orange', 'col-6', 'หน่วยบริการยกเลิกมากที่สุด (จำนวน)', '', chart('cS2', { horizontal: true, labels: byNum.map(function (r) { return r.e.name; }), datasets: [{ label: 'ยกเลิก', data: byNum.map(function (r) { return r.v; }), color: '#F28B8B' }] }));
-    h += card('pink', 'col-6', 'หน่วยบริการร้อยละยกเลิกสูงสุด', 'ควรดูคู่กับจำนวนลงทะเบียน หน่วยที่ยอดน้อยร้อยละเปลี่ยนแรง', chart('cS3', { horizontal: true, unit: '%', labels: byRate.map(function (r) { return r.e.name + ' (n=' + n0(M(r.e).total) + ')'; }), datasets: [{ label: '% ยกเลิก', data: byRate.map(function (r) { return r.v; }), color: '#F7A072' }] }));
+    h += card('orange', 'col-6', 'หน่วยบริการยกเลิกมากที่สุด (จำนวน)', '', chart('cS2', { horizontal: true, labels: byNum.map(function (r) { return r.e.name; }), datasets: [{ label: 'ยกเลิก', data: byNum.map(function (r) { return r.v; }), color: '#EF4444' }] }));
+    h += card('pink', 'col-6', 'หน่วยบริการร้อยละยกเลิกสูงสุด', 'ควรดูคู่กับจำนวนลงทะเบียน หน่วยที่ยอดน้อยร้อยละเปลี่ยนแรง', chart('cS3', { horizontal: true, unit: '%', labels: byRate.map(function (r) { return r.e.name + ' (n=' + n0(M(r.e).total) + ')'; }), datasets: [{ label: '% ยกเลิก', data: byRate.map(function (r) { return r.v; }), color: '#F97316' }] }));
     h += card('blue', 'col-12', 'ตารางสถานะทุกระดับ', '', table('tStatus', 'สถานะการลงทะเบียน', [T('หน่วยงาน'), T('ระดับ'), N('ก่อนหักยกเลิก'), N('จริง'), N('ยกเลิก'), N('% ยกเลิก', p1)], list.map(function (e) { var m = M(e); return [e.name, LEVELS[e.level], m.total, m.active, m.cancelled, m.cancelRate]; })));
     var sc = M(scopeEntity());
     return h + '</div>' + analysis([pTotal(scopeEntity()), byNum.length ? 'หน่วยบริการ: ยกเลิกมากที่สุด ' + byNum[0].e.name + ' ' + n0(byNum[0].v) + ' คน' : '']);
@@ -1100,7 +1115,7 @@
       mini('หน่วยบริการ 5 อันดับแรก', 'oU', { horizontal: true, labels: u.map(function (r) { return r.e.name.replace('โรงพยาบาลส่งเสริมสุขภาพตำบล', 'รพ.สต.'); }), datasets: [{ label: 'คน', data: u.map(function (r) { return r.v; }), color: COLORS.unit }] }) +
       mini('แนวโน้มรายวัน', 'oT', { type: 'line', labels: sr.map(function (x) { return x.label; }), datasets: [{ label: 'คน', data: sr.map(function (x) { return x.v; }), color: COLORS.province }] }) +
       (isFull() && sc.age ? mini('กลุ่มอายุ', 'oA', { labels: C.AGES, datasets: [{ label: 'คน', data: ageValues(sc), colors: AGE_COLORS }] }) : '<div class="op-card"><h4>กลุ่มอายุ</h4>ไม่มีข้อมูลแยกตามช่วงวันที่บางส่วน</div>') +
-      mini('จริงเทียบยกเลิก', 'oS', { labels: ['จริง', 'ยกเลิก'], datasets: [{ label: 'คน', data: [m.active, m.cancelled], colors: ['#74CE9E', '#F28B8B'] }] }) +
+      mini('จริงเทียบยกเลิก', 'oS', { labels: ['จริง', 'ยกเลิก'], datasets: [{ label: 'คน', data: [m.active, m.cancelled], colors: ['#10B981', '#EF4444'] }] }) +
       '<div class="op-card"><h4>ประเด็นสำคัญ</h4><ul>' + txt.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></div></div>' +
       '<div class="op-f">' + footLines().map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</div></div></div>';
     return h;
