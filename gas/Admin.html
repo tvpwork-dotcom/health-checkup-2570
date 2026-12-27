@@ -13,8 +13,16 @@ th,td{border-bottom:1px solid #EEF2F7;padding:5px 8px;text-align:left}.scroll{ma
 #sites{display:flex;flex-wrap:wrap;gap:12px}.site{flex:1 1 320px;border:1px solid #E2E8F0;border-radius:12px;padding:12px}.site h3{margin:0 0 8px;font-size:.98rem}
 .badge{display:inline-block;margin-left:8px;padding:1px 10px;border-radius:99px;font-size:.8rem;background:#DCFCE7;color:#166534}.badge.off{background:#FFEDD5;color:#9A3412}
 .login{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding-top:10px;border-top:1px dashed #E2E8F0}.login .badge{margin:0}.site button.lg{background:#475569}
-#tabSites label select{width:auto;margin-left:6px;padding:3px 6px}
-#pages{display:flex;gap:6px;margin-top:12px;border-bottom:2px solid #E2E8F0}#pages button{background:#fff;color:#475569;border:1px solid #E2E8F0;border-bottom:0;border-radius:10px 10px 0 0;font-weight:700;padding:9px 18px}#pages button.on{background:#2563EB;color:#fff;border-color:#2563EB}#tabSites{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start}.tabcard{flex:1 1 320px;border:1px solid #E2E8F0;border-radius:12px;padding:12px}.tabcard h3{margin:0 0 8px;font-size:.98rem}.tabs label{display:block;padding:3px 0;font-size:.9rem}.tabs label.sub{padding-left:20px;color:#475569}.tabs button{margin-top:10px}
+#pages{display:flex;gap:6px;margin-top:12px;border-bottom:2px solid #E2E8F0}#pages button{background:#fff;color:#475569;border:1px solid #E2E8F0;border-bottom:0;border-radius:10px 10px 0 0;font-weight:700;padding:9px 18px}#pages button.on{background:#2563EB;color:#fff;border-color:#2563EB}#siteTabs{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}#siteTabs button{flex:1 1 230px;text-align:left;background:#fff;color:#1E293B;border:2px solid #E2E8F0;border-radius:12px;padding:10px 14px}#siteTabs button b{display:block;font-size:.95rem}#siteTabs button small{display:block;font-weight:600;color:#64748B}#siteTabs button.on{border-color:#2563EB;background:linear-gradient(135deg,#2563EB,#0F766E);color:#fff;box-shadow:0 4px 12px rgba(37,99,235,.28)}#siteTabs button.on small{color:#E0F2FE}
+.chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.chip{border-radius:99px;padding:3px 14px;font-weight:800;font-size:.85rem;color:#fff}.c-public{background:#047857}.c-login{background:#1D4ED8}.c-off{background:#C2410C}
+.bulk{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:.8rem;color:#64748B}.bulk button{background:#fff;color:#334155;border:1px solid #CBD5E1;padding:2px 10px;font-size:.78rem}.bulk button:hover{border-color:#2563EB;color:#1D4ED8}
+.panel-top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin-bottom:10px}
+.groups{columns:2 440px;column-gap:12px}.grp{break-inside:avoid;margin:0 0 12px;border:1px solid #E2E8F0;border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 1px 3px rgba(15,23,42,.07)}
+.grp header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;background:#F1F5F9;border:0;border-left:5px solid var(--g);border-radius:0;padding:8px 12px}.grp h4{margin:0;font-size:.92rem;color:#0F172A}
+.trow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 12px;border-top:1px solid #EEF2F7;font-size:.88rem}.trow.sub .tname{padding-left:16px;color:#475569}.trow.sub .tname:before{content:"└ ";color:#94A3B8}.trow.changed{background:#FEF9C3}.trow small{display:block;color:#C2410C;font-size:.74rem}
+.seg{display:inline-flex;flex:none;border:1px solid #CBD5E1;border-radius:99px;padding:2px;background:#fff}.seg label{position:relative;cursor:pointer}.seg input{position:absolute;opacity:0;width:1px;height:1px}.seg span{display:block;border-radius:99px;padding:2px 11px;font-size:.78rem;font-weight:700;color:#64748B;white-space:nowrap}.seg input:checked+span{color:#fff}.seg .o-public input:checked+span{background:#047857}.seg .o-login input:checked+span{background:#1D4ED8}.seg .o-off input:checked+span{background:#C2410C}.seg input:focus-visible+span{outline:2px solid #0F172A}
+.savebar{position:sticky;bottom:0;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:10px;background:#fff;border-top:2px solid #E2E8F0;padding:10px 0;margin-top:4px}.savebar span{margin-right:auto;font-weight:700;color:#475569}.savebar.dirty span{color:#B45309}.savebar button:disabled{opacity:.45;cursor:default}.savebar button.undo{background:#64748B}
+@media(max-width:560px){.groups{columns:1}.trow{flex-direction:column;align-items:flex-start;gap:4px}}
 .site textarea{width:100%;box-sizing:border-box;resize:vertical;margin-bottom:8px}.site button.close{background:#EA580C}.note{margin:8px 0 0;font-size:.82rem;color:#64748B}
 #links{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px;background:#fff;border:1px solid #E2E8F0;border-radius:12px;padding:12px 14px}
 #links b{margin-right:4px}#links a{font-weight:600;text-decoration:none;border-radius:8px;padding:7px 14px;background:linear-gradient(90deg,#3B82F6,#0EA5E9);color:#fff}#links a.members{background:#0F766E}
@@ -27,7 +35,7 @@ th,td{border-bottom:1px solid #EEF2F7;padding:5px 8px;text-align:left}.scroll{ma
 <a href="https://health-checkup-mrh70-v2.datamindsets.net/" target="_blank" rel="noopener">แม่สะเรียง Version2</a>
 <a class="members" href="https://script.google.com/macros/s/AKfycbxEAIAFJ9XjuKu3fIDbe6i9Sh7TzqvzLXOKr1HQSVKk_8MEy_irdsQaHIhoRBPHvXqugQ/exec" target="_blank" rel="noopener">หน้าสมาชิก (อนุมัติผู้ใช้)</a></nav>
 <div id="pages" role="tablist" aria-label="เมนูหลังบ้าน"><button type="button" role="tab" data-page="main" class="on" aria-selected="true">หน้าหลัก</button><button type="button" role="tab" data-page="tabs" aria-selected="false">ระบบ ปิด-เปิด tab</button></div>
-<div id="page-tabs" hidden><section><h2>ระบบ ปิด-เปิด tab</h2><p class="note">หน้าจังหวัดและแม่สะเรียง Version2 เลือกได้ สาธารณะ / ต้อง log in / ปิด · เว็บอื่น ติ๊ก = แสดง · เอาติ๊กออก = ซ่อนจากคนทั่วไป (ผู้ดูแลที่ล็อกอินยังเห็นครบ) แล้วกด "บันทึกแท็บ" ของเว็บนั้น เป็นการซ่อนที่หน้าจอ ไฟล์ข้อมูลสรุปที่เผยแพร่แล้วยังเปิดอ่านได้</p><div id="tabSites">กำลังโหลด…</div></section></div>
+<div id="page-tabs" hidden><section><h2>ระบบ ปิด-เปิด tab</h2><p class="note">เลือกเว็บ ตั้งค่าแต่ละแท็บ แล้วกด "บันทึก" · สาธารณะ = ทุกคนเห็น · ต้อง log in = เฉพาะสมาชิก · ปิด = ซ่อนจากคนทั่วไป (ผู้ดูแลยังเห็นครบ) · เป็นการกั้นที่หน้าจอ ไฟล์ข้อมูลสรุปที่เผยแพร่แล้วยังเปิดอ่านได้</p><div id="siteTabs" role="tablist" aria-label="เลือกเว็บ"></div><div id="tabSites">กำลังโหลด…</div></section></div>
 <div id="page-main">
 <section id="siteBox"><h2>เปิด/ปิดการเผยแพร่เว็บไซต์</h2><div id="sites">กำลังโหลด…</div>
 <p class="note">ปิดปรับปรุงและบังคับล็อกอินเป็นการกั้นที่หน้าจอ ไฟล์ข้อมูลสรุปที่เผยแพร่แล้วยังเปิดอ่านได้ ก่อนบังคับล็อกอินควรลองลงทะเบียนและเข้าสู่ระบบให้ผ่านก่อน</p></section>
@@ -61,26 +69,60 @@ var TM=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย
 function th(v){var s=String(v==null?'':v),time='';if(/^\d{4}-\d\d-\d\dT/.test(s)){var t=new Date(s).getTime();if(isFinite(t)){s=new Date(t+25200000).toISOString();time=' '+s.slice(11,16)+' น.'}}var m=s.match(/^(\d{4})-(\d\d)-(\d\d)/);return m?Number(m[3])+' '+TM[m[2]-1]+' '+(Number(m[1])+543)+time:s}
 function put(id,node){$(id).textContent='';$(id).appendChild(node)}
 var SITE_NAMES={province:'หน้าจังหวัดแม่ฮ่องสอน',maesariang:'หน้าอำเภอแม่สะเรียง','maesariang-v2':'หน้าอำเภอแม่สะเรียง Version2'};
-var TAB_LIST={},pending={};
-/* สวิตช์แท็บของหนึ่งเว็บ; ค่าที่ติ๊กค้างไว้ยังอยู่แม้การ์ดอื่นถูกบันทึกแล้ววาดใหม่ */
-function tabBox(k,s){var three=Array.isArray(s.login_tabs),saved=s.hidden_tabs||[],need=s.login_tabs||[],card=el('div'),h=el('h3',SITE_NAMES[k]),rows=[];card.className='tabcard tabs';card.dataset.site=k;
-  var mode=pending[k]||{};
-  var text=three?[saved.length?'ปิด '+saved.length:'',need.length?'ต้อง log in '+need.length:''].filter(Boolean).join(' · ')||'สาธารณะทุกแท็บ':(saved.length?'ปิดอยู่ '+saved.length+' รายการ':'เปิดทุกแท็บ');
-  h.appendChild(el('span',text)).className=saved.length||need.length?'badge off':'badge';card.appendChild(h);
-  if(three&&s.login_required)card.appendChild(el('p','ตอนนี้ตั้ง "บังคับล็อกอินทั้งเว็บ" อยู่ ทุกแท็บจึงต้อง log in ถ้าต้องการให้บางแท็บเป็นสาธารณะ ให้เลิกบังคับล็อกอินที่หน้าแรกก่อน')).className='note';
-  TAB_LIST[k].forEach(function(t){var id=t[0],l=el('label'),now=mode[id]||(saved.indexOf(id)>=0?'off':need.indexOf(id)>=0?'login':'public'),c;if(id.indexOf('/')>0)l.className='sub';
-    if(three){c=el('select');[['public','สาธารณะ'],['login','ต้อง log in'],['off','ปิด']].forEach(function(o){c.appendChild(new Option(o[1],o[0]))});c.value=now;c.dataset.tab=id;l.appendChild(el('span',t[1]+' '));l.appendChild(c)}
-    else{c=el('input');c.type='checkbox';c.value=id;c.checked=now!=='off';l.appendChild(c);l.appendChild(document.createTextNode(' '+t[1]))}
-    c.onchange=function(){pending[k]=pending[k]||{};pending[k][id]=three?c.value:(c.checked?'public':'off')};rows.push([id,c]);card.appendChild(l)});
-  var b=el('button','บันทึกแท็บ');b.onclick=function(){
-    var pick=function(v){return rows.filter(function(r){return three?r[1].value===v:v==='off'&&!r[1].checked}).map(function(r){return r[0]})};b.disabled=true;
+var TAB_LIST={},pending={},curSite='province',lastAll=null;
+var SHORT={province:'จังหวัดแม่ฮ่องสอน',maesariang:'แม่สะเรียง (Version1)','maesariang-v2':'แม่สะเรียง Version2'};
+var MODE={public:'สาธารณะ',login:'ต้อง log in',off:'ปิด'},COLORS=['#2563EB','#0D9488','#7C3AED','#DB2777','#EA580C','#CA8A04','#0891B2','#16A34A','#DC2626','#4F46E5'];
+/* หมวดของหน้าจังหวัด ตรงกับเมนูบนหน้าเว็บ */
+var PROVINCE_GROUPS=[['ภาพรวมจังหวัด',['exec','agex','agetype']],['ภาพรวมเขต1',['rexec']],['Monitor ผลการดำเนินงาน',['monitor','rmonitor']],['แนวโน้มและช่วงอายุ',['trend','age']],['พื้นที่และหน่วยบริการ',['district','facility','ranking','type']],['วิเคราะห์เชิงลึก',['gender','status','cross']],['รายงานและข้อมูล',['onepage','data','quality','exec2','region']],['ลิงก์ภายนอก',['population']]];
+/* จัดหมวด: แท็บหลักที่มีแท็บย่อย (a/b) เป็นหมวดของตัวเอง ที่เหลือจัดตามเมนู */
+function groupsOf(k){var list=TAB_LIST[k],by={},used={},out=[],single=[];list.forEach(function(t){by[t[0]]=t});
+  if(k==='province')PROVINCE_GROUPS.forEach(function(g){var rows=g[1].filter(function(id){return by[id]}).map(function(id){used[id]=1;return by[id]});if(rows.length)out.push([g[0],rows])});
+  else list.forEach(function(t){var id=t[0];if(id.indexOf('/')>0)return;var subs=list.filter(function(x){return x[0].indexOf(id+'/')===0});if(!subs.length)return;used[id]=1;subs.forEach(function(x){used[x[0]]=1});out.push([t[1],[t].concat(subs)])});
+  list.forEach(function(t){if(!used[t[0]])single.push(t)});
+  if(single.length)out.push([out.length?'เมนูอื่น':'แท็บของเว็บ',single]);return out}
+/* แผงตั้งค่าของหนึ่งเว็บ; ค่าที่เลือกค้างไว้ยังอยู่แม้สลับเว็บหรือการ์ดอื่นถูกบันทึกแล้ววาดใหม่ */
+function tabBox(k,s){var three=Array.isArray(s.login_tabs),saved=s.hidden_tabs||[],need=s.login_tabs||[],modes=three?['public','login','off']:['public','off'];
+  var card=el('div'),rows={},ids=TAB_LIST[k].map(function(t){return t[0]});card.className='tabcard';card.dataset.site=k;pending[k]=pending[k]||{};
+  function was(id){return saved.indexOf(id)>=0?'off':three&&need.indexOf(id)>=0?'login':'public'}
+  function now(id){return pending[k][id]||was(id)}
+  function name(m){return !three&&m==='public'?'แสดง':MODE[m]}
+  function set(id,m){if(m===was(id))delete pending[k][id];else pending[k][id]=m}
+  function bulk(label,list){var box=el('span',label+' ');box.className='bulk';modes.forEach(function(m){var x=el('button',name(m));x.type='button';x.dataset.bulk=m;x.onclick=function(){list.forEach(function(id){set(id,m)});paint()};box.appendChild(x)});return box}
+  var top=el('div'),chips=el('div');top.className='panel-top';chips.className='chips';top.appendChild(chips);top.appendChild(bulk('ตั้งทุกแท็บ:',ids));card.appendChild(top);
+  if(!s.open)card.appendChild(el('p','เว็บนี้ปิดปรับปรุงอยู่ (เปิด/ปิดทั้งเว็บที่ "หน้าหลัก") ค่าแท็บจะมีผลเมื่อเปิดเว็บ')).className='note';
+  if(three&&s.login_required)card.appendChild(el('p','ตอนนี้ตั้ง "บังคับล็อกอินทั้งเว็บ" อยู่ ทุกแท็บจึงต้อง log in ถ้าต้องการให้บางแท็บเป็นสาธารณะ ให้เลิกบังคับล็อกอินที่หน้าหลักก่อน')).className='note';
+  var wrap=el('div');wrap.className='groups';card.appendChild(wrap);
+  groupsOf(k).forEach(function(g,i){var box=el('div'),head=el('header');box.className='grp';box.style.setProperty('--g',COLORS[i%COLORS.length]);head.appendChild(el('h4',g[0]));
+    head.appendChild(bulk('ทั้งหมวด:',g[1].map(function(t){return t[0]})));box.appendChild(head);
+    g[1].forEach(function(t){var id=t[0],sub=id.indexOf('/')>0,row=el('div'),lab=el('div'),note=el('small'),seg=el('span'),radios=[];row.className='trow'+(sub?' sub':'');lab.className='tname';
+      lab.appendChild(el('span',sub?t[1].split(' › ').pop():t[1]));lab.appendChild(note);seg.className='seg';seg.setAttribute('role','radiogroup');seg.setAttribute('aria-label',t[1]);
+      modes.forEach(function(m){var l=el('label'),r=el('input');l.className='o-'+m;r.type='radio';r.name=k+':'+id;r.value=m;r.dataset.tab=id;r.onchange=function(){set(id,m);paint()};l.appendChild(r);l.appendChild(el('span',name(m)));seg.appendChild(l);radios.push(r)});
+      row.appendChild(lab);row.appendChild(seg);box.appendChild(row);rows[id]={row:row,note:note,radios:radios}});
+    wrap.appendChild(box)});
+  var bar=el('div'),state=el('span'),undo=el('button','ยกเลิกที่แก้'),save=el('button','บันทึกแท็บ');bar.className='savebar';undo.type=save.type='button';undo.className='undo';save.className='save';bar.appendChild(state);bar.appendChild(undo);bar.appendChild(save);card.appendChild(bar);
+  undo.onclick=function(){pending[k]={};paint()};
+  save.onclick=function(){var pick=function(v){return ids.filter(function(id){return now(id)===v})};save.disabled=undo.disabled=true;
     var call=google.script.run.withSuccessHandler(function(a){delete pending[k];sites(a);say('บันทึกแล้ว: แท็บของ '+SITE_NAMES[k]+' หน้าเว็บจะเปลี่ยนภายในประมาณ 1-2 นาที')})
-      .withFailureHandler(function(e){b.disabled=false;say('บันทึกไม่สำเร็จ: '+e.message)});
+      .withFailureHandler(function(e){paint();say('บันทึกไม่สำเร็จ: '+e.message)});
     if(three)call.apiSetTabs(k,pick('off'),pick('login'));else call.apiSetTabs(k,pick('off'))};
-  card.appendChild(b);return card}
+  function paint(){var count={public:0,login:0,off:0},changed=0;
+    ids.forEach(function(id){var m=now(id),r=rows[id],parent=id.indexOf('/')>0?now(id.split('/')[0]):'public';count[m]++;if(!r)return;
+      r.radios.forEach(function(x){x.checked=x.value===m});var dirty=m!==was(id);if(dirty)changed++;r.row.classList.toggle('changed',dirty);
+      r.note.textContent=parent==='off'?'ปิดตามเมนูหลัก':parent==='login'&&m==='public'?'ต้อง log in ตามเมนูหลัก':''});
+    chips.textContent='';modes.forEach(function(m){var c=el('span',name(m)+' '+count[m]);c.className='chip c-'+m;chips.appendChild(c)});
+    state.textContent=changed?'ยังไม่บันทึก '+changed+' รายการ':'ไม่มีการเปลี่ยนแปลง';bar.classList.toggle('dirty',!!changed);save.disabled=undo.disabled=!changed;
+    var tabButton=document.querySelector('#siteTabs [data-site="'+k+'"] small');
+    if(tabButton)tabButton.textContent=modes.map(function(m){return name(m)+' '+count[m]}).join(' · ')+(changed?' · ยังไม่บันทึก':'')}
+  card.paint=paint;return card}
+function showSite(k){curSite=k;document.querySelectorAll('#siteTabs button').forEach(function(b){var on=b.dataset.site===k;b.className=on?'on':'';b.setAttribute('aria-selected',String(on))});
+  document.querySelectorAll('#tabSites .tabcard').forEach(function(c){c.hidden=c.dataset.site!==k})}
+function drawTabs(all){var nav=$('siteTabs'),box=$('tabSites'),cards=[];nav.textContent='';box.textContent='';
+  Object.keys(SITE_NAMES).forEach(function(k){if(!TAB_LIST[k])return;var b=el('button');b.type='button';b.setAttribute('role','tab');b.dataset.site=k;b.appendChild(el('b',SHORT[k]));b.appendChild(el('small'));b.onclick=function(){showSite(k)};nav.appendChild(b);
+    var card=tabBox(k,all[k]);box.appendChild(card);cards.push(card)});
+  cards.forEach(function(c){c.paint()});showSite(curSite)}
 function showPage(name){['main','tabs'].forEach(function(p){$('page-'+p).hidden=p!==name;var b=document.querySelector('#pages [data-page='+p+']');b.className=p===name?'on':'';b.setAttribute('aria-selected',String(p===name))})}
 document.querySelectorAll('#pages button').forEach(function(b){b.onclick=function(){showPage(b.dataset.page)}});
-function sites(all){var box=$('sites');box.textContent='';var tabs=$('tabSites');tabs.textContent='';Object.keys(SITE_NAMES).forEach(function(k){if(TAB_LIST[k])tabs.appendChild(tabBox(k,all[k]))});Object.keys(SITE_NAMES).forEach(function(k){
+function sites(all){var box=$('sites');box.textContent='';drawTabs(all);Object.keys(SITE_NAMES).forEach(function(k){
   var s=all[k],card=el('div'),h=el('h3',SITE_NAMES[k]),badge=el('span',s.open?'เปิดอยู่':'ปิดปรับปรุง'),msg=el('textarea'),btn=el('button',s.open?'ปิดปรับปรุง':'เปิดเว็บไซต์');
   card.className='site';card.dataset.site=k;badge.className=s.open?'badge':'badge off';h.appendChild(badge);
   msg.rows=2;msg.maxLength=300;msg.placeholder='ข้อความแจ้งผู้ใช้ขณะปิด (ไม่บังคับ)';msg.value=s.message||'';msg.hidden=!s.open;
