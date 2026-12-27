@@ -87,3 +87,17 @@
 .ig-export .ig-body.split .ig-table td.strong,.ig-export .ig-body.split .ig-table tfoot th,.ig-export .ig-body.split .ig-table tfoot td{font-size:19px}
 .ig-export .ig-foot{margin-top:12px;font-size:18px;line-height:1.7}
 .ig-export .ig-head p.ig-lead{margin:-4px 0 8px;font-size:21px;line-height:1.5}
+
+/* ===== การ์ดสีสัน ===== */
+.ig-cum{background:linear-gradient(135deg,#1E3A8A,#2563EB);border-color:transparent}
+.ig-cum>i,.ig-cum h4,.ig-cum .ig-num b,.ig-cum small,.ig-export .ig-cum .ig-note,.ig-cum .ig-note{color:#fff}
+.ig-day{background:linear-gradient(135deg,#9A3412,#C2410C);border-color:transparent}
+.ig-day>i,.ig-day h4,.ig-day .ig-num b,.ig-day small,.ig-day .ig-note,.ig-export .ig-day .ig-note{color:#fff}
+.ig-sex{background:linear-gradient(135deg,#EFF6FF,#FDF2F8);border-color:#C7D2FE;border-top:6px solid #7C3AED}
+.ig-type{background:linear-gradient(135deg,#EFF6FF,#F0FDF4);border-color:#BFDBFE;border-top:6px solid #0F766E}
+.ig-age{--a:#2563EB;--a2:#EFF6FF;--a3:#93C5FD;background:linear-gradient(135deg,#fff 30%,var(--a2));border:1px solid var(--a2);border-left:6px solid var(--a)}
+.ig-age>i{background:var(--a);color:#fff}.ig-age .ig-bar>span{background:linear-gradient(90deg,var(--a),var(--a3))}
+.ig-age:nth-child(1){--a:#2563EB;--a2:#DBEAFE;--a3:#93C5FD}.ig-age:nth-child(2){--a:#0F766E;--a2:#CCFBF1;--a3:#5EEAD4}.ig-age:nth-child(3){--a:#059669;--a2:#D1FAE5;--a3:#6EE7B7}
+.ig-age:nth-child(4){--a:#B45309;--a2:#FEF3C7;--a3:#FBBF24}.ig-age:nth-child(5){--a:#C2410C;--a2:#FFEDD5;--a3:#FDBA74}.ig-age:nth-child(6){--a:#7C3AED;--a2:#EDE9FE;--a3:#C4B5FD}.ig-age:nth-child(7){--a:#DB2777;--a2:#FCE7F3;--a3:#F9A8D4}
+.ig-age.top{background:linear-gradient(135deg,#fff 10%,var(--a2));border-color:var(--a);box-shadow:0 0 0 2px var(--a),0 8px 18px rgba(30,58,138,.14)}
+.ig-age.top>i{background:var(--a);color:#fff}.ig-age.top .ig-bar>span{background:linear-gradient(90deg,var(--a),var(--a3))}

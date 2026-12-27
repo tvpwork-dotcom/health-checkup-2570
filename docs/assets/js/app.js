@@ -292,6 +292,24 @@
       '<div class="' + (h > 640 ? 'scroll-y' : '') + '"><div class="chart-box" style="height:' + h + 'px"><canvas id="' + id + '" role="img" aria-label="กราฟ"></canvas></div></div><!--data:' + id + '-->';
   }
   var cfgs = {};
+  /** แท่งไล่เฉดจากสีเต็ม (ปลายแท่ง) ไปโปร่งลง (ฐาน) */
+  function shade(color, horizontal) {
+    return function (c) {
+      var area = c.chart.chartArea, col = Array.isArray(color) ? color[c.dataIndex] : color;
+      if (!area) return col;
+      var g = horizontal ? c.chart.ctx.createLinearGradient(area.right, 0, area.left, 0) : c.chart.ctx.createLinearGradient(0, area.top, 0, area.bottom);
+      g.addColorStop(0, col); g.addColorStop(1, col + 'A6');
+      return g;
+    };
+  }
+  /** ยอดรวมกลางวงกลม */
+  var centerTotal = { id: 'centerTotal', afterDatasetsDraw: function (ch) {
+    var arc = ch.getDatasetMeta(0).data[0]; if (!arc) return;
+    var x = ch.ctx, sum = ch.data.datasets[0].data.reduce(function (a, b, i) { return a + (ch.getDataVisibility(i) ? b || 0 : 0); }, 0);
+    x.save(); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#1E3A8A';
+    x.font = '800 24px "Noto Sans Thai",sans-serif'; x.fillText(n0(sum), arc.x, arc.y - 8);
+    x.fillStyle = '#475569'; x.font = '600 12px "Noto Sans Thai",sans-serif'; x.fillText('คน', arc.x, arc.y + 14); x.restore();
+  } };
   function drawChart(id, cfg) {
     var el = $(id);
     if (!el || !window.Chart) return;
@@ -301,7 +319,9 @@
     var many = line && (cfg.labels.length > 16 || cfg.datasets.length > 2);
     var sets = cfg.datasets.map(function (d, i) {
       var color = d.colors || d.color || PALETTE[i % PALETTE.length];
-      var o = { label: d.label, data: d.data, backgroundColor: cfg.fill && !d.colors ? color + '33' : color, borderColor: round ? '#fff' : color, borderRadius: line || round ? 0 : 5, maxBarThickness: 34 };
+      var o = { label: d.label, data: d.data, backgroundColor: cfg.fill && !d.colors ? color + '33' : color, borderColor: round ? '#fff' : color, borderRadius: line || round ? 0 : cfg.stacked ? 4 : 8, maxBarThickness: 46 };
+      if (!line && !round && !d.line) { o.backgroundColor = shade(color, !!cfg.horizontal); o.borderColor = color; o.hoverBackgroundColor = color; }
+      if (round) { o.borderWidth = 3; o.hoverOffset = 8; }
       if (d.line) { o.type = 'line'; o.borderWidth = 2; o.borderDash = [6, 4]; o.pointRadius = 0; o.datalabels = { display: false }; o.order = -1; }
       if (line) { o.borderWidth = 3; o.tension = 0.25; o.pointRadius = 3; o.fill = !!cfg.fill; o.spanGaps = true; }
       return o;
@@ -314,17 +334,23 @@
     if (cfg.allTicks) scales.y.ticks = { autoSkip: false };
     charts[id] = new window.Chart(el, {
       type: cfg.type || 'bar',
+      plugins: round ? [centerTotal] : [],
       // แกนกราฟแคบ ใช้ปี พ.ศ. 2 หลัก (ตารางใต้กราฟยังแสดงปีเต็ม)
       data: { labels: cfg.labels.map(function (l) { return typeof l === 'string' ? l.replace(/([ก-๙]\.) 25(\d\d)$/, '$1 $2') : l; }), datasets: sets },
       options: {
         responsive: true, maintainAspectRatio: false, animation: false, indexAxis: cfg.horizontal ? 'y' : 'x', scales: scales,
         layout: { padding: { top: 16, right: cfg.horizontal ? 24 : 4 } },
+        cutout: round ? '62%' : undefined,
         onClick: cfg.onClick ? function (ev, items) { if (items.length) cfg.onClick(items[0].index); } : undefined,
         plugins: {
-          legend: { display: round || sets.length > 1 || line, position: 'bottom' },
+          legend: { display: round || sets.length > 1 || line, position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, boxHeight: 8, padding: 16, generateLabels: function (ch) {
+            var items = window.Chart.overrides[ch.config.type] && round ? window.Chart.overrides.doughnut.plugins.legend.labels.generateLabels(ch) : window.Chart.defaults.plugins.legend.labels.generateLabels(ch);
+            if (!round) items.forEach(function (it) { var d = sets[it.datasetIndex]; it.fillStyle = it.strokeStyle = typeof d.backgroundColor === 'string' ? d.backgroundColor : d.borderColor; });
+            return items;
+          } } },
           tooltip: { callbacks: { label: function (c) { return (round ? c.label : c.dataset.label) + ': ' + fmt(c.raw); } } },
-          datalabels: cfg.stacked || round ? { color: '#fff', font: { size: 10, weight: '700' }, display: function (c) { var v = c.dataset.data[c.dataIndex]; var tot = c.dataset.data.reduce(function (a, b) { return a + (b || 0); }, 0); return v !== null && (cfg.pctStack ? v >= 7 : v > 0 && (round ? v / tot > 0.03 : true)); }, formatter: function (v) { return fmt(v); } }
-            : { anchor: 'end', align: line ? 'top' : 'end', offset: 1, clamp: true, color: '#334155', font: { size: 10, weight: '700' }, display: function (c) { var v = c.dataset.data[c.dataIndex]; if (v === null) return false; return many ? 'auto' : true; }, formatter: function (v) { return fmt(v); } }
+          datalabels: cfg.stacked || round ? { color: '#fff', font: { size: 10, weight: '700' }, display: function (c) { var v = c.dataset.data[c.dataIndex]; var tot = c.dataset.data.reduce(function (a, b) { return a + (b || 0); }, 0); if (v === null || v <= 0) return false; if (cfg.pctStack) return v >= 7; if (round) return v / tot > 0.03; var s = c.chart.scales[cfg.horizontal ? 'x' : 'y']; return Math.abs(s.getPixelForValue(v) - s.getPixelForValue(0)) >= (cfg.horizontal ? 30 : 14); }, formatter: function (v) { return fmt(v); } }
+            : { anchor: 'end', align: line ? 'top' : 'end', offset: 1, clamp: true, color: '#1E293B', font: { size: line ? 10 : 11, weight: '800' }, display: function (c) { var v = c.dataset.data[c.dataIndex]; if (v === null) return false; return many ? 'auto' : true; }, formatter: function (v) { return fmt(v); } }
         }
       }
     });

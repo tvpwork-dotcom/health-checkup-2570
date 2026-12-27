@@ -464,3 +464,21 @@ body[data-tab=agetype] #filters{display:none}
 .data-date{font-weight:700;font-size:.86rem;color:#9A3412}
 .ty-bar .out{font-size:.76rem;line-height:22px;margin-left:6px;white-space:nowrap}.ty-bar .out.t0{color:#15803D}.ty-bar .out.t1{color:#1D4ED8}
 @media(max-width:760px){.ty-bar{grid-template-columns:62px 1fr 44px}.ty-bar i{font-size:.66rem}}
+
+/* ===== สีสันการ์ด (โทนเดียวกับเว็บแม่สะเรียง v2) ===== */
+.kpi{border:0;color:#fff;background:linear-gradient(135deg,var(--k1),var(--k2));box-shadow:0 10px 22px rgba(30,58,138,.18)}
+.kpi:after{background:#fff;opacity:.14}
+.kpi .kpi-title,.kpi .kpi-unit{color:#fff}
+.kpi .kpi-value{color:#fff;font-size:2.1rem;overflow-wrap:anywhere}
+.kpi .kpi-ico{color:#fff;background:rgba(255,255,255,.2)}
+.kpi:nth-child(6n+1){--k1:#1E3A8A;--k2:#2563EB}.kpi:nth-child(6n+2){--k1:#115E59;--k2:#0F766E}.kpi:nth-child(6n+3){--k1:#5B21B6;--k2:#7C3AED}
+.kpi:nth-child(6n+4){--k1:#9D174D;--k2:#DB2777}.kpi:nth-child(6n+5){--k1:#9A3412;--k2:#C2410C}.kpi:nth-child(6n){--k1:#155E75;--k2:#0E7490}
+.kpi{--kc:#fff;--kbg:rgba(255,255,255,.25)}
+.kpi.is-focus{box-shadow:0 0 0 3px #FDE047,0 10px 22px rgba(30,58,138,.22)}
+.op-kpis .kpi .kpi-value{font-size:1.45rem}
+.tt-num{border:0!important;color:#fff;border-radius:12px;background:linear-gradient(135deg,#1E3A8A,#2563EB);box-shadow:0 8px 18px rgba(30,58,138,.16)}
+.tt-num.tt-active{background:linear-gradient(135deg,#115E59,#0F766E)}
+.tt-num.tt-cancel{background:linear-gradient(135deg,#991B1B,#DC2626)}
+.tt-num span,.tt-num b,.tt-num small{color:#fff!important}
+.chart-analysis{background:linear-gradient(135deg,#EFF6FF,#F0FDFA)!important;border-left:5px solid #2563EB!important;border-radius:12px!important}
+@media print{.kpi,.tt-num,.chart-analysis{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
