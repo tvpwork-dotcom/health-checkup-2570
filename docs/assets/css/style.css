@@ -482,3 +482,22 @@ body[data-tab=agetype] #filters{display:none}
 .tt-num span,.tt-num b,.tt-num small{color:#fff!important}
 .chart-analysis{background:linear-gradient(135deg,#EFF6FF,#F0FDFA)!important;border-left:5px solid #2563EB!important;border-radius:12px!important}
 @media print{.kpi,.tt-num,.chart-analysis{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+
+/* ===== โทนพาสเทล: พื้นอ่อน ตัวอักษรเข้ม ===== */
+.kpi{background:linear-gradient(135deg,var(--k1),var(--k2));color:var(--ink);border:1px solid var(--line);box-shadow:0 6px 16px rgba(15,23,42,.07)}
+.kpi:after{background:var(--ink);opacity:.06}
+.kpi .kpi-title,.kpi .kpi-unit,.kpi .kpi-value{color:var(--ink)}
+.kpi .kpi-ico{color:var(--ink);background:rgba(255,255,255,.7)}
+.kpi:nth-child(6n+1){--k1:#DBEAFE;--k2:#EFF6FF;--ink:#1E3A8A;--line:#BFDBFE}.kpi:nth-child(6n+2){--k1:#CCFBF1;--k2:#F0FDFA;--ink:#115E59;--line:#99F6E4}
+.kpi:nth-child(6n+3){--k1:#EDE9FE;--k2:#F5F3FF;--ink:#5B21B6;--line:#DDD6FE}.kpi:nth-child(6n+4){--k1:#FCE7F3;--k2:#FDF2F8;--ink:#9D174D;--line:#FBCFE8}
+.kpi:nth-child(6n+5){--k1:#FFEDD5;--k2:#FFF7ED;--ink:#9A3412;--line:#FED7AA}.kpi:nth-child(6n){--k1:#CFFAFE;--k2:#ECFEFF;--ink:#155E75;--line:#A5F3FC}
+.kpi{--kc:var(--ink);--kbg:rgba(255,255,255,.75)}
+.kpi.is-focus{box-shadow:0 0 0 2px var(--ink),0 6px 16px rgba(15,23,42,.1)}
+.tt-num.tt-total,.tt-num.tt-active,.tt-num.tt-cancel{box-shadow:none;border:1px solid #BFDBFE!important;background:#DBEAFE;color:#1E3A8A}
+.tt-num.tt-active{background:#D1FAE5;border-color:#A7F3D0!important;color:#065F46}
+.tt-num.tt-cancel{background:#FFE4E6;border-color:#FECDD3!important;color:#9F1239}
+.tt-num span,.tt-num b,.tt-num small{color:inherit!important}
+.tt-bar .tt-a{background:#74CE9E}.tt-bar .tt-c{background:#F28B8B}
+a.cat-btn.active{background:linear-gradient(135deg,#DBEAFE,#E0F2FE);border-color:#7BA7F7;color:#1E3A8A;box-shadow:0 4px 12px rgba(123,167,247,.3)}
+a.cat-btn.active i{background:#fff;color:#1E3A8A}a.cat-btn.active small,a.cat-btn.active b,a.cat-btn.active span{color:#1E3A8A}
+.onepage .op-h{background:linear-gradient(90deg,#DBEAFE,#EDE9FE,#CCFBF1);color:#1E3A8A}

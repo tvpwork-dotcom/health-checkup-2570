@@ -101,3 +101,19 @@
 .ig-age:nth-child(4){--a:#B45309;--a2:#FEF3C7;--a3:#FBBF24}.ig-age:nth-child(5){--a:#C2410C;--a2:#FFEDD5;--a3:#FDBA74}.ig-age:nth-child(6){--a:#7C3AED;--a2:#EDE9FE;--a3:#C4B5FD}.ig-age:nth-child(7){--a:#DB2777;--a2:#FCE7F3;--a3:#F9A8D4}
 .ig-age.top{background:linear-gradient(135deg,#fff 10%,var(--a2));border-color:var(--a);box-shadow:0 0 0 2px var(--a),0 8px 18px rgba(30,58,138,.14)}
 .ig-age.top>i{background:var(--a);color:#fff}.ig-age.top .ig-bar>span{background:linear-gradient(90deg,var(--a),var(--a3))}
+
+/* ===== โทนพาสเทล ===== */
+.ig-head{background:linear-gradient(135deg,#DBEAFE,#EDE9FE 50%,#CCFBF1);color:#1E3A8A;border:1px solid #C7D2FE}
+.ig-head h2{color:#1E3A8A}.ig-head h2 em{color:#BE185D}.ig-date{border:1px solid #C7D2FE}
+.ig-cum{background:linear-gradient(135deg,#DBEAFE,#E0E7FF);border-color:#BFDBFE}
+.ig-cum>i,.ig-cum h4,.ig-cum .ig-num b,.ig-cum small,.ig-export .ig-cum .ig-note,.ig-cum .ig-note{color:#1E3A8A}
+.ig-day{background:linear-gradient(135deg,#FFEDD5,#FEF3C7);border-color:#FED7AA}
+.ig-day>i,.ig-day h4,.ig-day .ig-num b,.ig-day small,.ig-day .ig-note,.ig-export .ig-day .ig-note{color:#9A3412}
+.ig-sex{border-top-color:#A996F0}.ig-type{border-top-color:#5CC8BA}
+.ig-age{border-left-color:var(--a3)}.ig-age>i,.ig-age.top>i{background:var(--a2);color:var(--a)}
+.ig-age .ig-bar>span,.ig-age.top .ig-bar>span{background:var(--a3)}
+.ig-age.top{border-color:var(--a3);box-shadow:0 0 0 2px var(--a3),0 6px 14px rgba(15,23,42,.08)}
+.ig-table thead th{background:#CCFBF1;color:#115E59}.ig-table tbody th i{color:#0F766E}
+.ig.by-type .ig-table thead th:nth-child(4),.ig.by-type .ig-table thead th:nth-child(7){background:#DBEAFE;color:#1E40AF}
+.ig.by-type .ig-table thead th:nth-child(5),.ig.by-type .ig-table thead th:nth-child(8){background:#DCFCE7;color:#166534}
+.ig-table tfoot th,.ig-table tfoot td{background:#FDE68A;color:#422006}
