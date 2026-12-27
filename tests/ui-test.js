@@ -139,6 +139,20 @@ const check = (ok, name) => { ok ? pass++ : fail++; console.log((ok ? 'ผ่า
   await page.click('#catRow a[href="#age"]'); await page.click('.cat-btn:has-text("วิเคราะห์เชิงลึก")'); await page.waitForSelector('#sec-gender');
   check(true, 'เมนูหมวดจำหน้าล่าสุด');
   const missing = [];
+  // กราฟแท่งเปรียบเทียบเรียงมากไปน้อย (ยกเว้นแกนเวลา/กลุ่มอายุ/จริง-ยกเลิก)
+  const unsorted = [];
+  for (const tab of ['exec2', 'region', 'district', 'facility', 'ranking', 'type', 'age', 'gender', 'status', 'cross', 'onepage']) {
+    await page.evaluate(x => { location.hash = x; }, tab); await page.waitForSelector('#sec-' + tab); await page.waitForTimeout(200);
+    const bad = await page.evaluate(() => Object.values(Chart.instances).filter(c => c.config.type === 'bar' && c.data.labels.length > 1).filter(c => {
+      const ages = ['0-5', '6-12', '13-24', '25-34', '35-44', '45-59', '60+'];
+      const l = c.data.labels.map(String); if (l.join() === ages.join() || l[0] === 'จริง' || c.options.scales?.x?.max === 100 && c.options.indexAxis === 'y') return false;
+      const sets = c.data.datasets.filter(d => d.type !== 'line'), use = sets[0].label === 'ลงทะเบียนจริง' && sets.length === 2 && sets[1].label === 'ยกเลิก' ? [sets[0]] : sets;
+      const key = l.map((_, i) => use.reduce((t, d) => t + (d.data[i] ?? 0), 0));
+      return key.some((v, i) => i && v > key[i - 1] + 1e-9);
+    }).map(c => c.canvas.id));
+    unsorted.push(...bad);
+  }
+  check(!unsorted.length, 'กราฟแท่งเรียงจากมากไปน้อย ' + unsorted.join(' '));
   for (const tab of ['exec2', 'region', 'district', 'facility', 'ranking', 'type', 'trend', 'age', 'gender', 'status', 'cross', 'onepage', 'quality']) {
     await page.evaluate(x => { location.hash = x; }, tab); await page.waitForSelector('#sec-' + tab);
     const r = await page.evaluate(() => ({ charts: [...document.querySelectorAll('#content canvas')].filter(c => !document.querySelector('[data-box="c_' + c.id + '"]')).length, an: [...document.querySelectorAll('#content .chart-analysis')].filter(a => !a.querySelector('[data-box]')).length }));

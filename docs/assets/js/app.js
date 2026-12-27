@@ -267,7 +267,25 @@
   var buildTab = 'exec', analysisNo = 0, kpiRows = [];
   var queue = [];
   /** cfg: {type, labels, datasets:[{label,data,color|colors}], horizontal, stacked, unit, height, onClick, pctStack} */
+  /** กราฟแท่งเปรียบเทียบหน่วยงานเรียงจากมากไปน้อยเสมอ ยกเว้นแกนที่มีลำดับตามธรรมชาติ (เวลา กลุ่มอายุ) */
+  function sortDesc(cfg) {
+    if (cfg.type === 'line' || cfg.type === 'doughnut' || cfg.ordered || cfg.pctStack || cfg.labels === C.AGES || cfg.labels.length < 2) return cfg;
+    var bars = cfg.datasets.filter(function (d) { return !d.line; });
+    if (cfg.sortBy !== undefined) bars = [bars[cfg.sortBy]];
+    var key = cfg.labels.map(function (_, i) {
+      var v = bars.map(function (d) { return d.data[i]; }).filter(function (x) { return x !== null && x !== undefined; });
+      return v.length ? C.sum(v) : -Infinity;
+    });
+    var order = key.map(function (_, i) { return i; }).sort(function (a, b) { return key[b] - key[a] || a - b; });
+    var pick = function (list) { return order.map(function (i) { return list[i]; }); };
+    var out = Object.assign({}, cfg, { labels: pick(cfg.labels), datasets: cfg.datasets.map(function (d) {
+      var x = Object.assign({}, d, { data: pick(d.data) }); if (d.colors) x.colors = pick(d.colors); return x;
+    }) });
+    if (cfg.onClick) out.onClick = function (i) { cfg.onClick(order[i]); };
+    return out;
+  }
   function chart(id, cfg) {
+    cfg = sortDesc(cfg);
     queue.push({ id: id, cfg: cfg });
     var h = cfg.height || (cfg.horizontal ? Math.max(260, cfg.labels.length * (cfg.stacked ? 30 : 16 * cfg.datasets.length + 14) + 70) : 300);
     return '<div class="tools no-print"><span class="card-sub">หน่วย: ' + esc(cfg.unit || 'คน') + ' · แหล่งข้อมูล Doctor Assist</span><button class="source-btn" data-full="' + id + '"><i class="fa-solid fa-expand"></i> ขยาย</button><button class="source-btn" data-png="' + id + '"><i class="fa-solid fa-image"></i> PNG</button></div>' +
@@ -522,7 +540,7 @@
   function statusChart(list, horizontal) {
     var l = list.filter(function (e) { return e.in_source; });
     var ms = l.map(M);
-    return { stacked: true, horizontal: horizontal, labels: l.map(function (e) { return e.district || e.name; }), datasets: [
+    return { stacked: true, horizontal: horizontal, sortBy: 0, labels: l.map(function (e) { return e.district || e.name; }), datasets: [
       { label: 'ลงทะเบียนจริง', data: ms.map(function (m) { return m.active; }), color: '#10B981' },
       { label: 'ยกเลิก', data: ms.map(function (m) { return m.cancelled; }), color: '#EF4444' }] };
   }
@@ -789,7 +807,7 @@
     var modes = [['daily', 'รายวัน'], ['weekly', 'รายสัปดาห์'], ['monthly', 'รายเดือน'], ['cumulative', 'ยอดสะสม (นับจากวันเริ่มที่เลือก)'], ['ma7', 'ค่าเฉลี่ยเคลื่อนที่ 7 วัน']];
     h += '<div class="tools no-print"><label>มุมมอง <select id="vTrend">' + modes.map(function (m) { return opt(m[0], m[1], mode === m[0]); }).join('') + '</select></label><label>ชนิดกราฟ <select id="vChartType">' + [['line', 'เส้น'], ['area', 'พื้นที่'], ['bar', 'แท่ง']].map(function (m) { return opt(m[0], m[1], view.chartType === m[0]); }).join('') + '</select></label></div><div class="main-grid">';
     h += card('teal', 'col-12', modes.filter(function (m) { return m[0] === mode; })[0][1], 'เลือกหน่วยงานเปรียบเทียบได้ที่ตัวกรองกลาง · ' + rangeText() + (DS.partial_date && S.i1 === DS.dates.length - 1 ? ' · วันสุดท้ายเป็นข้อมูล ' + atTime() : ''),
-      chart('cTr', { type: view.chartType === 'bar' ? 'bar' : 'line', fill: view.chartType === 'area', decimals: mode === 'ma7', height: 380, labels: labels, datasets: ents.map(function (e, i) { return { label: e.name + (e.id === S.base ? ' (Baseline)' : ''), data: series[i].map(function (x) { return x.v; }), color: e.id === S.base ? COLORS.base : PALETTE[i % PALETTE.length] }; }) }) +
+      chart('cTr', { ordered: true, type: view.chartType === 'bar' ? 'bar' : 'line', fill: view.chartType === 'area', decimals: mode === 'ma7', height: 380, labels: labels, datasets: ents.map(function (e, i) { return { label: e.name + (e.id === S.base ? ' (Baseline)' : ''), data: series[i].map(function (x) { return x.v; }), color: e.id === S.base ? COLORS.base : PALETTE[i % PALETTE.length] }; }) }) +
       table('tTrend', 'ข้อมูลแนวโน้ม', [T('ช่วงเวลา')].concat(ents.map(function (e) { return N(e.name, mode === 'ma7' ? n1 : n0); })), labels.map(function (l, j) { return [l].concat(series.map(function (s) { return s[j].v; })); })));
     return h + '</div>';
   }
@@ -812,7 +830,7 @@
   }
   function renderAge() {
     var nf = needFull('08', 'วิเคราะห์ช่วงอายุ'); if (nf) return nf;
-    var list = levelSet().filter(function (e) { return e.age; });
+    var list = levelSet().filter(function (e) { return e.age; }).sort(function (a, b) { return C.sum(ageValues(b)) - C.sum(ageValues(a)); });
     var labels = list.map(function (e) { return e.name + (e.id === S.base ? ' (Baseline)' : ''); });
     var vals = list.map(ageValues), tot = vals.map(C.sum), b = base(), bv = b.in_source && b.age ? ageValues(b) : null, bt = bv ? C.sum(bv) : 0;
     var ds = function (pctMode) { return C.AGES.map(function (a, i) { return { label: a, color: AGE_COLORS[i], data: vals.map(function (v, k) { return pctMode ? C.pct(v[i], tot[k]) : v[i]; }) }; }); };
@@ -1023,11 +1041,16 @@
       names = DS.dates.slice(S.i0, S.i1 + 1).map(function (d) { return C.thaiDate(d, true); });
       matrix = rows.map(function (e) { return C.series(e, DS, flt(), 'daily').map(function (x) { return x.v; }); });
     }
+    // เรียงแถว (ตาราง Heatmap และกราฟ) จากยอดรวมมากไปน้อย
+    var rowSum = function (i) { return C.sum(matrix[i].map(function (v) { return v || 0; })); };
+    var order = rows.map(function (_, i) { return i; }).sort(function (a, b) { return rowSum(b) - rowSum(a) || a - b; });
+    var ranked = order.map(function (i) { return matrix[i]; });
+    rows = order.map(function (i) { return rows[i]; }); matrix = ranked;
     var rn = rows.map(function (e) { return e.district && e.level !== 'unit' ? e.district : e.name; });
     var chartRows = rows.slice(0, 25);
     h += '<div class="main-grid">';
     h += card('teal', 'col-12', 'Pivot / Heatmap: ' + dims[row] + ' × ' + cols[col], '', heat('tCross', dims[row], rn, names, matrix));
-    if (col !== 'date') h += card('purple', 'col-12', 'กราฟเปรียบเทียบ' + (rows.length > 25 ? ' (25 แถวแรก)' : ''), '', chart('cX', { horizontal: true, stacked: true, labels: rn.slice(0, 25), datasets: names.map(function (n, j) { return { label: n, data: chartRows.map(function (_, i) { return matrix[i][j]; }) }; }) }));
+    if (col !== 'date') h += card('purple', 'col-12', 'กราฟเปรียบเทียบ' + (rows.length > 25 ? ' (25 อันดับแรก)' : ''), '', chart('cX', { horizontal: true, stacked: true, labels: rn.slice(0, 25), datasets: names.map(function (n, j) { return { label: n, data: chartRows.map(function (_, i) { return matrix[i][j]; }) }; }) }));
     return h + '</div>' + analysis(summarize(rows, dims[row]).slice(0, 2));
   }
 
