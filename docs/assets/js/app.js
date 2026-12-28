@@ -139,11 +139,12 @@
     var lim = C.filterLimits(DS, { i0: i0, i1: i1, age: age, gender: gender });
     $('fAge').disabled = !lim.allowAge; $('fGender').disabled = !lim.allowGender;
     if (!lim.full) { $('fAge').value = -1; $('fGender').value = ''; }
+    $('filterNote').classList.toggle('limit', !lim.full); // หน้าที่ไม่มีตัวกรองอายุ/เพศ ซ่อนข้อความนี้ด้วย CSS
     $('filterNote').textContent = lim.full ? '' : 'ช่วงวันที่บางส่วน: ปิดตัวกรองอายุ/เพศ เพราะต้นทางไม่มีข้อมูลแยกรายวัน';
   }
   function readForm() {
     var i0 = DS.dates.indexOf($('fStart').value), i1 = DS.dates.indexOf($('fEnd').value);
-    if (i0 < 0 || i1 < 0 || i0 > i1) { $('filterNote').textContent = 'ช่วงวันที่ไม่ถูกต้อง (ต้องอยู่ในช่วงข้อมูล และวันเริ่มไม่เกินวันสิ้นสุด)'; return false; }
+    if (i0 < 0 || i1 < 0 || i0 > i1) { $('filterNote').classList.remove('limit'); $('filterNote').textContent = 'ช่วงวันที่ไม่ถูกต้อง (ต้องอยู่ในช่วงข้อมูล และวันเริ่มไม่เกินวันสิ้นสุด)'; return false; }
     S.i0 = i0; S.i1 = i1;
     S.districts = multiValues($('fDistricts')); S.units = multiValues($('fUnits'));
     S.type = $('fType').value; S.age = isFull() ? Number($('fAge').value) : -1; S.gender = isFull() ? $('fGender').value : '';
@@ -678,7 +679,7 @@
     var tools = '<div class="tools no-print">' +
       '<button class="source-btn btn-xlsx" data-x="xlsx:' + cal + '">Excel</button><button class="source-btn" data-x="csv:' + cal + '">CSV</button><button class="source-btn" data-x="json:' + cal + '">JSON</button><button class="source-btn" data-x="copy:' + cal + '">คัดลอก</button></div>';
     return card('purple', 'col-12', title2, sub, tools + legend + '<div class="heat-wrap"><table class="heat"><thead>' + head + '</thead><tbody>' + body + '</tbody><tfoot>' + foot + '</tfoot></table></div>' +
-      '<p class="method">หัวตารางสีอ่อน = เสาร์–อาทิตย์' + (partial ? ' · * ข้อมูล ' + atTime() : '') + ' · คอลัมน์รวมและแถวรวมนับเฉพาะเดือนที่เลือก</p>');
+      '<p class="method">หัวตารางสีแดง = เสาร์–อาทิตย์' + (partial ? ' · * ข้อมูล ' + atTime() : '') + ' · คอลัมน์รวมและแถวรวมนับเฉพาะเดือนที่เลือก</p>');
   }
 
   /** ข้อมูลแยกรายวันรายอำเภอ มีช่วงวันที่ของตัวเอง (ไม่ผูกกับเดือนของปฏิทิน) */
