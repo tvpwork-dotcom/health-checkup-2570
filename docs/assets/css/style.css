@@ -343,6 +343,7 @@ body[data-tab=exec] .f-range>.flabel,body[data-tab=rexec] .f-range>.flabel{margi
 body[data-tab=exec] .f-range .range,body[data-tab=rexec] .f-range .range{flex:0 1 460px}
 body[data-tab=exec] .f-range .quick,body[data-tab=rexec] .f-range .quick{margin:0}
 body[data-tab=rmonitor] #sec-rmonitor>.section-title{display:none}
+body[data-tab=exec] #filterNote.limit,body[data-tab=rexec] #filterNote.limit{display:none}
 .daily-range{justify-content:flex-start;gap:12px}.daily-range label{display:flex;align-items:center;gap:6px;font-weight:700;font-size:.86rem}.daily-range .dp{width:200px}
 .daily-sum{margin:6px 0 8px;font-size:.9rem}.daily-sum b{font-size:1.05rem}.daily-sum .tt-a{color:#047857}.daily-sum .tt-c{color:#B91C1C}
 @media(max-width:600px){.daily-range label{width:100%}.daily-range .dp{flex:1;width:auto}}
