@@ -8,6 +8,7 @@
 | --- | --- |
 | `docs/` | หน้า Dashboard (GitHub Pages) และข้อมูลสรุปล่าสุด `docs/data/public-summary.json` |
 | `gas/` | ระบบผู้ดูแล Google Apps Script + Google Sheets |
+| `extension/` | ส่วนขยาย Chrome "ดึง HC2570" (`npm run build:ext`) |
 | `shared/` | แกนคำนวณกลาง (แก้ที่นี่ที่เดียว แล้ว `npm run sync`) |
 | `tools/` | ตัวดึงข้อมูล `collector.js` และสคริปต์สร้างไฟล์ |
 | `data/` | ทะเบียนหน่วยบริการ และข้อมูลดึงชุดเริ่มต้น (23 ธ.ค. 2569) |
@@ -17,7 +18,7 @@
 
 ## การไหลของข้อมูล
 
-Doctor Assist (ต้องล็อกอิน) → ปุ่ม "ดึง HC2570" → หน้าผู้ดูแลรับข้อมูล ตรวจ และเก็บลง Google Sheets → กดเผยแพร่ → `public-summary.json` → Dashboard
+Doctor Assist (ต้องล็อกอิน) → ส่วนขยายหรือปุ่มบุ๊กมาร์ก "ดึง HC2570" → หน้าผู้ดูแลรับข้อมูล ตรวจ และเก็บลง Google Sheets → กดเผยแพร่ → `public-summary.json` → Dashboard
 
 ## คู่มือ
 

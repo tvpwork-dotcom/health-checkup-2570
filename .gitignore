@@ -2,3 +2,4 @@ node_modules/
 dist/
 tests/shots/
 *.zip
+!docs/hc2570-extension.zip

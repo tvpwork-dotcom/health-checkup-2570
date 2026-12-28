@@ -13,3 +13,9 @@ for (const rel of ['docs/collector.js', 'gas/Collector.html']) {
   fs.copyFileSync(path.join(root, 'tools', 'collector.js'), path.join(root, rel));
   console.log('synced', rel);
 }
+// ส่วนขยาย Chrome: ตัวดึงข้อมูลเดียวกัน ห่อเป็นฟังก์ชันแล้วต่อด้วยปุ่ม
+const read = f => fs.readFileSync(path.join(root, f), 'utf8');
+fs.writeFileSync(path.join(root, 'extension', 'content.js'),
+  '// สร้างอัตโนมัติจาก tools/collector.js + extension/button.js ด้วย tools/sync-core.js — ห้ามแก้ไขโดยตรง\n' +
+  '(function () {\nfunction runCollector() {\n' + read('tools/collector.js') + '}\n' + read('extension/button.js') + '})();\n');
+console.log('synced extension/content.js');
