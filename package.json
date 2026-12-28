@@ -1,14 +1,15 @@
 {
   "name": "health-checkup-2570",
-  "version": "1.83.1",
+  "version": "1.84.0",
   "private": true,
   "description": "Dashboard Monitor HEALTH CHECKUP 2570 จังหวัดแม่ฮ่องสอน",
   "scripts": {
     "sync": "node tools/sync-core.js",
     "build:data": "node tools/build-data.js",
     "build:single": "node tools/build-single.js",
-    "test": "node tools/sync-core.js && node --test tests/core.test.js tests/gas.test.js tests/collector.test.js",
-    "test:ui": "node tests/ui-test.js"
+    "build:ext": "node tools/sync-core.js && node tools/build-extension.js",
+    "test": "node tools/sync-core.js && node --test tests/core.test.js tests/gas.test.js tests/collector.test.js tests/extension.test.js",
+    "test:ui": "node tests/ui-test.js && node tests/bridge.test.js && node tests/extension-ui.js"
   },
   "devDependencies": {
     "chart.js": "4.4.7",
