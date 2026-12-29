@@ -21,7 +21,7 @@ function apiStatus() {
   };
 }
 /** สถานะเปิด/ปิดการเผยแพร่ของแต่ละเว็บ ไฟล์สถานะอยู่ใน repo จังหวัดทั้งหมด */
-var SITES = { province: 'docs/data/site-status-province.json', maesariang: 'docs/data/site-status-maesariang.json', 'maesariang-v2': 'docs/data/site-status-maesariang-v2.json' };
+var SITES = { province: 'docs/data/site-status-province.json', maesariang: 'docs/data/site-status-maesariang.json', 'maesariang-v2': 'docs/data/site-status-maesariang-v2.json', statement: 'docs/data/site-status-statement.json' };
 /* รายการแท็บของแต่ละเว็บ [รหัส, ชื่อ] ใช้ทำสวิตช์ปิดทีละแท็บ (ดู SPEC-tabs.md); 'a/b' = เมนูย่อย */
 var SITE_TABS = (function () {
   var periods = [['range', 'ตามช่วงเวลาที่เลือก'], ['week', 'รายสัปดาห์'], ['month', 'รายเดือน'], ['quarter', 'รายไตรมาส'], ['half', 'ราย 6 เดือน']];
@@ -34,11 +34,15 @@ var SITE_TABS = (function () {
     'maesariang-v2': [].concat(group('overview', 'ภาพรวม', [['summary', 'สรุปภาพรวม']]), group('perf', 'Monitor ผลการดำเนินงาน', [['calendar', 'ปฏิทิน']]),
       group('result', 'ผลการดำเนินงาน', [['district', 'เปรียบเทียบอำเภอ'], ['age', 'กลุ่มอายุ เปรียบเทียบอำเภอ']]), group('monitor', 'Monitor ตามช่วงเวลา', periods),
       group('coverage', 'Monitor ความครอบคลุม', [['unit', 'รายหน่วยบริการ'], ['age', 'รายกลุ่มอายุ']]), group('trend', 'แนวโน้มผลการดำเนินงาน', periods), group('covtrend', 'แนวโน้มความครอบคลุม', periods),
-      [['population', 'ลิงก์ Dashboard ข้อมูลประชากร']])
+      [['population', 'ลิงก์ Dashboard ข้อมูลประชากร']]),
+    statement: (function () {
+      var subs = [['overview', 'ภาพรวม'], ['trend', 'แนวโน้ม'], ['compare', 'เปรียบเทียบ รพ.'], ['fund', 'กองทุนย่อย'], ['multi', 'วิเคราะห์หลายมิติ'], ['quality', 'ตรวจสอบและส่งออก']];
+      return group('claim', 'สรุปชดเชยจากยอดคำนวณ (Claim)', subs).concat(group('statement', 'สรุปการชดเชยค่าบริการ Statement', subs));
+    })()
   };
 })();
 /* เว็บที่หน้าเว็บรองรับ "ต้อง log in" รายแท็บ (ฟิลด์ login_tabs ในไฟล์สถานะ) */
-var LOGIN_TAB_SITES = ['province', 'maesariang-v2'];
+var LOGIN_TAB_SITES = ['province', 'maesariang-v2', 'statement'];
 function apiSiteTabs() { requireAdmin_(); return SITE_TABS; }
 /** บันทึกแท็บที่ปิด และแท็บที่ต้อง log in ของเว็บหนึ่ง (ว่างทั้งคู่ = สาธารณะทุกแท็บ); แท็บหนึ่งอยู่ได้ลิสต์เดียว ถ้าซ้ำถือว่าปิด
  *  ไม่ส่ง login (หน้าเดิม) = คงรายการ log in เดิมไว้ */
@@ -62,6 +66,8 @@ function siteStatus_() {
   var saved = JSON.parse(prop_('SITE_STATUS') || '{}'), out = {};
   Object.keys(SITES).forEach(function (k) {
     var s = saved[k] || { open: true, message: '', updated_at: '' };
+    /* เว็บชดเชยต้อง log in เสมอ (หลังบ้านข้อมูลตรวจซ้ำ) */
+    if (k === 'statement' && !saved[k]) { s.login_required = true; s.login_tabs = SITE_TABS.statement.map(function (t) { return t[0]; }); }
     s.login_required = s.login_required === true; // ค่าเริ่มต้น: เข้าได้สาธารณะ
     s.hidden_tabs = s.hidden_tabs || [];
     if (LOGIN_TAB_SITES.indexOf(k) >= 0) s.login_tabs = s.login_tabs || [];

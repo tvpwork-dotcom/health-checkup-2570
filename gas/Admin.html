@@ -68,9 +68,9 @@ var TM=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย
 // วันที่แสดงเป็น วัน เดือน ปี พ.ศ. (ค่าที่มีเวลาแปลงเป็นเวลาไทย)
 function th(v){var s=String(v==null?'':v),time='';if(/^\d{4}-\d\d-\d\dT/.test(s)){var t=new Date(s).getTime();if(isFinite(t)){s=new Date(t+25200000).toISOString();time=' '+s.slice(11,16)+' น.'}}var m=s.match(/^(\d{4})-(\d\d)-(\d\d)/);return m?Number(m[3])+' '+TM[m[2]-1]+' '+(Number(m[1])+543)+time:s}
 function put(id,node){$(id).textContent='';$(id).appendChild(node)}
-var SITE_NAMES={province:'หน้าจังหวัดแม่ฮ่องสอน',maesariang:'หน้าอำเภอแม่สะเรียง','maesariang-v2':'หน้าอำเภอแม่สะเรียง Version2'};
+var SITE_NAMES={province:'หน้าจังหวัดแม่ฮ่องสอน',maesariang:'หน้าอำเภอแม่สะเรียง','maesariang-v2':'หน้าอำเภอแม่สะเรียง Version2',statement:'ชดเชย-stm-uc-mhs-v1'};
 var TAB_LIST={},pending={},curSite='province',lastAll=null;
-var SHORT={province:'จังหวัดแม่ฮ่องสอน',maesariang:'แม่สะเรียง (Version1)','maesariang-v2':'แม่สะเรียง Version2'};
+var SHORT={province:'จังหวัดแม่ฮ่องสอน',maesariang:'แม่สะเรียง (Version1)','maesariang-v2':'แม่สะเรียง Version2',statement:'ชดเชย-stm-uc-mhs-v1'};
 var MODE={public:'สาธารณะ',login:'ต้อง log in',off:'ปิด'},COLORS=['#2563EB','#0D9488','#7C3AED','#DB2777','#EA580C','#CA8A04','#0891B2','#16A34A','#DC2626','#4F46E5'];
 /* หมวดของหน้าจังหวัด ตรงกับเมนูบนหน้าเว็บ */
 var PROVINCE_GROUPS=[['ภาพรวมจังหวัด',['exec','agex','agetype']],['ภาพรวมเขต1',['rexec']],['Monitor ผลการดำเนินงาน',['monitor','rmonitor']],['แนวโน้มและช่วงอายุ',['trend','age']],['พื้นที่และหน่วยบริการ',['district','facility','ranking','type']],['วิเคราะห์เชิงลึก',['gender','status','cross']],['รายงานและข้อมูล',['onepage','data','quality','exec2','region']],['ลิงก์ภายนอก',['population']]];

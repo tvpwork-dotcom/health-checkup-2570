@@ -151,7 +151,7 @@ test('เปิด/ปิดเว็บ: GitHub ล้มเหลวหรื�
 test('บังคับล็อกอิน: ค่าเริ่มต้นปิด ต้องมีสิทธิ์ และไม่ทับสถานะเปิดปิด', () => {
   const { ctx, state } = env();
   Object.assign(state.props, { GITHUB_TOKEN: 't', GITHUB_REPO: 'a/b' });
-  assert.strictEqual(Object.values(ctx.apiSiteStatus()).every(s => s.login_required === false), true);
+  assert.strictEqual(Object.entries(ctx.apiSiteStatus()).every(([k, s]) => s.login_required === (k === 'statement')), true);
   state.user = 'x@test.local';
   assert.throws(() => ctx.apiSetLogin('province', true));
   state.user = 'owner@test.local';
